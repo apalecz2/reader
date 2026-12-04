@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Downloaded model weights (~350 MB, fetched by download_models.py)
+prototypes/natural_voice/models/
+
+# Local config / OS
+.env
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
