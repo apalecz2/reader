@@ -1,0 +1,617 @@
+/* Natural voice: Kokoro speech from the local focal_voice server, driving the reader.
+ *
+ * The book is cut into segments of about a sentence. Segment boundaries are fixed per
+ * book, so a segment heard once is cached and resuming after a pause, or going back
+ * a little, plays instantly. Each segment comes back as a WAV file plus the start time
+ * of every word in it, and the playing audio's clock moves the RSVP word and the page
+ * highlight. Audio and text can't drift apart, because both come from the same clock.
+ *
+ * Speed. The set wpm is split between Kokoro's own speaking speed (natural-sounding up
+ * to ~1.3×) and pitch-preserving playback speed-up in the browser. Playback speed
+ * applies instantly, so changing wpm never re-synthesizes or interrupts anything.
+ * Like the browser-voice path, each voice's real pace (syllables per minute) is learned
+ * so the book as a whole averages the set wpm. Here it is measured exactly, from the
+ * length of each audio segment.
+ *
+ * Keeping it smooth on any machine. The server reports how fast it synthesizes
+ * (its realtime multiple). From that the client sets:
+ *   - how far ahead it buffers (more on slow machines, less on fast GPUs),
+ *   - whether to split the first sentence after play/seek so audio starts sooner,
+ *   - how much of the speed-up Kokoro does itself. Faster speech is also shorter
+ *     audio and cheaper to make, so slow machines lean on it more.
+ */
+(function (global) {
+  'use strict';
+
+  const PB_MIN = 0.5, PB_MAX = 4;          // browser playback-rate range (pitch preserved)
+  const KS_MIN = 0.7, KS_NATURAL = 1.3, KS_MAX = 1.8; // Kokoro speed range
+  const BASE_WPM = 160;                    // Kokoro at speed 1, a starting guess
+  const K_TAU_S = 60;                      // averaging window for the voice's pace (audio seconds)
+  const MAX_CACHE = 48;                    // client-side segments kept (blob URLs)
+  const ERR_WINDOW_MS = 30000, MAX_ERRORS = 3;
+  const SILENT_URL = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function silentWav(sec) {
+    const rate = 8000, n = Math.max(1, Math.round(sec * rate));
+    const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  /** Friendly label for a Kokoro voice id like "af_heart". */
+  const ACCENT = { a: 'American', b: 'British' };
+  function voiceLabel(id) {
+    const m = /^([a-z])([fm])_(.+)$/.exec(id);
+    if (!m) return id;
+    const name = m[3].charAt(0).toUpperCase() + m[3].slice(1);
+    return `${name} (${ACCENT[m[1]] || m[1]} ${m[2] === 'f' ? 'female' : 'male'})`;
+  }
+  /** Voices the server can read English with (it phonemizes en-us / en-gb). */
+  const isEnglishVoice = (id) => /^[ab][fm]_/.test(id);
+
+  function create(h) {
+    // h: { getBook, getSettings, spokenForm, unitsOf, unitsPerWord, SENTENCE_END, CLAUSE_END,
+    //      onWord(i), onEnd(), onState(), onError(msg, fatal), save(), log(type, data) }
+    const base = location.protocol === 'file:' ? 'http://127.0.0.1:8765' : '';
+    const sid = Math.random().toString(36).slice(2, 10);
+    const info = { status: 'unknown', voices: [], default: 'af_heart', device: '', rtf: 0 };
+    const G = {
+      gen: 0, active: false, abort: null,
+      book: null, ends: null,
+      queue: [], nextFrom: 0, waiting: false, seekTo: null,
+      cur: null, el: null, lastIdx: -1, trackTok: 0,
+      buffering: false, wallStart: 0, prevEnd: 0, unitsFrom: 0, seekTimer: 0, pumping: false,
+      cache: new Map(),
+      errors: [],
+      disabled: false,     // gave up after repeated failures (until re-enabled)
+      // calibration (per voice)
+      voiceKey: null, k: 0, kSeen: 0,
+      upm: 0, upmSeen: 0,  // measured pace including stalls, for the readout
+      lastKs: 0, lastPb: 0,
+    };
+    const els = [new Audio(), new Audio()];
+    for (const el of els) {
+      el.preload = 'auto';
+      el.preservesPitch = true; el.mozPreservesPitch = true; el.webkitPreservesPitch = true;
+      el._key = '';
+    }
+    let pollTimer = 0;
+
+    /* ------------------------------------------------ server status */
+    async function refresh() {
+      clearTimeout(pollTimer);
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 2500);
+      try {
+        const r = await fetch(base + '/api/status', { signal: ctl.signal, cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        Object.assign(info, j);
+      } catch (_) {
+        info.status = 'offline';
+      } finally {
+        clearTimeout(t);
+      }
+      h.onState();
+      // loading: watch closely; ready: occasional check; offline: in case it's started later
+      pollTimer = setTimeout(refresh, info.status === 'loading' ? 1000 : info.status === 'ready' ? 30000 : 15000);
+      return info;
+    }
+
+    const usable = () => !G.disabled && (info.status === 'ready' || info.status === 'loading');
+    const voice = () => {
+      const want = h.getSettings().nvVoice;
+      return want && info.voices.includes(want) ? want : info.default;
+    };
+    const smartTag = () => (h.getSettings().smart ? 's' : 'p');
+
+    /* ------------------------------------------------ calibration */
+    function syncVoice() {
+      const key = 'kokoro:' + voice();
+      if (G.voiceKey === key) return;
+      G.voiceKey = key;
+      const saved = (h.getSettings().voiceK || {})[key];
+      G.k = (saved && saved.k) || BASE_WPM * h.unitsPerWord();
+      G.kSeen = saved ? (saved.ms || 0) / 1000 : 0;
+      G.upm = 0; G.upmSeen = 0;
+    }
+
+    /** Total speed-up wanted over Kokoro at speed 1 and playback 1. */
+    function factor() {
+      const s = h.getSettings();
+      syncVoice();
+      return s.autoPace ? (s.wpm * h.unitsPerWord()) / G.k : s.wpm / BASE_WPM;
+    }
+
+    /** Highest Kokoro speed to use: natural-sounding, unless synthesis can't keep up. */
+    function ksCap(f) {
+      const rtf = info.rtf || 0;
+      if (!rtf) return KS_NATURAL;
+      // playback must stay well under the synthesis speed; faster speech = shorter audio
+      return clamp(f / (0.75 * rtf), KS_NATURAL, KS_MAX);
+    }
+
+    function chooseKs() {
+      const f = factor();
+      return clamp(Math.round(f / 0.05) * 0.05, KS_MIN, ksCap(f));
+    }
+
+    const pbFor = (piece) => clamp(factor() / piece.data.ks, PB_MIN, PB_MAX);
+    const atCeiling = () => factor() > ksCap(factor()) * PB_MAX * 1.01;
+
+    function learn(piece) {
+      const d = piece.data;
+      if (piece.units < 3 || d.speechS < 0.4) return;
+      const kObs = (piece.units / d.audioS) * 60 / d.ks; // syllables/min at speed 1
+      const sec = d.audioS * d.ks;                       // as if spoken at speed 1
+      const w = Math.max(1 - Math.exp(-sec / K_TAU_S), sec / (G.kSeen + sec));
+      G.k += w * (kObs - G.k);
+      G.kSeen = Math.min(G.kSeen + sec, 10 * K_TAU_S);
+      const s = h.getSettings();
+      s.voiceK = Object.assign({}, s.voiceK, { [G.voiceKey]: { k: Math.round(G.k), ms: Math.round(G.kSeen * 1000) } });
+      h.save();
+    }
+
+    function learnActual(units, ms) {
+      if (units < 3 || ms < 400) return;
+      const obs = (units / ms) * 60000;
+      const w = Math.max(1 - Math.exp(-ms / 20000), ms / (G.upmSeen + ms));
+      G.upm += w * (obs - G.upm);
+      G.upmSeen += ms;
+    }
+
+    /* ------------------------------------------------ segmentation (fixed per book) */
+    function ensureBook() {
+      const book = h.getBook();
+      if (G.book === book) return book;
+      G.book = book;
+      for (const p of G.cache.values()) if (p.data && p.data.url) URL.revokeObjectURL(p.data.url);
+      G.cache.clear();
+      const { words, flags } = book;
+      const ends = [];
+      let len = 0;
+      for (let j = 0; j < words.length; j++) {
+        len++;
+        const w = words[j];
+        if (j === words.length - 1 || (flags[j] & 1) || (len >= 5 && h.SENTENCE_END.test(w)) ||
+            (len >= 28 && h.CLAUSE_END.test(w)) || len >= 45) { ends.push(j); len = 0; }
+      }
+      G.ends = Int32Array.from(ends);
+      return book;
+    }
+
+    function segEnd(i) {
+      const e = G.ends;
+      let lo = 0, hi = e.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (e[mid] >= i) hi = mid; else lo = mid + 1; }
+      return e[lo];
+    }
+
+    const keyOf = (s, e) => `${voice()}|${smartTag()}|${s}:${e}`;
+
+    function cacheGet(key) {
+      const p = G.cache.get(key);
+      if (p) { G.cache.delete(key); G.cache.set(key, p); }
+      return p;
+    }
+    function cachePut(p) {
+      G.cache.set(p.key, p);
+      while (G.cache.size > MAX_CACHE) {
+        const [k, old] = G.cache.entries().next().value;
+        if (G.queue.includes(old) || els.some((el) => el._key === k)) { G.cache.delete(k); G.cache.set(k, old); break; }
+        G.cache.delete(k);
+        if (old.data && old.data.url) URL.revokeObjectURL(old.data.url);
+      }
+    }
+    function findCachedContaining(i) {
+      const v = voice(), tag = smartTag();
+      for (const p of G.cache.values()) if (p.voice === v && p.tag === tag && p.s <= i && i <= p.e && p.data) return p;
+      return null;
+    }
+
+    function gapFor(e) {
+      const book = G.book, smart = h.getSettings().smart;
+      if (book.flags[e] & 1) return smart ? 450 : 180;
+      if (h.SENTENCE_END.test(book.words[e])) return smart ? 200 : 80;
+      if (h.CLAUSE_END.test(book.words[e])) return smart ? 120 : 50;
+      return 0;
+    }
+
+    function newPiece(s, e) {
+      const words = [];
+      let units = 0;
+      for (let k = s; k <= e; k++) {
+        const w = h.spokenForm(G.book.words[k]);
+        words.push(w);
+        units += h.unitsOf(w);
+      }
+      return { s, e, key: keyOf(s, e), voice: voice(), tag: smartTag(), words, units, gap: gapFor(e),
+               data: null, promise: null, silent: !words.some(Boolean) };
+    }
+
+    /** Plan the next segment to play, starting at G.nextFrom. */
+    function planNext(first) {
+      const from = G.nextFrom;
+      let p = first ? findCachedContaining(from) : cacheGet(keyOf(from, segEnd(from)));
+      if (!p && !first) {
+        // a cached remainder (after a fast-start head) also counts
+        for (const c of G.cache.values()) if (c.s === from && c.voice === voice() && c.tag === smartTag()) { p = c; break; }
+      }
+      if (!p) {
+        let e = segEnd(from);
+        // Fast start: on slower machines, speak the first few words of a long sentence
+        // on their own so the voice starts sooner; the rest follows seamlessly.
+        if (first && e - from > 14 && (!info.rtf || info.rtf < 8)) {
+          let cut = -1;
+          for (let j = from + 5; j <= Math.min(from + 12, e - 4); j++) if (h.CLAUSE_END.test(G.book.words[j])) { cut = j; break; }
+          e = cut >= 0 ? cut : from + 8;
+        }
+        p = newPiece(from, e);
+      }
+      G.nextFrom = p.e + 1;
+      G.queue.push(p);
+      return p;
+    }
+
+    /* ------------------------------------------------ fetching */
+    class Stale extends Error {}
+
+    async function fetchPiece(p, gen) {
+      if (p.data) return;
+      if (p.silent) {
+        const s = h.getSettings();
+        const wall = Math.min(1.5, ((p.e - p.s + 1) * 60) / s.wpm);
+        const ks = 1, audioS = wall * clamp(factor(), PB_MIN, PB_MAX);
+        p.data = { url: URL.createObjectURL(silentWav(audioS)), starts: p.words.map((_, k) => (k * audioS) / p.words.length), speechS: 0, audioS, ks };
+        cachePut(p);
+        return;
+      }
+      const ks = chooseKs();
+      const body = JSON.stringify({ words: p.words, voice: p.voice, speed: ks, gap: p.gap / ks, sid, gen, prio: p === G.queue[0] ? 0 : 1 });
+      for (;;) {
+        if (gen !== G.gen) throw new Stale();
+        let r;
+        try {
+          // text/plain keeps this a "simple" request: no CORS preflight from file://
+          r = await fetch(base + '/api/synth', { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, signal: G.abort.signal });
+        } catch (err) {
+          if (err.name === 'AbortError' || gen !== G.gen) throw new Stale();
+          info.status = 'offline';
+          throw Object.assign(new Error('The natural voice server isn’t responding.'), { offline: true });
+        }
+        if (r.status === 409) throw new Stale();
+        if (r.status === 503) { // still loading the model
+          info.status = 'loading';
+          setBuffering(true);
+          await new Promise((res) => setTimeout(res, 800));
+          continue;
+        }
+        if (!r.ok) {
+          let msg = 'HTTP ' + r.status;
+          try { msg = (await r.json()).error || msg; } catch (_) { /* not JSON */ }
+          throw new Error(msg);
+        }
+        const starts = JSON.parse(r.headers.get('X-Starts') || '[]');
+        const blob = await r.blob();
+        if (gen !== G.gen) throw new Stale();
+        const rtf = +r.headers.get('X-Rtf');
+        if (rtf) info.rtf = rtf;
+        if (info.status !== 'ready') { info.status = 'ready'; h.onState(); }
+        p.data = {
+          url: URL.createObjectURL(blob), starts,
+          speechS: +r.headers.get('X-Speech-S') || 0, audioS: +r.headers.get('X-Audio-S') || 0,
+          ks, synthMs: +r.headers.get('X-Synth-Ms') || 0, cached: r.headers.get('X-Cached') === '1',
+        };
+        h.log('nv-seg', { s: p.s, e: p.e, ks, audio: +p.data.audioS.toFixed(2), synthMs: p.data.synthMs, cached: p.data.cached });
+        learn(p);
+        cachePut(p);
+        return;
+      }
+    }
+
+    /** Seconds of listening (wall time) buffered after the current segment. */
+    function aheadSeconds() {
+      const s = h.getSettings();
+      let sec = 0;
+      for (const p of G.queue.slice(1)) {
+        sec += p.data ? p.data.audioS / pbFor(p) : ((p.e - p.s + 1) * 60) / s.wpm;
+      }
+      return sec;
+    }
+
+    function targetAhead() {
+      const rtf = info.rtf || 3;
+      const margin = rtf / clamp(factor() / KS_NATURAL, 1, PB_MAX); // synthesis headroom
+      return margin > 6 ? 8 : margin > 3 ? 15 : 30;
+    }
+
+    async function pump() {
+      if (G.pumping) return;
+      G.pumping = true;
+      const gen = G.gen;
+      try {
+        while (gen === G.gen && G.active) {
+          // first make sure everything planned is fetched, in order
+          const need = G.queue.find((p) => !p.data);
+          if (need) {
+            try {
+              await fetchPiece(need, gen);
+            } catch (err) {
+              if (err instanceof Stale) return;
+              if (!pieceFailed(need, err)) return;
+            }
+            if (gen !== G.gen) return;
+            if (need === G.queue[0]) tryPlay(); else if (need === G.queue[1]) preloadNext();
+            continue;
+          }
+          const n = G.book.words.length;
+          if (G.nextFrom >= n || G.queue.length >= 16 || (G.queue.length >= 3 && aheadSeconds() >= targetAhead())) return;
+          planNext(false);
+        }
+      } finally {
+        G.pumping = false;
+      }
+    }
+
+    /** A segment failed. Returns true if reading can carry on (silently through it). */
+    function pieceFailed(p, err) {
+      const now = Date.now();
+      G.errors = G.errors.filter((t) => now - t < ERR_WINDOW_MS);
+      G.errors.push(now);
+      h.log('nv-error', { s: p.s, e: p.e, msg: String(err.message || err) });
+      if (err.offline || G.errors.length >= MAX_ERRORS) {
+        halt();
+        if (!err.offline) G.disabled = true; // the server is up but failing: stop using it
+        h.onError(err.offline ? 'The natural voice server stopped responding.' : 'The natural voice keeps failing: ' + err.message, true);
+        refresh();
+        return false;
+      }
+      h.onError('Natural voice skipped a passage: ' + err.message, false);
+      p.silent = true; // keep reading through it without sound
+      return true;
+    }
+
+    /* ------------------------------------------------ playback */
+    function unlock() {
+      // Safari only lets an element play if it was first played during a user gesture.
+      // start() runs from the play key/button, so prime both elements now.
+      for (const el of els) {
+        if (el._unlocked) continue;
+        el._unlocked = true;
+        el.src = SILENT_URL;
+        el._key = '';
+        const pr = el.play();
+        if (pr) pr.then(() => { if (el.src === SILENT_URL) el.pause(); }).catch(() => {});
+      }
+    }
+
+    function setBuffering(on) {
+      if (G.buffering === on) return;
+      G.buffering = on;
+      h.onState();
+    }
+
+    function applyRate(el, p) {
+      const pb = pbFor(p);
+      G.lastPb = pb;
+      G.lastKs = p.data.ks;
+      el.defaultPlaybackRate = pb;
+      el.playbackRate = pb;
+      el.preservesPitch = true; el.mozPreservesPitch = true; el.webkitPreservesPitch = true;
+    }
+
+    function elementFor(p) {
+      return els.find((el) => el._key === p.key) || els.find((el) => el !== G.el) || els[0];
+    }
+
+    function preloadNext() {
+      const next = G.queue[1];
+      if (!next || !next.data) return;
+      const el = els.find((x) => x !== G.el);
+      if (el._key === next.key) return;
+      el.src = next.data.url;
+      el._key = next.key;
+      el.load();
+    }
+
+    function tryPlay() {
+      if (!G.active || !G.waiting) return;
+      const p = G.queue[0];
+      if (!p || !p.data) { setBuffering(true); return; }
+      G.waiting = false;
+      setBuffering(false);
+      playPiece(p, G.seekTo == null ? p.s : G.seekTo);
+      G.seekTo = null;
+      h.onState(); // refresh the readout (fresh pace measurement, no longer waiting)
+    }
+
+    function playPiece(p, at) {
+      const gen = G.gen;
+      const el = elementFor(p);
+      if (G.el && G.el !== el) G.el.pause();
+      if (el._key !== p.key) { el.src = p.data.url; el._key = p.key; }
+      G.el = el;
+      G.cur = p;
+      G.wallStart = performance.now();
+      G.unitsFrom = at;
+      G.lastIdx = -1;
+      applyRate(el, p);
+      const t = at > p.s ? p.data.starts[at - p.s] || 0 : 0;
+      const seek = () => { try { el.currentTime = t; } catch (_) { /* not seekable yet */ } };
+      if (el.readyState >= 1) seek(); else el.addEventListener('loadedmetadata', seek, { once: true });
+      el.onended = () => { if (gen === G.gen) pieceEnded(p); };
+      el.onerror = () => {
+        if (gen !== G.gen || !el.error) return;
+        if (pieceFailed(p, new Error('audio could not be played'))) pieceEnded(p);
+      };
+      const pr = el.play();
+      if (pr) pr.then(() => applyRate(el, p)).catch((err) => {
+        if (gen !== G.gen || err.name === 'AbortError') return;
+        halt();
+        h.onError(err.name === 'NotAllowedError' ? 'blocked' : 'Audio playback failed: ' + err.message, err.name !== 'NotAllowedError');
+      });
+      startTracking();
+      preloadNext();
+      pump();
+    }
+
+    function pieceEnded(p) {
+      const now = performance.now();
+      let units = 0;
+      for (let k = Math.max(G.unitsFrom, p.s); k <= p.e; k++) units += h.unitsOf(p.words[k - p.s]);
+      learnActual(units, now - (G.prevEnd || G.wallStart));
+      G.prevEnd = now;
+      G.queue.shift();
+      if (p.e >= G.book.words.length - 1) { halt(); h.onEnd(); return; }
+      h.onWord(p.e + 1);
+      G.waiting = true;
+      tryPlay(); // shows "buffering" only if the next sentence isn't ready
+      pump();
+    }
+
+    function startTracking() {
+      const tok = ++G.trackTok;
+      const step = () => {
+        if (tok !== G.trackTok || !G.active) return;
+        const el = G.el, p = G.cur;
+        if (el && p && p.data && !el.paused && !G.waiting) {
+          const t = el.currentTime, st = p.data.starts;
+          let lo = 0, hi = st.length - 1;
+          while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st[mid] <= t + 0.01) lo = mid; else hi = mid - 1; }
+          const idx = Math.max(p.s + lo, G.unitsFrom);
+          if (idx !== G.lastIdx) { G.lastIdx = idx; h.onWord(idx); }
+        }
+        // rAF stops in background tabs; a timer keeps position (and saving) up to date
+        if (document.hidden) setTimeout(step, 250); else requestAnimationFrame(step);
+      };
+      step();
+    }
+
+    /** Stop audio and pending work, keeping the cache. */
+    function halt() {
+      G.gen++;
+      G.active = false;
+      G.waiting = false;
+      clearTimeout(G.seekTimer);
+      if (G.abort) G.abort.abort();
+      G.abort = null;
+      for (const el of els) { el.onended = null; el.onerror = null; el.pause(); }
+      G.queue = [];
+      G.cur = null;
+      setBuffering(false);
+    }
+
+    /* ------------------------------------------------ public */
+    function start(i) {
+      halt();
+      unlock();
+      ensureBook();
+      syncVoice();
+      G.gen++;
+      G.active = true;
+      G.abort = new AbortController();
+      G.prevEnd = 0;
+      G.nextFrom = i;
+      G.waiting = true;
+      G.seekTo = i;
+      planNext(true);
+      h.log('nv-start', { i, voice: voice(), rtf: info.rtf });
+      tryPlay();
+      pump();
+    }
+
+    function seek(i) {
+      if (!G.active && !G.seekTimer) return;
+      const p = G.cur;
+      if (G.active && p && p.data && !G.waiting && i >= p.s && i <= p.e) {
+        // inside the playing segment: just move the playhead
+        try { G.el.currentTime = p.data.starts[i - p.s] || 0; } catch (_) { /* ignore */ }
+        G.unitsFrom = i; G.lastIdx = -1; G.prevEnd = 0; G.wallStart = performance.now();
+        return;
+      }
+      halt(); // silence at once; restart after rapid key presses settle
+      G.seekTimer = setTimeout(() => { G.seekTimer = 0; start(i); }, 120);
+    }
+
+    function stop() {
+      halt();
+      G.seekTimer = 0;
+    }
+
+    function updateRate() {
+      if (G.active && G.el && G.cur && G.cur.data) applyRate(G.el, G.cur);
+      G.upm = 0; G.upmSeen = 0; // the readout was for the old pace
+    }
+
+    /** Forget this voice's calibration and the client cache (voice reset). */
+    function reset() {
+      const s = h.getSettings();
+      const key = 'kokoro:' + voice();
+      if (s.voiceK && key in s.voiceK) { delete s.voiceK[key]; h.save(); }
+      halt();
+      for (const p of G.cache.values()) if (p.data && p.data.url) URL.revokeObjectURL(p.data.url);
+      G.cache.clear();
+      for (const el of els) el._key = '';
+      G.voiceKey = null;
+      G.errors = [];
+      G.disabled = false;
+    }
+
+    function voiceChanged() {
+      G.voiceKey = null;
+      G.upm = 0; G.upmSeen = 0;
+    }
+
+    const actualWpm = () => (G.upm ? G.upm / h.unitsPerWord() : 0);
+
+    /** View model for the pace readout. */
+    function paceView(set) {
+      let label = 'actual', num = '…', note = '', cls = '';
+      const f = factor();
+      const pb = clamp(f / chooseKs(), PB_MIN, PB_MAX);
+      let tip = `Set pace ${set} wpm. Natural voice (Kokoro, ${voice()}) on ${info.device || 'this computer'}`;
+      if (info.rtf) tip += `, synthesizing at ${info.rtf.toFixed(1)}× realtime`;
+      tip += `. Speaking at Kokoro speed ×${chooseKs().toFixed(2)} with playback ×${pb.toFixed(2)} (pitch kept). `;
+      if (G.active && G.buffering) {
+        label = 'voice'; note = info.status === 'loading' ? 'loading' : 'buffering'; cls = 'slow';
+        tip += info.status === 'loading' ? 'The voice model is still loading.' : 'Waiting for the next sentence to be synthesized.';
+      } else {
+        const p = Math.round(actualWpm() / 5) * 5;
+        if (p) {
+          const diff = Math.round(((p - set) / set) * 100);
+          num = String(p);
+          if (atCeiling()) { note = 'voice max'; cls = 'slow'; } else if (Math.abs(diff) >= 3) note = `${diff > 0 ? '+' : '−'}${Math.abs(diff)}%`;
+          if (!cls) cls = Math.abs(diff) < 5 ? 'ok' : diff < 0 ? 'slow' : 'fast';
+        } else tip += 'Measuring… ';
+      }
+      if (info.rtf && pb > info.rtf * 0.8) tip += 'This computer synthesizes barely faster than the voice is played, so it may pause to buffer: try a lower pace. ';
+      if (atCeiling()) tip += 'This is as fast as the natural voice goes; lower the pace or use a browser voice. ';
+      else if (h.getSettings().autoPace) tip += 'Auto-match sets the speed so the book averages the set pace.';
+      return { label, num, note, cls, tip };
+    }
+
+    function report() {
+      return [
+        `natural voice: ${info.status} · ${info.device || '?'} · provider ${info.provider || '?'} · ${info.machine || ''}`,
+        `  voice ${voice()} · rtf ${info.rtf || '?'}× · bench ${JSON.stringify(info.bench || {})} · threads ${info.threads || '?'}`,
+        `  k ${Math.round(G.k)} syl/min (from ${Math.round(G.kSeen)} s) · factor ${G.book ? factor().toFixed(2) : '?'} · ks ${G.lastKs} · pb ${G.lastPb.toFixed ? G.lastPb.toFixed(2) : G.lastPb} · cache ${G.cache.size} · server ${base || location.origin}`,
+      ];
+    }
+
+    return {
+      info, refresh, usable, start, enable: () => { G.disabled = false; G.errors = []; }, seek, stop, updateRate, reset, voiceChanged,
+      actualWpm, atCeiling, paceView, report, voice,
+      get active() { return G.active; },
+      get buffering() { return G.buffering || (G.active && G.waiting); },
+      _G: G,
+    };
+  }
+
+  global.NaturalVoice = { create, voiceLabel, isEnglishVoice };
+})(window);

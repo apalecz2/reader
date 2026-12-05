@@ -7,6 +7,8 @@ venv/
 # Downloaded model weights (~350 MB, fetched by download_models.py)
 prototypes/natural_voice/models/
 prototypes/natural_voice_mac/models/
+# focal_voice: model files, provider benchmark result, CoreML compile cache
+prototypes/focal_voice/models/
 
 # Local config / OS
 .env
