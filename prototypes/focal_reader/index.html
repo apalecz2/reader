@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focal Reader</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="btnHome" title="Library (H)" aria-label="Library">
+      <svg viewBox="0 0 24 24"><path d="M4 5v15M8 5v15M12 5l4 15M17 4l3 15"/></svg>
+    </button>
+    <button class="icon-btn" id="btnToc" title="Chapters (T)" aria-label="Toggle chapters">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+    </button>
+    <div class="titles">
+      <div class="book-title" id="bookTitle">Focal Reader</div>
+      <div class="chapter-title" id="chapterTitle">Open an EPUB, PDF or text file</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnOpen" title="Open a book (O)">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Open</span>
+      </button>
+      <button class="btn toggle" id="btnPage" title="Show the original page (P)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h5"/></svg>
+        <span>Page view</span>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="Toggle light/dark" aria-label="Toggle theme">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="btnHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+      </button>
+      <input type="file" id="fileInput" accept=".epub,.pdf,.txt,.md,.html,.htm,.xhtml,application/epub+zip,application/pdf,text/plain" hidden>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="toc" id="toc" aria-label="Table of contents">
+      <div class="toc-head">
+        <span>Contents</span>
+        <button class="icon-btn small" id="btnTocClose" aria-label="Close contents">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <nav class="toc-list" id="tocList"></nav>
+    </aside>
+
+    <section class="reader">
+      <div class="stage" id="stage">
+        <div class="rsvp" id="rsvp" aria-live="off">
+          <div class="guide top"><i></i></div>
+          <div class="word" id="word"><span class="l"></span><span class="p"></span><span class="r"></span></div>
+          <div class="guide bottom"><i></i></div>
+        </div>
+        <div class="hint" id="hint">Press <kbd>Space</kbd> to play</div>
+        <div class="toast" id="toast"></div>
+      </div>
+
+      <div class="controls" id="controls">
+        <div class="progress-wrap">
+          <div class="ticks" id="ticks"></div>
+          <input type="range" id="progress" min="0" max="0" value="0" step="1" aria-label="Position in book">
+        </div>
+        <div class="control-row">
+          <div class="stats" id="stats">&nbsp;</div>
+          <div class="transport">
+            <button class="icon-btn" id="btnPrevCh" title="Previous chapter ([)" aria-label="Previous chapter">
+              <svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnPrevSent" title="Previous sentence (Shift+←)" aria-label="Previous sentence">
+              <svg viewBox="0 0 24 24"><path d="M12 6l-7 6 7 6zM20 6l-7 6 7 6z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnPrevWord" title="Previous word (←)" aria-label="Previous word">
+              <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
+            <button class="play" id="btnPlay" title="Play / pause (Space)" aria-label="Play">
+              <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+            </button>
+            <button class="icon-btn" id="btnNextWord" title="Next word (→)" aria-label="Next word">
+              <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <button class="icon-btn" id="btnNextSent" title="Next sentence (Shift+→)" aria-label="Next sentence">
+              <svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnNextCh" title="Next chapter (])" aria-label="Next chapter">
+              <svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg>
+            </button>
+          </div>
+          <div class="wpm">
+            <button class="icon-btn small toggle" id="btnVoice" title="Read aloud (V)" aria-label="Read aloud" aria-pressed="false">
+              <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            </button>
+            <button class="icon-btn small" id="btnSlower" title="Slower (↓)" aria-label="Slower">
+              <svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+            </button>
+            <input type="range" id="wpmRange" min="100" max="1200" step="25" aria-label="Words per minute">
+            <button class="icon-btn small" id="btnFaster" title="Faster (↑)" aria-label="Faster">
+              <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>
+            </button>
+            <label class="wpm-value"><input type="number" id="wpmInput" min="50" max="2000" step="25"><span>wpm</span></label>
+            <span class="pace" id="pace" hidden><span class="pace-label">actual</span><b class="pace-num">…</b><small class="pace-note"></small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="resizer" id="resizer" title="Drag to resize" aria-hidden="true"></div>
+
+    <aside class="page-panel" id="pagePanel" aria-label="Original page">
+      <div class="panel-head">
+        <div class="panel-nav">
+          <button class="icon-btn small" id="btnPagePrev" title="Previous chapter in page view" aria-label="Previous chapter in page view">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <select id="pageToc" aria-label="Show chapter in page view" title="Show a chapter in the page view (the reader stays where it is)"></select>
+          <button class="icon-btn small" id="btnPageNext" title="Next chapter in page view" aria-label="Next chapter in page view">
+            <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <span id="panelTitle"></span>
+        </div>
+        <div class="panel-actions">
+          <button class="icon-btn small text-btn html-only" id="btnPageSmaller" title="Smaller page text" aria-label="Smaller page text">A<sup>−</sup></button>
+          <button class="icon-btn small text-btn html-only" id="btnPageLarger" title="Larger page text" aria-label="Larger page text">A<sup>+</sup></button>
+          <button class="icon-btn small html-only" id="btnPageLook" title="Page colour" aria-label="Change page colour">
+            <svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>
+          </button>
+          <button class="icon-btn small" id="btnFollow" title="Go to current word" aria-label="Go to current word">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+          </button>
+          <button class="icon-btn small" id="btnPageClose" title="Close page view (P)" aria-label="Close page view">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+      <button class="back-pill" id="btnBackToWord" hidden>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        Back to current word
+      </button>
+    </aside>
+  </div>
+
+  <section class="home" id="home" aria-label="Library">
+    <div class="home-inner">
+      <div class="home-head" id="homeHead" hidden>
+        <div>
+          <h1>Library</h1>
+          <p class="home-sub" id="homeSub"></p>
+        </div>
+        <div class="home-actions">
+          <button class="btn" id="btnResume" hidden>
+            <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Back to book</span>
+          </button>
+          <button class="btn primary" id="btnOpenLib">Open a book</button>
+          <button class="btn" id="btnSampleLib">Try the sample</button>
+        </div>
+      </div>
+      <div class="home-empty" id="homeEmpty">
+          <div class="empty-card">
+            <div class="empty-word"><span>Re</span><b>a</b><span>d</span></div>
+            <h1>One word at a time, always in the same spot.</h1>
+            <p>Drop an <strong>EPUB</strong>, <strong>PDF</strong> or <strong>TXT</strong> file anywhere, or open one.
+              Books you open are kept here in your library, on this device only.</p>
+            <div class="empty-actions">
+              <button class="btn primary" id="btnOpen2">Open a book</button>
+              <button class="btn" id="btnSample">Try the sample</button>
+            </div>
+          </div>
+      </div>
+      <div id="homeSections"></div>
+    </div>
+  </section>
+
+  <!-- settings popover -->
+  <div class="popover" id="settings" hidden>
+    <h3>Reading settings</h3>
+    <label class="row"><span>Smart pauses<small>Linger on punctuation, paragraphs &amp; long words</small></span>
+      <input type="checkbox" id="optSmart"></label>
+    <label class="row"><span>Slow start<small>Ease in over the first few words after play</small></span>
+      <input type="checkbox" id="optRamp"></label>
+    <label class="row"><span>Keep screen awake<small id="optAwakeNote">Stops the display sleeping while the reader is playing</small></span>
+      <input type="checkbox" id="optAwake"></label>
+    <label class="row"><span>Highlight focus letter</span><input type="checkbox" id="optPivot"></label>
+    <label class="row"><span>Read aloud<small>Speech sets the pace; words follow the voice</small></span>
+      <input type="checkbox" id="optTts"></label>
+    <label class="row"><span>Auto-match pace<small>Voices usually trail the set pace: they pause at punctuation and between sentences. This learns each voice’s real speed and sets it so the book averages your pace, without speeding up or slowing down for passages of short or long words.</small></span>
+      <input type="checkbox" id="optAutoPace"></label>
+    <label class="row col"><span>Voice</span>
+      <select id="optVoice"><option value="">Automatic</option></select></label>
+    <div class="row col stack"><span>Voice troubleshooting<small>If read aloud gets stuck or very slow, reset the voice. Copy the log to see what the browser’s speech engine did.</small></span>
+      <div class="row-btns"><button class="btn" id="btnVoiceReset">Reset voice</button><button class="btn" id="btnSpeechLog">Copy speech log</button></div></div>
+    <label class="row col"><span>Word size <output id="sizeOut"></output></span>
+      <input type="range" id="optSize" min="28" max="120" step="2"></label>
+    <label class="row col"><span>Typeface</span>
+      <select id="optFont">
+        <option value="serif">Serif</option>
+        <option value="sans">Sans-serif</option>
+        <option value="mono">Monospace</option>
+      </select></label>
+  </div>
+
+  <!-- shortcuts dialog -->
+  <div class="modal" id="help" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="helpTitle">
+      <div class="modal-head"><h2 id="helpTitle">Keyboard shortcuts</h2>
+        <button class="icon-btn small" id="btnHelpClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="keys">
+        <div><kbd>Space</kbd><span>Play / pause</span></div>
+        <div><kbd>↑</kbd> <kbd>↓</kbd><span>Speed ±25 wpm</span></div>
+        <div><kbd>Shift</kbd>+<kbd>↑</kbd> <kbd>↓</kbd><span>Speed ±100 wpm</span></div>
+        <div><kbd>1</kbd>–<kbd>9</kbd><span>Speed presets (100–900 wpm)</span></div>
+        <div><kbd>←</kbd> <kbd>→</kbd><span>Previous / next word</span></div>
+        <div><kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd><span>Previous / next sentence</span></div>
+        <div><kbd>,</kbd> <kbd>.</kbd><span>Previous / next paragraph</span></div>
+        <div><kbd>[</kbd> <kbd>]</kbd><span>Previous / next chapter</span></div>
+        <div><kbd>Home</kbd> <kbd>End</kbd><span>Start of chapter / book end</span></div>
+        <div><kbd>R</kbd><span>Rewind 10 words</span></div>
+        <div><kbd>T</kbd><span>Toggle chapters</span></div>
+        <div><kbd>P</kbd><span>Toggle page view</span></div>
+        <div><kbd>V</kbd><span>Toggle read aloud</span></div>
+        <div><kbd>−</kbd> <kbd>=</kbd><span>Smaller / larger word</span></div>
+        <div><kbd>F</kbd><span>Fullscreen</span></div>
+        <div><kbd>O</kbd><span>Open a book</span></div>
+        <div><kbd>H</kbd><span>Library / back to book</span></div>
+        <div><kbd>?</kbd><span>This help</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading" hidden>
+    <div class="loading-card">
+      <div id="loadingText">Loading…</div>
+      <div class="bar"><i id="loadingBar"></i></div>
+    </div>
+  </div>
+  <div class="drop" id="drop" hidden><div>Drop to open</div></div>
+</div>
+
+<script src="lib/jszip.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="js/words.js"></script>
+<script src="js/loaders.js"></script>
+<script src="js/bookview.js"></script>
+<script src="js/library.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
