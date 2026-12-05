@@ -6,6 +6,21 @@
  * of every word in it, and the playing audio's clock moves the RSVP word and the page
  * highlight. Audio and text can't drift apart, because both come from the same clock.
  *
+ * Exact timing. The word start times come from Kokoro's own phoneme durations (see
+ * tts.py), not estimates. On this side:
+ *   - the audio clock is read every frame. On a frame where the browser hasn't updated
+ *     currentTime it is extrapolated by the playback rate, but only once the clock has
+ *     been seen moving: for a frame or two after 'playing' it stands still while output
+ *     starts, and running ahead then made words jump forward and back;
+ *   - the shown word never steps backwards within a sentence, and a word shorter
+ *     than a frame is still shown for one frame instead of being skipped;
+ *   - the word is chosen for the moment the frame actually reaches the screen (about
+ *     one refresh interval after it's drawn), not the moment it's computed, with half
+ *     a frame more so frame rounding errs equally early and late;
+ *   - nothing from a new sentence is shown until its audio really starts ('playing');
+ *   - Settings > Voice sync shifts words earlier or later for output devices whose
+ *     latency the browser doesn't know about (some Bluetooth headphones).
+ *
  * Speed. The set wpm is split between Kokoro's own speaking speed (natural-sounding up
  * to ~1.3×) and pitch-preserving playback speed-up in the browser. Playback speed
  * applies instantly, so changing wpm never re-synthesizes or interrupts anything.
@@ -66,6 +81,8 @@
       book: null, ends: null,
       queue: [], nextFrom: 0, waiting: false, seekTo: null,
       cur: null, el: null, lastIdx: -1, trackTok: 0,
+      started: false,                        // the current segment's audio is really playing
+      clockCt: -1, clockWall: 0, clockMoving: false, frameMs: 16.7, lastFrame: 0,
       buffering: false, wallStart: 0, prevEnd: 0, unitsFrom: 0, seekTimer: 0, pumping: false,
       cache: new Map(),
       errors: [],
@@ -307,7 +324,9 @@
           url: URL.createObjectURL(blob), starts,
           speechS: +r.headers.get('X-Speech-S') || 0, audioS: +r.headers.get('X-Audio-S') || 0,
           ks, synthMs: +r.headers.get('X-Synth-Ms') || 0, cached: r.headers.get('X-Cached') === '1',
+          exact: r.headers.get('X-Timing') === 'exact',
         };
+        G.exact = p.data.exact;
         h.log('nv-seg', { s: p.s, e: p.e, ks, audio: +p.data.audioS.toFixed(2), synthMs: p.data.synthMs, cached: p.data.cached });
         learn(p);
         cachePut(p);
@@ -440,8 +459,12 @@
       G.cur = p;
       G.wallStart = performance.now();
       G.unitsFrom = at;
-      G.lastIdx = -1;
+      G.lastIdx = at - 1; // so the first word gets its frame too (see startTracking)
+      G.started = false;
+      G.clockCt = -1;
       applyRate(el, p);
+      G.clockMoving = false;
+      el.onplaying = () => { if (gen === G.gen) { G.started = true; G.clockCt = -1; G.clockMoving = false; } };
       const t = at > p.s ? p.data.starts[at - p.s] || 0 : 0;
       const seek = () => { try { el.currentTime = t; } catch (_) { /* not seekable yet */ } };
       if (el.readyState >= 1) seek(); else el.addEventListener('loadedmetadata', seek, { once: true });
@@ -469,7 +492,7 @@
       G.prevEnd = now;
       G.queue.shift();
       if (p.e >= G.book.words.length - 1) { halt(); h.onEnd(); return; }
-      h.onWord(p.e + 1);
+      // the next sentence's first word appears when its audio starts, not before
       G.waiting = true;
       tryPlay(); // shows "buffering" only if the next sentence isn't ready
       pump();
@@ -477,14 +500,39 @@
 
     function startTracking() {
       const tok = ++G.trackTok;
-      const step = () => {
+      const step = (ts) => {
         if (tok !== G.trackTok || !G.active) return;
+        const now = performance.now();
+        // refresh interval (60 Hz, 120 Hz ProMotion…), from rAF timestamps
+        if (ts && G.lastFrame) {
+          const dt = ts - G.lastFrame;
+          if (dt > 4 && dt < 50) G.frameMs += 0.1 * (dt - G.frameMs);
+        }
+        G.lastFrame = ts || 0;
         const el = G.el, p = G.cur;
-        if (el && p && p.data && !el.paused && !G.waiting) {
-          const t = el.currentTime, st = p.data.starts;
+        if (el && p && p.data && G.started && !el.paused && !G.waiting) {
+          const pb = el.playbackRate || 1;
+          const ct = el.currentTime;
+          let t = ct;
+          if (ct !== G.clockCt) {
+            if (G.clockCt >= 0) G.clockMoving = true; // changed since we last looked: it's running
+            G.clockCt = ct; G.clockWall = now;
+          } else if (G.clockMoving) {
+            t = ct + (Math.min(1.5 * G.frameMs, now - G.clockWall) / 1000) * pb;
+          }
+          // Pick the word for when this frame is on screen (about one refresh from now),
+          // plus half a frame so the unavoidable 0-1 frame rounding is centred on zero
+          // rather than always late. Voice sync: + = words earlier.
+          const leadMs = (document.hidden ? 0 : 1.5 * G.frameMs) + (+h.getSettings().nvSync || 0);
+          t += (leadMs / 1000) * pb;
+          const st = p.data.starts;
           let lo = 0, hi = st.length - 1;
-          while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st[mid] <= t + 0.01) lo = mid; else hi = mid - 1; }
-          const idx = Math.max(p.s + lo, G.unitsFrom);
+          while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st[mid] <= t) lo = mid; else hi = mid - 1; }
+          let idx = Math.max(p.s + lo, G.unitsFrom);
+          if (G.lastIdx >= p.s - 1) {
+            if (idx < G.lastIdx) idx = G.lastIdx;                                   // never backwards
+            else if (idx - G.lastIdx <= 3 && !document.hidden) idx = Math.min(idx, G.lastIdx + 1); // no skipped words
+          }
           if (idx !== G.lastIdx) { G.lastIdx = idx; h.onWord(idx); }
         }
         // rAF stops in background tabs; a timer keeps position (and saving) up to date
@@ -532,6 +580,8 @@
       if (G.active && p && p.data && !G.waiting && i >= p.s && i <= p.e) {
         // inside the playing segment: just move the playhead
         try { G.el.currentTime = p.data.starts[i - p.s] || 0; } catch (_) { /* ignore */ }
+        G.clockCt = -1;
+        G.clockMoving = false;
         G.unitsFrom = i; G.lastIdx = -1; G.prevEnd = 0; G.wallStart = performance.now();
         return;
       }
@@ -599,6 +649,7 @@
     function report() {
       return [
         `natural voice: ${info.status} · ${info.device || '?'} · provider ${info.provider || '?'} · ${info.machine || ''}`,
+        `  word timings ${info.timings || '?'} · sync offset ${+h.getSettings().nvSync || 0} ms · frame ${G.frameMs.toFixed(1)} ms`,
         `  voice ${voice()} · rtf ${info.rtf || '?'}× · bench ${JSON.stringify(info.bench || {})} · threads ${info.threads || '?'}`,
         `  k ${Math.round(G.k)} syl/min (from ${Math.round(G.kSeen)} s) · factor ${G.book ? factor().toFixed(2) : '?'} · ks ${G.lastKs} · pb ${G.lastPb.toFixed ? G.lastPb.toFixed(2) : G.lastPb} · cache ${G.cache.size} · server ${base || location.origin}`,
       ];

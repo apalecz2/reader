@@ -130,6 +130,7 @@ class State:
             "voices": t.voices(), "default": self.default_voice,
             "rtf": round(self.rtf, 2), "load_s": round(t.load_s, 1),
             "accel_failures": t.accel_failures, "sample_rate": SAMPLE_RATE,
+            "timings": "exact" if t.timed else "estimated",
         }
 
     def synth(self, req: dict) -> tuple[bytes, Segment, bool]:
@@ -238,7 +239,8 @@ def make_handler(state: State):
                     "X-Synth-Ms": f"{seg.synth_ms:.0f}",
                     "X-Cached": "1" if cached else "0",
                     "X-Rtf": f"{state.rtf:.2f}",
-                    "Access-Control-Expose-Headers": "X-Starts, X-Speech-S, X-Audio-S, X-Synth-Ms, X-Cached, X-Rtf",
+                    "X-Timing": "exact" if seg.exact else "estimated",
+                    "Access-Control-Expose-Headers": "X-Starts, X-Speech-S, X-Audio-S, X-Synth-Ms, X-Cached, X-Rtf, X-Timing",
                 })
             except Stale:
                 self._json({"error": "stale"}, 409)

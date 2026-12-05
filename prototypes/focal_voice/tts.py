@@ -8,12 +8,17 @@ during warm-up, and the fastest wins. The result is cached next to the models,
 keyed by machine, onnxruntime version and model file, so later starts skip the
 benchmark. `--provider` overrides it and `--rebench` repeats it.
 
-Word timings. The bundled Kokoro export reports no durations, so word positions are
-estimated: the sentence's phonemes are split per word and the speech time is shared
-out in proportion to each word's phoneme count, with extra weight for punctuation.
-Pauses the voice actually made (quiet runs in the audio) are then matched to the
-words that end in punctuation and used as fixed anchors, so the estimate is re-based
-at every comma and full stop.
+Word timings. Kokoro predicts how many 25 ms frames each phoneme lasts before it
+makes any audio, and the audio follows those frames exactly. The published export
+keeps them internal, so `timed_model` makes a copy of the model that also returns
+them (once, at first start). Each word's start is then the start frame of its first
+phoneme: exact, not estimated, at any speed. To know which phonemes belong to which
+word, every word is also phonemized on its own (cached). When espeak's whole-sentence
+output doesn't split into the same words (it joins "do not", splits "1990"), the
+per-word phonemes are spoken instead, so the mapping is always exact.
+
+If the timed copy can't be made, timings fall back to an estimate: speech time
+shared out by phoneme count, re-anchored at the pauses found in the audio.
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-from focal_voice import platform_opt
+from focal_voice import platform_opt, timed_model
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +45,11 @@ VOICES_FILE = "voices-v1.0.bin"
 # The older prototypes download the same files; reuse them instead of fetching 350 MB again.
 MODEL_SEARCH = [MODELS_DIR, PKG_DIR.parent / "natural_voice_mac" / "models", PKG_DIR.parent / "natural_voice" / "models"]
 CHOICE_FILE = "provider-choice.json"
+# The sound of a word becomes audible slightly before its first phoneme's frame: the
+# vocoder starts each sound a little early. Measured against audio onsets after pauses,
+# over several voices and speeds 0.8-1.8, the lead is about 45 ms / speed (median), so
+# word starts are moved that much earlier.
+ONSET_LEAD_S = 0.045
 
 BENCH_WARM = "Warming up the voice."
 BENCH_TIMED = [
@@ -64,6 +74,7 @@ class Segment:
     starts: list[float]      # start time (s) of each input word; skipped words share the next start
     speech_s: float          # where speech ends (the gap follows)
     synth_ms: float
+    exact: bool = False      # timings from the model's durations (not estimated)
 
     @property
     def audio_s(self) -> float:
@@ -89,6 +100,8 @@ class Tts:
         self._cpu_kokoro = None             # lazily created CPU twin for those retries
         self._voices_path: Path | None = None
         self._model_path: Path | None = None
+        self.timed = False                  # the model reports phoneme durations
+        self._ph_cache: dict[tuple[str, str], str] = {}  # (word, lang) -> phonemes
 
     # ------------------------------------------------------------ loading
     def _check_files(self) -> tuple[Path, Path]:
@@ -165,6 +178,9 @@ class Tts:
         from kokoro_onnx import Kokoro
 
         model, voices = self._check_files()
+        timed = timed_model.ensure(model, self.cache_dir)
+        if timed:
+            model, self.timed = timed, True
         self._model_path, self._voices_path = model, voices
         # phonemizer warns on every espeak word-count mismatch; we handle those ourselves
         logging.getLogger("phonemizer").setLevel(logging.ERROR)
@@ -222,7 +238,8 @@ class Tts:
         for text in ("Ready.", "The first sentence after loading should not have to wait."):
             self._kokoro.create(text, voice=voice, speed=1.0, lang=self.lang)
         self.load_s = time.perf_counter() - t_all
-        log.info("TTS ready: Kokoro-82M on %s (%.1fs)", self.device, self.load_s)
+        log.info("TTS ready: Kokoro-82M on %s (%.1fs), word timings %s", self.device, self.load_s,
+                 "exact" if self.timed else "estimated")
 
     def voices(self) -> list[str]:
         return sorted(self._kokoro.get_voices()) if self._kokoro else []
@@ -243,19 +260,13 @@ class Tts:
         if not spoken:
             return Segment(gap, [0.0] * len(words), 0.0, 0.0)
 
-        tok = self._kokoro.tokenizer
-        text = " ".join(spoken)
         lang = self.lang_for(voice)
-        phonemes = tok.phonemize(text, lang)
-        audio, sr = self._create(phonemes, voice, float(speed), lang)
-        if sr != SAMPLE_RATE:
-            raise RuntimeError(f"unexpected TTS sample rate {sr}")
-        audio = np.ascontiguousarray(audio, dtype=np.float32)
-        audio = _trim(audio)
+        exact = self.timed
+        if exact:
+            audio, starts_spoken = self._synth_exact(spoken, voice, float(speed), lang)
+        else:
+            audio, starts_spoken = self._synth_estimated(spoken, voice, float(speed), lang)
         speech_s = audio.size / SAMPLE_RATE
-
-        weights = self._word_weights(spoken, phonemes, lang)
-        starts_spoken = _place_words(audio, weights, [_ends_clause(w) for w in spoken])
 
         # Spread back over all words: a silent word starts with the next spoken one.
         starts = [0.0] * len(words)
@@ -266,20 +277,122 @@ class Tts:
                 nxt = starts_spoken[si]
                 si -= 1
             starts[k] = nxt
-        return Segment(np.concatenate([audio, gap]), starts, speech_s, (time.perf_counter() - t0) * 1000)
+        return Segment(np.concatenate([audio, gap]), starts, speech_s, (time.perf_counter() - t0) * 1000, exact)
 
-    def _create(self, phonemes: str, voice: str, speed: float, lang: str):
-        """Synthesize, retrying on the CPU if the accelerator fails on this input.
+    # ---- exact timings (model durations)
+    def _phonemes_of(self, word: str, lang: str) -> str:
+        key = (word, lang)
+        p = self._ph_cache.get(key)
+        if p is None:
+            p = self._kokoro.tokenizer.phonemize(word, lang).strip()
+            if len(self._ph_cache) > 50000:
+                self._ph_cache.clear()
+            self._ph_cache[key] = p
+        return p
+
+    def _known(self, phonemes: str) -> str:
+        vocab = self._kokoro.tokenizer.vocab
+        return "".join(c for c in phonemes if c in vocab)
+
+    def _synth_exact(self, spoken: list[str], voice: str, speed: float, lang: str) -> tuple[np.ndarray, list[float]]:
+        per = [self._known(self._phonemes_of(w, lang)) for w in spoken]
+        # Kokoro takes at most 510 phonemes: split very long runs at word boundaries.
+        if sum(len(p) + 1 for p in per) > 500 and len(spoken) > 1:
+            total, cut = 0, 1
+            for k, p in enumerate(per):
+                total += len(p) + 1
+                if total > 480:
+                    cut = max(1, k)
+                    break
+            a1, s1 = self._synth_exact(spoken[:cut], voice, speed, lang)
+            a2, s2 = self._synth_exact(spoken[cut:], voice, speed, lang)
+            off = a1.size / SAMPLE_RATE
+            return np.concatenate([a1, a2]), s1 + [off + x for x in s2]
+
+        counts = [len(p.split()) for p in per]
+        sentence = self._known(self._kokoro.tokenizer.phonemize(" ".join(spoken), lang))
+        # Whole-sentence phonemes sound most natural (espeak sees the context); use them
+        # when they split into the same words as the per-word ones, else the per-word ones.
+        phon = sentence if len(sentence.split()) == sum(counts) and len(sentence) <= 510 else " ".join(p for p in per if p)
+        phon = " ".join(phon.split())[:510]
+
+        # token index where each phoneme word starts (one character = one token)
+        word_tok: list[int] = []
+        prev_space = True
+        for j, c in enumerate(phon):
+            if c == " ":
+                prev_space = True
+            elif prev_space:
+                word_tok.append(j)
+                prev_space = False
+
+        audio, dur = self._with_fallback(lambda kok: self._run(kok, phon, voice, speed))
+        # frame where token j starts: frames of the leading pad and tokens before it
+        cum = np.concatenate([[0.0], np.cumsum(dur)])
+        audio, head = _trim(audio, with_head=True)
+        n_samples = audio.size
+        lead = ONSET_LEAD_S * SAMPLE_RATE / speed
+        starts: list[float | None] = []
+        pw = 0
+        for c in counts:
+            if c and pw < len(word_tok):
+                frame = cum[word_tok[pw] + 1]
+                starts.append(max(0.0, min(n_samples, frame * timed_model.FRAME_SAMPLES - head - lead)) / SAMPLE_RATE)
+            else:
+                starts.append(None)  # no phonemes (a symbol): starts with the next word
+            pw += c
+        nxt = n_samples / SAMPLE_RATE
+        for k in range(len(starts) - 1, -1, -1):
+            if starts[k] is None:
+                starts[k] = nxt
+            nxt = starts[k]
+        # starts must not run backwards (a mis-trimmed head can't reorder words, but be safe)
+        for k in range(1, len(starts)):
+            starts[k] = max(starts[k], starts[k - 1])
+        return audio, starts  # type: ignore[return-value]
+
+    def _run(self, kok, phon: str, voice: str, speed: float) -> tuple[np.ndarray, np.ndarray]:
+        """One forward pass: audio plus frames per token (incl. the two pad tokens)."""
+        tokens = [kok.tokenizer.vocab[c] for c in phon]
+        sess = kok.sess
+        ins = {i.name: i.type for i in sess.get_inputs()}
+        tname = "input_ids" if "input_ids" in ins else "tokens"
+        feed = {
+            tname: np.array([[0, *tokens, 0]], dtype=np.int64),
+            "style": np.asarray(kok.voices[voice][len(tokens) - 1], dtype=np.float32),
+            "speed": np.array([speed], dtype=np.int32 if "int" in ins.get("speed", "") else np.float32),
+        }
+        out_names = [sess.get_outputs()[0].name, timed_model.DURATION_TENSOR]
+        audio, dur = sess.run(out_names, feed)
+        audio = np.ascontiguousarray(np.asarray(audio).ravel(), dtype=np.float32)
+        dur = np.asarray(dur, dtype=np.float64).ravel()
+        if abs(dur.sum() * timed_model.FRAME_SAMPLES - audio.size) > timed_model.FRAME_SAMPLES:
+            log.debug("durations (%d frames) don't match audio (%d samples)", dur.sum(), audio.size)
+            dur = dur * (audio.size / max(1.0, dur.sum() * timed_model.FRAME_SAMPLES))
+        return audio, dur
+
+    # ---- estimated timings (model without durations)
+    def _synth_estimated(self, spoken: list[str], voice: str, speed: float, lang: str) -> tuple[np.ndarray, list[float]]:
+        phonemes = self._kokoro.tokenizer.phonemize(" ".join(spoken), lang)
+        audio, sr = self._with_fallback(
+            lambda kok: kok.create(phonemes, voice=voice, speed=speed, lang=lang, is_phonemes=True))
+        if sr != SAMPLE_RATE:
+            raise RuntimeError(f"unexpected TTS sample rate {sr}")
+        audio = _trim(np.ascontiguousarray(audio, dtype=np.float32))
+        weights = self._word_weights(spoken, phonemes, lang)
+        return audio, _place_words(audio, weights, [_ends_clause(w) for w in spoken])
+
+    def _with_fallback(self, fn):
+        """Run fn(kokoro), retrying on the CPU if the accelerator fails on this input.
 
         Some providers reject particular input lengths at run time (CoreML can't run
         Kokoro's iSTFT when a slice comes out empty). One bad sentence must not stop
         reading, so it is redone on a CPU session; after repeated failures the CPU
         session takes over for good."""
         if self.provider == "cpu" or self._cpu_kokoro is not None and self.accel_failures >= 3:
-            kok = self._cpu_kokoro or self._kokoro
-            return kok.create(phonemes, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+            return fn(self._cpu_kokoro or self._kokoro)
         try:
-            return self._kokoro.create(phonemes, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+            return fn(self._kokoro)
         except Exception as e:
             self.accel_failures += 1
             log.warning("%s failed on a sentence (%s); redoing it on the CPU", self.provider, str(e).splitlines()[0][:160])
@@ -291,7 +404,7 @@ class Tts:
             if self.accel_failures >= 3:
                 log.warning("switching to the CPU for the rest of this session")
                 self.device = f"CPU ({self.threads} threads, {self.provider} failed)"
-            return self._cpu_kokoro.create(phonemes, voice=voice, speed=speed, lang=lang, is_phonemes=True)
+            return fn(self._cpu_kokoro)
 
     def _word_weights(self, spoken: list[str], phonemes: str, lang: str) -> list[float]:
         pw = phonemes.split()
@@ -331,14 +444,18 @@ def _ends_clause(w: str) -> bool:
     return bool(_CLAUSE_END.search(w))
 
 
-def _trim(a: np.ndarray, thresh: float = 0.012, keep_ms: int = 25) -> np.ndarray:
-    if a.size == 0:
-        return a
-    nz = np.flatnonzero(np.abs(a) > thresh)
-    if nz.size == 0:
-        return a[:0]
-    keep = SAMPLE_RATE * keep_ms // 1000
-    return a[max(0, nz[0] - keep): nz[-1] + keep]
+def _trim(a: np.ndarray, thresh: float = 0.012, keep_ms: int = 25, with_head: bool = False):
+    """Cut leading/trailing silence; with_head also returns how many samples were cut in front."""
+    head = 0
+    if a.size:
+        nz = np.flatnonzero(np.abs(a) > thresh)
+        if nz.size == 0:
+            a = a[:0]
+        else:
+            keep = SAMPLE_RATE * keep_ms // 1000
+            head = max(0, nz[0] - keep)
+            a = a[head: nz[-1] + keep]
+    return (a, head) if with_head else a
 
 
 def _quiet_runs(a: np.ndarray, frame_ms: int = 10, min_ms: int = 60) -> list[tuple[float, float]]:

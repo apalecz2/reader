@@ -16,6 +16,7 @@
     theme: null, pageOpen: false, tocOpen: false, panelW: null,
     tts: false, voice: '', autoPace: true, voiceK: {}, keepAwake: true,
     engine: 'auto', nvVoice: '',   // read-aloud engine: 'auto' | 'natural' | 'browser'
+    nvSync: 0,                     // natural voice: show words this many ms earlier (+) / later (−)
     pageLook: 'auto', pageZoom: 1,
   };
   const store = {
@@ -72,6 +73,9 @@
     $('optAutoPace').checked = settings.autoPace;
     $('optAwake').checked = settings.keepAwake;
     $('optEngine').value = settings.engine;
+    $('optSync').value = settings.nvSync;
+    $('syncOut').textContent = (settings.nvSync > 0 ? '+' : '') + settings.nvSync + ' ms';
+    setFill($('optSync'));
     $('btnVoice').setAttribute('aria-pressed', String(!!settings.tts));
     updatePace();
   }
@@ -942,7 +946,8 @@
     if (settings.engine === 'browser') text = browserOk ? 'Using the browser’s built-in voices' : 'This browser has no built-in voices';
     else if (!nv.usable() && i.status !== 'unknown') text += browserOk ? ' · using browser voices for now' : '';
     note.textContent = text;
-    note.title = i.machine ? `${i.machine} · ${i.threads} threads · benchmark ${JSON.stringify(i.bench || {})}` : '';
+    note.title = i.machine ? `${i.machine} · ${i.threads} threads · word timings ${i.timings} · benchmark ${JSON.stringify(i.bench || {})}` : '';
+    $('rowSync').hidden = !useNatural(true);
     const any = browserOk || nv.usable();
     $('optTts').disabled = !any;
     $('btnVoice').disabled = !any;
@@ -1773,6 +1778,12 @@
     populateVoices();
     updateEngineUi();
     if (was) play(); else updatePace();
+  });
+  on('optSync', 'input', (e) => {
+    settings.nvSync = +e.target.value;
+    saveSettings();
+    $('syncOut').textContent = (settings.nvSync > 0 ? '+' : '') + settings.nvSync + ' ms';
+    setFill(e.target);
   });
   on('optVoice', 'change', (e) => {
     if (useNatural()) {

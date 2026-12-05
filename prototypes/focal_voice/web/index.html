@@ -201,6 +201,8 @@
       </select></label>
     <label class="row col"><span>Voice</span>
       <select id="optVoice"><option value="">Automatic</option></select></label>
+    <label class="row col stack" id="rowSync"><span>Voice sync · <output id="syncOut">0 ms</output><small>Natural voice. If words show before you hear them, move left; if after, move right. Usually only needed with Bluetooth headphones.</small></span>
+      <input type="range" id="optSync" min="-200" max="200" step="10"></label>
     <div class="row col stack"><span>Voice troubleshooting<small>If read aloud gets stuck or very slow, reset the voice. Copy the log to see what the browser’s speech engine did.</small></span>
       <div class="row-btns"><button class="btn" id="btnVoiceReset">Reset voice</button><button class="btn" id="btnSpeechLog">Copy speech log</button></div></div>
     <label class="row col"><span>Word size <output id="sizeOut"></output></span>

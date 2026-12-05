@@ -23,6 +23,7 @@ Options: `--provider auto|cpu|coreml|cuda|directml`, `--cpu`, `--threads N`, `--
 - Speed changes take effect at once, with no restart or gap. Part of the speed-up comes from Kokoro speaking faster (natural up to about 1.3×). The rest comes from the browser playing the audio faster without changing the pitch, up to 4×. On a typical machine the natural voice tops out somewhere around 800–1000 wpm, and the readout shows **voice max** when you've reached it.
 - **Auto-match pace** works as with browser voices: it learns how fast the voice really speaks, so the book averages your set pace. Natural voice audio has a known length, so this settles within a sentence or two. It's remembered per voice.
 - **Smart pauses** control the silence after sentences and paragraphs.
+- **Voice sync** moves the words earlier or later, by up to 200 ms. Leave it at 0 unless your output device has latency the browser doesn't report, which is usually Bluetooth headphones.
 - Pausing and resuming, and going back to a passage you've just heard, play instantly from the cache.
 - The voice works with your keyboard's media keys and the system's Now Playing controls (macOS Control Centre, Windows media overlay, headphone buttons). Play/pause works, and next/previous moves by sentence.
 - If the server stops or keeps failing, read aloud switches to browser voices (or turns off) and tells you. Choosing the engine again in Settings retries the natural voice.
@@ -57,12 +58,25 @@ In the browser:
 
 ## How words stay in sync
 
-The book is cut into segments of about a sentence. The cuts are fixed per book, so segments can be cached. The server returns each segment's audio and the start time of every word in it. The bundled Kokoro model doesn't report timings, so they're estimated: the speech time is shared out by each word's phoneme count, with extra weight for punctuation. The pauses the voice really makes, found in the audio, are then used as anchors at commas and full stops. The browser moves the RSVP word and the page highlight from the playing audio's own clock, so they can't drift apart.
+The book is cut into segments of about a sentence. The cuts are fixed per book, so segments can be cached. The server returns each segment's audio and the start time of every word in it. The browser moves the RSVP word and the page highlight from the playing audio's own clock.
+
+**Word times come from the model.** Before Kokoro makes any audio, it decides how many 25 ms frames each phoneme lasts, and the audio follows those frames exactly. The published model keeps these durations internal. So on first start, `timed_model.py` saves a copy of the model that also returns them. This adds about 310 MB in `models/`, takes a second or two, and needs no extra packages. Each word starts with its first phoneme. To map phonemes to words, each word is also phonemized on its own. When espeak joins or splits words (it joins "do not" and splits "1990"), the per-word phonemes are spoken instead, so the mapping is always exact. Measured against audio onsets, the sound starts about 45 ms ÷ speed before the phoneme's frame, so starts are moved that much earlier.
+
+For comparison, the old estimates were off by a median of 55 ms, 10% of words were more than 216 ms off, and the worst were more than a second off. At 600 wpm a word lasts 100 ms, so that showed up as drift.
+
+**The browser keeps the display on time:**
+- It chooses the word for the moment the frame reaches the screen, about one refresh interval ahead, plus half a frame so rounding to whole frames is centred on zero.
+- When `currentTime` hasn't updated since the last frame, it extrapolates the clock. It does this only once the clock has been seen moving: for a frame or two after a sentence starts the clock stands still, and running ahead there made words jump forward and back.
+- The next sentence's first word appears when its audio starts, not when the previous one ends.
+- The word never steps backwards within a sentence. A word shorter than a frame is still shown for one frame instead of being skipped.
+
+Measured in headless Chrome at 30 fps, at 500–900 wpm: words change a median 1–2 ms from their sound, 80% within −7 to +17 ms, never more than 36 ms either way. No words were skipped and none shown out of order. At 60 or 120 Hz the errors shrink in proportion.
 
 ## Files
 
 - `server.py`: HTTP server (UI, `/api/status`, `/api/synth`), scheduler and cache.
 - `tts.py`: Kokoro on ONNX Runtime. Provider benchmark and choice, CPU fallback, word timings.
+- `timed_model.py`: makes the copy of the model that reports phoneme durations.
 - `platform_opt.py`: hardware detection, provider candidates and options, thread count, CUDA DLL bootstrap on Windows.
 - `download_models.py`: fetches the model files.
 - `web/`: the focal reader, plus `js/natural.js` (the natural voice engine). The engine is wired into `js/app.js`: search for `natural voice`.
@@ -70,4 +84,5 @@ The book is cut into segments of about a sentence. The cuts are fixed per book, 
 ## Limits
 
 - The natural voice reads English only (American and British voices). Kokoro's other languages need phonemizers that aren't set up here, so use a browser voice for books in other languages.
-- Word timings are estimates. They're re-anchored at every pause, but on a long run without commas a highlight can be a fraction of a word early or late.
+- If the timed copy of the model can't be made (for example, the disk is full), word timings fall back to estimates, which are much less accurate. The server log and the tooltip under Voice engine say which is in use.
+- The browser's audio clock includes the latency of devices it knows about. Some Bluetooth headphones report less latency than they really have: use Voice sync for those.
