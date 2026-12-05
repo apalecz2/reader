@@ -1,0 +1,3 @@
+# Nothing is required: the server, rules and the claude -p / OpenAI-compatible adapters use only the standard library.
+# Optional, for the "anthropic" provider type (Claude API key or `ant auth login`):
+# anthropic>=0.85

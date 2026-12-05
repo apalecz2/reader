@@ -9,6 +9,9 @@ prototypes/natural_voice/models/
 prototypes/natural_voice_mac/models/
 # focal_voice: model files, provider benchmark result, CoreML compile cache
 prototypes/focal_voice/models/
+# skip_marker: cached blocks of opened books, local provider settings
+prototypes/skip_marker/cache/
+prototypes/skip_marker/providers.json
 
 # Local config / OS
 .env

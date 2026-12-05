@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skip Marker</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top">
+  <strong class="brand">Skip Marker</strong>
+  <label class="btn primary" title="Open an EPUB or PDF (or drop it on the page)">Open book…<input id="fileInput" type="file" accept=".epub,.pdf,.txt,.md,.html,.htm" hidden></label>
+  <span id="bookTitle" class="muted">No book open</span>
+  <span class="spacer"></span>
+  <span id="counts" class="counts"></span>
+  <label class="btn" title="Load a .skipmap.json saved earlier">Import…<input id="importInput" type="file" accept=".json" hidden></label>
+  <div class="menu">
+    <button class="btn" id="exportBtn" disabled>Export ▾</button>
+    <div class="menu-list" id="exportMenu" hidden>
+      <button data-export="skipmap">Skip map (.skipmap.json)<small>All marks and decisions; load it again later</small></button>
+      <button data-export="text">Clean text (.txt)<small>The book without accepted skips</small></button>
+      <button data-export="epub">Clean EPUB<small>Copy with accepted skips hidden</small></button>
+      <button data-export="blocks">Blocks (.blocks.json)<small>For the command line and evaluations</small></button>
+    </div>
+  </div>
+  <button class="btn icon" id="helpBtn" title="Keyboard shortcuts">?</button>
+</header>
+
+<main>
+  <section id="viewer">
+    <div id="inspector" class="inspector empty">
+      <div class="insp-body"><span class="muted">Open a book, then run the rules or an AI provider. Marks show up here for review.</span></div>
+    </div>
+    <div id="pagebar" hidden>
+      <button class="btn small" id="prevPage" title="Previous page ([)">◀</button>
+      <span id="pageLabel"></span>
+      <button class="btn small" id="nextPage" title="Next page (])">▶</button>
+      <span class="spacer"></span>
+      <span class="legend"><i class="lg sk-p"></i>proposed <i class="lg sk-a"></i>accepted <i class="lg sk-range"></i>your selection</span>
+    </div>
+    <div id="view"></div>
+    <div id="drop" class="drop">
+      <div>
+        <p class="big">Drop an EPUB or PDF here</p>
+        <p class="muted">The book is parsed in your browser. Only its text blocks are sent to the local server, and from there to the AI provider you choose.</p>
+      </div>
+    </div>
+    <div id="loading" class="loading" hidden><div class="bar"><i></i></div><span>Loading…</span></div>
+  </section>
+
+  <aside id="side">
+    <details id="processBox" open>
+      <summary>Process</summary>
+      <div class="field">
+        <div class="label">Skip</div>
+        <div id="cats" class="cats"></div>
+      </div>
+      <div class="field">
+        <label class="label" for="instructions">Also skip (your own words)</label>
+        <textarea id="instructions" rows="2" placeholder="e.g. epigraphs at chapter starts, the 'About the author' page"></textarea>
+      </div>
+      <div class="row">
+        <label class="field grow"><span class="label">AI provider</span><select id="provider"></select></label>
+        <label class="field" title="Run several times and keep marks most runs agree on (for small models)"><span class="label">Votes</span><input id="votes" type="number" min="1" max="7" value="1"></label>
+      </div>
+      <div class="row">
+        <label class="field grow"><span class="label">Reviewer (second opinion)</span><select id="reviewer"></select></label>
+      </div>
+      <div id="providerNote" class="note muted"></div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="useRules" checked> Rules first (free)</label>
+        <span class="spacer"></span>
+        <button class="btn" id="rulesBtn" disabled title="Run only the rules: instant, no AI">Rules only</button>
+        <button class="btn primary" id="runBtn" disabled>Run</button>
+        <button class="btn" id="cancelBtn" hidden>Cancel</button>
+      </div>
+      <div id="progress" class="progress" hidden><div class="bar"><i></i></div><span id="progressText"></span></div>
+      <div id="usage" class="note muted"></div>
+      <details id="logBox"><summary>Log</summary><pre id="log"></pre></details>
+    </details>
+
+    <div id="reviewBox">
+      <div class="review-head">
+        <strong>Review</strong>
+        <span class="spacer"></span>
+        <select id="fStatus" title="Show">
+          <option value="pending">Pending</option>
+          <option value="all">All</option>
+          <option value="accepted">Accepted</option>
+          <option value="rejected">Rejected</option>
+          <option value="orphan">Lost after import</option>
+        </select>
+        <select id="fSource" title="Source"><option value="all">Any source</option></select>
+        <label class="check" title="Only marks the reviewer disagreed with"><input type="checkbox" id="fDisagree"> Disputed</label>
+      </div>
+      <div class="bulk">
+        <button class="btn small" id="acceptAll" title="Accept every mark shown">Accept all shown</button>
+        <button class="btn small" id="rejectAll" title="Reject every mark shown">Reject all shown</button>
+        <span class="spacer"></span>
+        <button class="btn small" id="undoBtn" title="Undo (u)">Undo</button>
+      </div>
+      <div id="groups" class="groups"><p class="muted pad">No marks yet.</p></div>
+    </div>
+  </aside>
+</main>
+
+<div id="help" class="modal" hidden>
+  <div class="modal-card">
+    <h3>Keyboard</h3>
+    <table>
+      <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>Next / previous mark</td></tr>
+      <tr><td><kbd>a</kbd> / <kbd>r</kbd></td><td>Accept / reject the selected mark, then go to the next</td></tr>
+      <tr><td><kbd>A</kbd> / <kbd>R</kbd></td><td>Accept / reject every shown mark in the same category</td></tr>
+      <tr><td><kbd>u</kbd></td><td>Undo</td></tr>
+      <tr><td><kbd>s</kbd></td><td>Skip your selection (select text, or click a word then shift-click another)</td></tr>
+      <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Previous / next page (PDF)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Clear the selection</td></tr>
+    </table>
+    <p class="muted">Rejected marks are kept, so running again won't propose them a second time.</p>
+    <button class="btn" id="helpClose">Close</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="lib/jszip.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="js/words.js"></script>
+<script src="js/loaders.js"></script>
+<script src="js/bookview.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/skipmap.js"></script>
+<script src="js/pdfview.js"></script>
+<script src="js/exporter.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+{
+ "fingerprint": "synthetic-v1",
+ "marks": [
+  {
+   "w0": 5,
+   "w1": 30,
+   "category": "front_matter"
+  },
+  {
+   "w0": 31,
+   "w1": 36,
+   "category": "toc"
+  },
+  {
+   "w0": 36,
+   "w1": 41,
+   "category": "toc"
+  },
+  {
+   "w0": 41,
+   "w1": 46,
+   "category": "toc"
+  },
+  {
+   "w0": 46,
+   "w1": 50,
+   "category": "toc"
+  },
+  {
+   "w0": 50,
+   "w1": 55,
+   "category": "header_footer"
+  },
+  {
+   "w0": 124,
+   "w1": 125,
+   "category": "page_number"
+  },
+  {
+   "w0": 125,
+   "w1": 130,
+   "category": "header_footer"
+  },
+  {
+   "w0": 168,
+   "w1": 169,
+   "category": "url"
+  },
+  {
+   "w0": 217,
+   "w1": 218,
+   "category": "page_number"
+  },
+  {
+   "w0": 218,
+   "w1": 223,
+   "category": "header_footer"
+  },
+  {
+   "w0": 233,
+   "w1": 234,
+   "category": "footnote_marker"
+  },
+  {
+   "w0": 277,
+   "w1": 292,
+   "category": "footnote_body"
+  },
+  {
+   "w0": 292,
+   "w1": 293,
+   "category": "page_number"
+  },
+  {
+   "w0": 293,
+   "w1": 298,
+   "category": "header_footer"
+  },
+  {
+   "w0": 340,
+   "w1": 352,
+   "category": "caption"
+  },
+  {
+   "w0": 380,
+   "w1": 381,
+   "category": "page_number"
+  },
+  {
+   "w0": 381,
+   "w1": 386,
+   "category": "header_footer"
+  },
+  {
+   "w0": 465,
+   "w1": 466,
+   "category": "url"
+  },
+  {
+   "w0": 466,
+   "w1": 467,
+   "category": "page_number"
+  },
+  {
+   "w0": 467,
+   "w1": 472,
+   "category": "header_footer"
+  },
+  {
+   "w0": 539,
+   "w1": 540,
+   "category": "page_number"
+  },
+  {
+   "w0": 540,
+   "w1": 545,
+   "category": "header_footer"
+  },
+  {
+   "w0": 602,
+   "w1": 603,
+   "category": "page_number"
+  },
+  {
+   "w0": 603,
+   "w1": 608,
+   "category": "header_footer"
+  },
+  {
+   "w0": 673,
+   "w1": 674,
+   "category": "page_number"
+  },
+  {
+   "w0": 674,
+   "w1": 679,
+   "category": "header_footer"
+  },
+  {
+   "w0": 744,
+   "w1": 745,
+   "category": "page_number"
+  },
+  {
+   "w0": 745,
+   "w1": 750,
+   "category": "header_footer"
+  },
+  {
+   "w0": 809,
+   "w1": 810,
+   "category": "page_number"
+  }
+ ]
+}
