@@ -20,7 +20,7 @@ Options: `--provider auto|cpu|coreml|cuda|directml`, `--cpu`, `--threads N`, `--
 
 - Press **V** (or the speaker button) to turn read aloud on. In Settings, **Voice engine** chooses between *Automatic* (natural voice when the server is running), *Natural voice*, and *Browser voices*. The line under it shows the voice's status and which hardware it runs on.
 - **Voice** lists the Kokoro voices, American and British English.
-- Speed changes take effect at once, with no restart or gap. Part of the speed-up comes from Kokoro speaking faster (natural up to about 1.3×). The rest comes from the browser playing the audio faster without changing the pitch, up to 4×. On a typical machine the natural voice tops out somewhere around 800–1000 wpm, and the readout shows **voice max** when you've reached it.
+- Speed changes take effect at once, with no restart or gap. Kokoro speaks at up to its natural 1.3×, and the browser speeds the audio up without changing the pitch, up to about 2.4×. Only beyond that does Kokoro speak faster, up to 2.5×. See [Clarity at high speed](#clarity-at-high-speed) for why. After a big speed change, sentences already buffered for the old speed are made again, so only the sentence playing at that moment is off. The natural voice tops out near 1800 wpm, and the readout shows **voice max** when you've reached it.
 - **Auto-match pace** works as with browser voices: it learns how fast the voice really speaks, so the book averages your set pace. Natural voice audio has a known length, so this settles within a sentence or two. It's remembered per voice.
 - **Smart pauses** control the silence after sentences and paragraphs.
 - **Voice sync** moves the words earlier or later, by up to 200 ms. Leave it at 0 unless your output device has latency the browser doesn't report, which is usually Bluetooth headphones.
@@ -49,12 +49,33 @@ The page adapts to how fast the server synthesizes:
 
 - **Buffering:** about 8 s ahead on fast GPUs and up to 30 s on slow CPUs.
 - **Fast start:** on slower machines, the first few words after play or a jump are synthesized on their own, so the voice starts sooner.
-- **Speed split:** a machine that can only just keep up gets more of the speed-up from Kokoro. Faster speech is shorter audio, so it's cheaper to make. If the machine still can't keep up at the set pace, the readout says **buffering** and its tooltip explains why.
+- **Last resort when synthesis is slow:** if a machine can't synthesize as fast as the audio plays, Kokoro speaks faster, because faster speech is shorter audio and so cheaper to make. This costs clarity, so it only happens when playback would otherwise stall. If the machine still can't keep up, the readout says **buffering** and its tooltip explains why.
 
 In the browser:
 
 - Audio plays through two reusable `<audio>` elements. Both are primed when you first press play, so Safari's autoplay rules don't block the following sentences.
 - Word tracking runs every animation frame, and on a timer in background tabs. Your position stays current while you listen with the tab hidden.
+
+## Clarity at high speed
+
+There are two ways to make Kokoro faster: have it speak faster, or have the browser play its audio faster with the pitch kept (time-stretching). Both lose clarity at some point, in different ways. Kokoro gives each phoneme a whole number of 25 ms frames, so when it speaks fast, short sounds get clipped and the rhythm gets uneven. Time-stretching keeps every sound intact but drops slices of the waveform, which starts to sound garbled.
+
+Charts of every test run, with the full data table, are in [docs/clarity-tests.html](docs/clarity-tests.html). Open it in a browser.
+
+The voice you choose matters more than any speed setting. All 28 English voices were tested the same way, and voices that speak quickly at 1.3× need less speeding up by the browser, so they stay clearer. At 600 and 750 wpm, am_eric scores 18% and 48% word error against the default af_heart's 34% and 71%. The best female voices are af_river and af_nova. Avoid af_nicole, a whispered voice, for fast reading.
+
+To choose the split, a speech recognizer (Whisper tiny and base) transcribed 24 sentences at 450–750 wpm, made in several ways but always to the exact same final wpm. The audio went through Chrome's own pitch-kept playback, captured from the browser. Word error rates, base model:
+
+| Speed-up from | 450 wpm | 600 wpm | 750 wpm |
+| --- | --- | --- | --- |
+| Kokoro ≤1.3×, rest stretched | **8%** | **34%** | 73% |
+| Kokoro ≤1.8×, rest stretched | 21% | 38% | 63% |
+| Kokoro ≤2.5×, rest stretched | 28% | 45% | 62% |
+| macOS system voice (`say`) | 9% | 41% | 73% |
+
+Up to about 2.5× stretch, stretching is clearly better. Beyond it, stretching falls apart and Kokoro speaking faster wins, so the split follows that. Before this change, Kokoro's speed was raised whenever synthesis was only moderately fast. On an M2 that meant 1.5–1.8× from about 540 wpm, the range that tested worst. Other things tried that didn't help: Kokoro below 1.3×, longer stretch windows, stretching vowels and pauses more than consonants, rounding phoneme lengths cumulatively, and squeezing out pauses. Removing pauses made things worse, as research on time-compressed speech predicts: pauses give the listener time to process. A recognizer isn't a person, so the numbers show where clarity drops off, not how it sounds.
+
+The model copy made at first start also takes a separate speed for each phoneme (see `timed_model.py`). The reader doesn't use this yet; the evaluation used it to test non-uniform speeds.
 
 ## How words stay in sync
 

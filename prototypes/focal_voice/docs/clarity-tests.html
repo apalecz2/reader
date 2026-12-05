@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Clarity Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering test report, read by the people tuning the reader
+   IDEA a lab's results sheet: the finding as the title, one ruled chart, the full data table
+   PICTURE word error rate against reading speed, one line per voice setup, with a crosshair readout
+   COLOUR stone ground, white chart panels, black ink, brick accent for the finding; series from the validated palette
+   TYPE Schibsted Grotesk 700 for titles + Schibsted Grotesk for text
+   LAYOUT laptop: title and key figures across the top, the main chart full width, then the stretch comparison beside the notes; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#1f1d1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5c5750,#a39d94);--rule:light-dark(#d3cec6,#3a3633);--grid:light-dark(#ece9e4,#2b2826);--accent:light-dark(#c8371e,#ef6a4f);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:17px;color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 48px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:22px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.fg{padding:4px 14px;border-left:1px solid var(--rule)}
+.fg b{display:block;font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:700;white-space:nowrap}
+.fg span{font-size:13px;color:var(--mute);display:block}
+.fg em{font-style:normal;color:var(--accent);font-weight:500}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:20px clamp(14px,2vw,24px)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:flex-start;margin-bottom:8px}
+.sub{font-size:14px;color:var(--mute);margin:0}
+.ctl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 10px}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 4px;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:7px}
+.sw{width:18px;height:3px;border-radius:2px;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.fig{position:relative;height:clamp(300px,42vw,440px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute)}
+svg .lab{fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 2px 8px rgb(0 0 0/.12);min-width:180px;opacity:0;transition:opacity .1s}
+.tip b{display:block;font-size:14px;margin-bottom:2px}
+.tip div{display:flex;align-items:center;gap:7px}
+.tip i{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums;padding-left:12px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.grp{margin-top:14px}
+.grp h3{font-size:15px;margin:0 0 6px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.2em;align-items:center;gap:10px;font-size:14px;min-height:26px}
+.bar .tr{height:14px;position:relative}
+.bar .fl{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin-bottom:8px;max-width:68ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td+td{font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute);border-bottom:2px solid var(--ink);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:13em}
+td.best{color:var(--accent);font-weight:700}
+tr.ship td:first-child{font-weight:700}
+.vrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;align-items:center;gap:10px;font-size:14px;min-height:28px;border-bottom:1px solid var(--grid)}
+.vrow.def{font-weight:700}
+.vrow .tr{position:relative;height:22px}
+.vrow .tr::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rule)}
+.vrow .ln{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--rule)}
+.vrow .pt{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;border:2px solid var(--panel)}
+.vrow .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vscale{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;font-size:13px;color:var(--mute)}
+.vscale div{display:flex;justify-content:space-between}
+:root{--q1:light-dark(#9cc4f2,#2f67ad);--q2:light-dark(#4f97e8,#5aa0ee);--q3:light-dark(#174f97,#b3d3f7)}
+.small{font-size:13px;color:var(--mute);margin-top:10px}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.figs{grid-template-columns:minmax(0,1fr)}.fg{border-left:0;border-top:1px solid var(--rule);padding:8px 0;display:flex;justify-content:space-between;align-items:baseline;gap:12px}.fg span{text-align:right}.bar{grid-template-columns:7.5em minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="band">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>The natural voice is now as clear as the system voice at every speed we tested</h1>
+      <p class="lede">Speech recognition error rate on the same 24 sentences, read at exact target speeds. Lower means easier to follow. Past about 600 wpm every voice breaks down, so the reader's job up there is to degrade no worse than the built-in voice.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+  <div class="panel">
+    <div class="head">
+      <div>
+        <h2>Error rate rises with speed for every setup</h2>
+        <p class="sub">Word error rate, %. One line per way of reaching the target speed.</p>
+      </div>
+      <label class="ctl" for="model">Scored by
+        <select id="model"><option value="base">Whisper base.en</option><option value="tiny">Whisper tiny.en</option></select>
+      </label>
+    </div>
+    <ul class="legend" id="leg1"></ul>
+    <div class="fig" id="f1"><svg id="s1" role="img" aria-label="Line chart of word error rate against words per minute"></svg><div class="tip" id="tip"></div></div>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h2>Chrome's own time-stretch is as good as a careful one</h2>
+      <p class="sub">Kokoro at 1.3×, the rest by playback rate. Audio captured from Chrome versus my offline WSOLA stretch.</p>
+      <ul class="legend" id="leg2"></ul>
+      <div id="bars"></div>
+    </div>
+    <div class="panel notes">
+      <h2>What the reader does with this</h2>
+      <ul>
+        <li><b>Kokoro speaks at up to 1.3×</b>, about 265 wpm, where it still sounds like connected speech. The browser's pitch-preserving playback rate covers the rest, up to 2.4×.</li>
+        <li><b>Only past that</b> does Kokoro speed up further, to at most 2.5×. Pushing Kokoro harder sooner (the 1.8× and 2.5× lines) costs 10 to 20 points below 600 wpm.</li>
+        <li><b>At 750 wpm</b> the higher caps edge ahead by about 10 points, which is why the reader lets Kokoro go faster only at the top of the range.</li>
+        <li>Differences under about 5 points are within noise for 24 sentences.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+  <div class="two" style="margin-top:0">
+    <div class="panel">
+      <h2>The voice matters more than any speed setting</h2>
+      <p class="sub">All 28 English voices, same test: Kokoro at 1.3×, the browser speeds up the rest. Word error rate, %, Whisper base.en, sorted by 750 wpm.</p>
+      <ul class="legend"><li><span class="dot" style="background:var(--q1)"></span>450 wpm</li><li><span class="dot" style="background:var(--q2)"></span>600 wpm</li><li><span class="dot" style="background:var(--q3)"></span>750 wpm</li></ul>
+      <div class="vscale"><span></span><div><span>0</span><span>50</span><span>100%</span></div><span style="text-align:right">600 · 750</span></div>
+      <div id="voices"></div>
+    </div>
+    <div class="panel notes">
+      <h2>Faster-speaking voices stay clearer</h2>
+      <ul>
+        <li><b>af_heart, the default, is middling</b> once you speed it up: 33.5% at 600 wpm and 70.7% at 750.</li>
+        <li><b>am_eric is clearest</b>: 18.1% at 600 and 47.9% at 750, about 15 and 23 points better than af_heart, far beyond the 5-point noise. Among female voices, <b>af_river</b> (21.6% and 52.1%) and <b>af_nova</b> (22.8% and 55.6%) are best.</li>
+        <li>Much of the gap is pace. Voices that already speak quickly need less speeding up by the browser: am_eric reads at 276 wpm at 1.3× against af_heart's 246, so it needs ×2.8 at 750 wpm instead of ×3.1.</li>
+        <li><b>Avoid af_nicole</b>, a whispered voice, at any speed (42% even at 450 wpm). af_bella, the slower British male voices and am_santa also break down early.</li>
+        <li>At 450 wpm most voices score 5 to 12%, so the choice only matters when reading fast.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+  <div class="panel">
+    <h2>Every setup tried</h2>
+    <p class="sub">Word error rate, %, as tiny.en / base.en. Stretch is the mean factor the browser had to add after Kokoro. Best base.en score per speed in red.</p>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="small">Method: 24 sentences from the reader's sample text, each synthesised with voice af_heart and brought to exactly the target speed. Kokoro at 1× reads at about 203 wpm. The 450, 600 and 750 wpm columns come from one run and 500 and 650 from a second run with the same sentences; the system voice is macOS <code>say -r</code>. Scored with faster-whisper on CPU. Whisper is a stand-in for a listener: it rewards clear, separate words and does not measure how natural the voice sounds.</p>
+  </div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const W5=[450,500,600,650,750];
+// [tiny, base] per speed; null where not run
+const S=[
+  {id:'nat',name:'Natural voice, as shipped',short:'Natural',c:'--s1',d:{450:[14.4,7.7],500:[25.3,13.3],600:[52.3,33.5],650:[61.4,50.2],750:[84.7,72.6]}},
+  {id:'u18',name:'Kokoro up to 1.8×',short:'1.8×',c:'--s2',d:{450:[24.2,20.9],600:[52.1,37.7],750:[74.2,63.3]}},
+  {id:'u25',name:'Kokoro up to 2.5×',short:'2.5×',c:'--s3',d:{450:[36.0,28.4],600:[54.2,45.3],750:[72.6,62.3]}},
+  {id:'say',name:'macOS system voice',short:'System',c:'--s4',d:{450:[17.2,8.6],500:[29.8,15.8],600:[60.7,40.5],650:[72.3,49.5],750:[90.5,72.6]}}
+];
+const BARS=[
+  {name:'Chrome stretch',c:'--s5',d:{500:[23.0,13.7],650:[68.1,47.7]}},
+  {name:'WSOLA stretch',c:'--s1',d:{500:[25.3,13.3],650:[61.4,50.2]}},
+  {name:'System voice',c:'--s4',d:{500:[29.8,15.8],650:[71.4,49.8]}}
+];
+// table rows: name, {wpm:[tiny,base,stretch]}
+const T=[
+  ['Natural voice, as shipped (Kokoro ≤1.3×)',{450:[14.4,7.7,1.8],500:[25.3,13.3,2.1],600:[52.3,33.5,2.5],650:[61.4,50.2,2.7],750:[84.7,72.6,3.1]},1],
+  ['Same, stretched by Chrome itself',{500:[23.0,13.7],650:[68.1,47.7]}],
+  ['Kokoro ≤1.0×',{500:[32.3,12.1,2.5],650:[71.2,54.7,3.2]}],
+  ['Kokoro ≤1.15×',{500:[27.2,15.3],650:[64.9,52.8]}],
+  ['Kokoro ≤1.15×, 30 ms stretch window',{500:[29.1,14.9],650:[69.5,53.3]}],
+  ['Kokoro ≤1.15×, 40 ms stretch window',{500:[29.8,17.0],650:[77.2,60.2]}],
+  ['Kokoro ≤1.15×, vowels and pauses squeezed more',{500:[32.3,16.7],650:[68.8,57.9]}],
+  ['Kokoro ≤1.8×',{450:[24.2,20.9,1.3],600:[52.1,37.7,1.7],750:[74.2,63.3,2.2]}],
+  ['Kokoro ≤2.5×',{450:[36.0,28.4,1.1],600:[54.2,45.3,1.4],750:[72.6,62.3,1.8]}],
+  ['Kokoro ≤1.8×, exact frame rounding',{450:[35.1,30.5,1.2],600:[54.2,44.0,1.6],750:[75.1,65.3,2.0]}],
+  ['Kokoro ≤2.5×, exact frame rounding',{450:[44.2,36.3,1.0],600:[55.1,46.3,1.3],750:[67.0,58.4,1.6]}],
+  ['Kokoro ≤1.3×, pauses squeezed hard',{450:[22.1,15.6,1.7],600:[52.6,36.3,2.2],750:[78.8,68.6,2.7]}],
+  ['Kokoro ≤1.8×, pauses squeezed hard',{450:[33.5,25.1,1.2],600:[50.5,40.5,1.6],750:[73.3,64.0,2.0]}],
+  ['macOS system voice',{450:[17.2,8.6],500:[29.8,15.8],600:[60.7,40.5],650:[72.3,49.5],750:[90.5,72.6]}]
+];
+const $=id=>document.getElementById(id);
+const s=$('s1'),tip=$('tip'),sel=$('model');
+let mi=1;
+try{const m=localStorage.getItem('clarity-model');if(m==='tiny'){mi=0;sel.value='tiny'}}catch(e){}
+
+const fmt=v=>v==null?'':v.toFixed(1);
+const leg=(el,arr,line)=>{el.innerHTML=arr.map(x=>`<li><span class="${line?'sw':'dot'}" style="background:var(${x.c})"></span>${x.name}</li>`).join('')};
+leg($('leg1'),S,1);leg($('leg2'),BARS,0);
+
+function figs(){
+  const n=S[0].d,y=S[3].d;
+  const row=(w,lab)=>{const a=n[w][mi],b=y[w][mi],dif=b-a;
+    return `<div class="fg"><span>${w} wpm</span><b>${fmt(a)}%</b><span>vs system ${fmt(b)}% · <em>${Math.abs(dif)<0.05?'level':(dif>0?fmt(dif)+' pts better':fmt(-dif)+' pts worse')}</em></span></div>`};
+  $('figs').innerHTML=row(450)+row(600)+row(750);
+}
+
+let geo=null;
+function draw(){
+  const Wd=s.clientWidth,H=s.clientHeight,narrow=Wd<520;
+  const m={l:narrow?30:40,r:narrow?58:96,t:12,b:34};
+  const x=w=>m.l+(w-450)/300*(Wd-m.l-m.r), y=v=>m.t+(1-v/100)*(H-m.t-m.b);
+  let g='';
+  for(let v=0;v<=100;v+=narrow?25:20){g+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v?'--grid':'--rule'})"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v}${v===100?'%':''}</text>`}
+  const ticks=narrow?[450,600,750]:W5;
+  g+=ticks.map(w=>`<text x="${x(w)}" y="${H-m.b+20}" text-anchor="middle">${w}${w===750&&!narrow?' wpm':''}</text>`).join('');
+  g+=`<line id="xh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="0"/>`;
+  // end labels, nudged apart
+  const ends=S.map(sr=>({sr,v:sr.d[750][mi]})).map(e=>({...e,py:y(e.v)})).sort((a,b)=>a.py-b.py);
+  for(let i=1;i<ends.length;i++)if(ends[i].py-ends[i-1].py<16)ends[i].py=ends[i-1].py+16;
+  S.forEach(sr=>{
+    const pts=W5.filter(w=>sr.d[w]).map(w=>[x(w),y(sr.d[w][mi])]);
+    const wid=sr.id==='nat'?3:2;
+    g+=`<polyline fill="none" stroke="var(${sr.c})" stroke-width="${wid}" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+    g+=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(${sr.c})" stroke="var(--panel)" stroke-width="2"/>`).join('');
+  });
+  ends.forEach(e=>{g+=`<text class="lab" x="${x(750)+10}" y="${e.py+4}">${narrow?e.sr.short:e.sr.short+' '+fmt(e.v)}</text>`});
+  g+=`<rect id="hit" x="${m.l}" y="${m.t}" width="${Wd-m.l-m.r+20}" height="${H-m.t-m.b}" fill="transparent"/>`;
+  s.innerHTML=g;geo={x,m,Wd,H};
+  const hit=$('hit'),xh=$('xh');
+  const move=ev=>{
+    const r=s.getBoundingClientRect(),px=ev.clientX-r.left;
+    let w=W5.reduce((a,b)=>Math.abs(x(b)-px)<Math.abs(x(a)-px)?b:a);
+    xh.setAttribute('x1',x(w));xh.setAttribute('x2',x(w));xh.setAttribute('opacity',1);
+    const rows=S.filter(sr=>sr.d[w]).sort((a,b)=>a.d[w][mi]-b.d[w][mi]);
+    tip.innerHTML=`<b>${w} wpm</b>`+rows.map(sr=>`<div><span class="sw" style="background:var(${sr.c})"></span>${sr.name}<i>${fmt(sr.d[w][mi])}%</i></div>`).join('');
+    const tw=tip.offsetWidth;let left=x(w)+14;if(left+tw>Wd)left=x(w)-tw-14;
+    tip.style.left=Math.max(0,left)+'px';tip.style.top=m.t+4+'px';tip.style.opacity=1;
+  };
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);
+  hit.addEventListener('pointerleave',()=>{tip.style.opacity=0;xh.setAttribute('opacity',0)});
+}
+
+function bars(){
+  const max=60;
+  $('bars').innerHTML=[500,650].map(w=>`<div class="grp"><h3>${w} wpm</h3>`+BARS.map(b=>{const v=b.d[w][mi];
+    return `<div class="bar" title="${b.name} at ${w} wpm: ${fmt(v)}%"><span>${b.name}</span><span class="tr"><span class="fl" style="width:${v/max*100}%;background:var(${b.c})"></span></span><span class="v">${fmt(v)}%</span></div>`}).join('')+'</div>').join('');
+}
+
+function table(){
+  const best={};
+  W5.forEach(w=>{best[w]=Math.min(...T.filter(r=>r[1][w]).map(r=>r[1][w][1]))});
+  const head=`<thead><tr><th>Setup</th>${W5.map(w=>`<th>${w} wpm</th><th>stretch</th>`).join('')}</tr></thead>`;
+  const body=T.map(([n,d,ship])=>`<tr${ship?' class="ship"':''}><td>${n}</td>`+W5.map(w=>{const c=d[w];
+    if(!c)return '<td>–</td><td></td>';
+    return `<td${c[1]===best[w]?' class="best"':''}>${fmt(c[0])} / ${fmt(c[1])}</td><td>${c[2]?'×'+c[2].toFixed(1):''}</td>`}).join('')+'</tr>').join('');
+  $('tbl').innerHTML=head+'<tbody>'+body+'</tbody>';
+}
+
+const V=`af_alloy 7.2 23.0 59.5 254
+af_aoede 10.5 30.2 66.7 255
+af_bella 20.5 60.9 92.3 240
+af_heart 7.7 33.5 70.7 246
+af_jessica 7.7 26.5 58.8 273
+af_kore 10.5 22.6 57.0 246
+af_nicole 42.1 86.7 94.7 165
+af_nova 9.3 22.8 55.6 263
+af_river 7.2 21.6 52.1 273
+af_sarah 9.1 27.0 65.8 249
+af_sky 5.3 28.8 64.2 252
+am_adam 9.3 26.5 63.5 256
+am_echo 10.5 26.3 54.0 253
+am_eric 7.9 18.1 47.9 276
+am_fenrir 7.7 22.3 53.3 248
+am_liam 6.0 21.6 54.2 268
+am_michael 7.7 40.5 75.1 226
+am_onyx 11.2 24.4 54.2 262
+am_puck 7.4 23.5 53.5 258
+am_santa 14.4 35.3 75.3 230
+bf_alice 9.3 31.4 71.6 244
+bf_emma 11.4 28.8 71.6 260
+bf_isabella 10.0 33.5 75.6 256
+bf_lily 6.3 24.4 61.6 246
+bm_daniel 6.5 21.9 58.8 255
+bm_fable 12.8 40.5 72.3 252
+bm_george 11.9 34.0 72.6 221
+bm_lewis 15.8 43.0 79.5 232`.split('\n').map(l=>{const [n,a,b,c,r]=l.split(' ');return {n,v:[+a,+b,+c],r:+r}}).sort((x,y)=>x.v[2]-y.v[2]);
+document.getElementById('voices').innerHTML=V.map(o=>{const lo=Math.min(...o.v),hi=Math.max(...o.v);
+  return `<div class="vrow${o.n==='af_heart'?' def':''}" title="${o.n}: ${o.v[0]}% at 450, ${o.v[1]}% at 600, ${o.v[2]}% at 750 wpm; speaks ${o.r} wpm at 1.3×"><span>${o.n}${o.n==='af_heart'?' (default)':''}</span><span class="tr"><span class="ln" style="left:${lo}%;width:${hi-lo}%"></span>${o.v.map((x,i)=>`<span class="pt" style="left:${x}%;background:var(--q${i+1})"></span>`).join('')}</span><span class="v">${o.v[1].toFixed(1)} · ${o.v[2].toFixed(1)}</span></div>`}).join('');
+function all(){figs();draw();bars()}
+sel.addEventListener('change',()=>{mi=sel.value==='tiny'?0:1;try{localStorage.setItem('clarity-model',sel.value)}catch(e){}all()});
+table();all();
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>

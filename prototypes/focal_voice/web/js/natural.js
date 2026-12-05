@@ -21,9 +21,11 @@
  *   - Settings > Voice sync shifts words earlier or later for output devices whose
  *     latency the browser doesn't know about (some Bluetooth headphones).
  *
- * Speed. The set wpm is split between Kokoro's own speaking speed (natural-sounding up
- * to ~1.3×) and pitch-preserving playback speed-up in the browser. Playback speed
- * applies instantly, so changing wpm never re-synthesizes or interrupts anything.
+ * Speed. The set wpm is split between Kokoro's own speaking speed and pitch-preserving
+ * playback speed-up in the browser: Kokoro stays at its natural ~1.3× while the browser
+ * stretches up to ~2.4×, and Kokoro only speeds up beyond that (see PB_COMFORT for
+ * the measurements behind this). Playback speed applies instantly, so changing wpm
+ * never re-synthesizes or interrupts anything.
  * Like the browser-voice path, each voice's real pace (syllables per minute) is learned
  * so the book as a whole averages the set wpm. Here it is measured exactly, from the
  * length of each audio segment.
@@ -32,14 +34,23 @@
  * (its realtime multiple). From that the client sets:
  *   - how far ahead it buffers (more on slow machines, less on fast GPUs),
  *   - whether to split the first sentence after play/seek so audio starts sooner,
- *   - how much of the speed-up Kokoro does itself. Faster speech is also shorter
- *     audio and cheaper to make, so slow machines lean on it more.
+ *   - as a last resort, when synthesis couldn't keep up with playback, more of the
+ *     speed-up from Kokoro: faster speech is shorter audio and cheaper to make. This
+ *     costs clarity, so it only happens when playback would otherwise stall.
  */
 (function (global) {
   'use strict';
 
   const PB_MIN = 0.5, PB_MAX = 4;          // browser playback-rate range (pitch preserved)
-  const KS_MIN = 0.7, KS_NATURAL = 1.3, KS_MAX = 1.8; // Kokoro speed range
+  const KS_MIN = 0.7, KS_NATURAL = 1.3, KS_MAX = 2.5; // Kokoro speed range
+  // How the speed-up is split (measured: speech-recognition error rates on 24 sentences
+  // at 450-750 wpm, Kokoro audio through Chrome's own pitch-kept playback). Up to
+  // ~2.5x, time-stretching the browser does keeps speech more intelligible than
+  // Kokoro speaking faster: at 450 wpm Kokoro 1.8x tripled the errors of 1.3x plus
+  // stretch. Past that, stretching breaks down, and handing the rest to Kokoro wins
+  // (at 750 wpm: 58-63% errors vs 73%). So Kokoro stays natural and the browser
+  // stretches up to PB_COMFORT, and only beyond that does Kokoro speed up.
+  const PB_COMFORT = 2.4;
   const BASE_WPM = 160;                    // Kokoro at speed 1, a starting guess
   const K_TAU_S = 60;                      // averaging window for the voice's pace (audio seconds)
   const MAX_CACHE = 48;                    // client-side segments kept (blob URLs)
@@ -146,21 +157,22 @@
       return s.autoPace ? (s.wpm * h.unitsPerWord()) / G.k : s.wpm / BASE_WPM;
     }
 
-    /** Highest Kokoro speed to use: natural-sounding, unless synthesis can't keep up. */
-    function ksCap(f) {
-      const rtf = info.rtf || 0;
-      if (!rtf) return KS_NATURAL;
-      // playback must stay well under the synthesis speed; faster speech = shorter audio
-      return clamp(f / (0.75 * rtf), KS_NATURAL, KS_MAX);
-    }
-
+    /** Kokoro's speed for the next segment (the browser's playback rate does the rest). */
     function chooseKs() {
       const f = factor();
-      return clamp(Math.round(f / 0.05) * 0.05, KS_MIN, ksCap(f));
+      let ks = Math.min(f, KS_NATURAL);       // Kokoro alone, up to its natural range
+      ks = Math.max(ks, f / PB_COMFORT);      // past comfortable stretching, Kokoro takes the rest
+      // Last resort, only if synthesis can't keep up with playback (it would stall):
+      // faster speech is shorter audio, so cheaper to make.
+      const rtf = info.rtf || 0;
+      if (rtf) ks = Math.max(ks, f / (0.9 * rtf));
+      return clamp(Math.round(ks / 0.05) * 0.05, KS_MIN, KS_MAX);
     }
 
     const pbFor = (piece) => clamp(factor() / piece.data.ks, PB_MIN, PB_MAX);
-    const atCeiling = () => factor() > ksCap(factor()) * PB_MAX * 1.01;
+    /** Was this segment made at a Kokoro speed that still suits the set pace? */
+    const suits = (piece) => !piece.data || piece.silent || Math.abs(piece.data.ks - chooseKs()) < 0.12;
+    const atCeiling = () => factor() > KS_MAX * PB_MAX * 1.01;
 
     function learn(piece) {
       const d = piece.data;
@@ -218,6 +230,9 @@
       return p;
     }
     function cachePut(p) {
+      const prev = G.cache.get(p.key);
+      if (prev && prev !== p && prev.data && prev.data.url && !G.queue.includes(prev) &&
+          !els.some((el) => el._key === p.key && el.src === prev.data.url)) URL.revokeObjectURL(prev.data.url);
       G.cache.set(p.key, p);
       while (G.cache.size > MAX_CACHE) {
         const [k, old] = G.cache.entries().next().value;
@@ -228,7 +243,7 @@
     }
     function findCachedContaining(i) {
       const v = voice(), tag = smartTag();
-      for (const p of G.cache.values()) if (p.voice === v && p.tag === tag && p.s <= i && i <= p.e && p.data) return p;
+      for (const p of G.cache.values()) if (p.voice === v && p.tag === tag && p.s <= i && i <= p.e && p.data && suits(p)) return p;
       return null;
     }
 
@@ -260,6 +275,7 @@
         // a cached remainder (after a fast-start head) also counts
         for (const c of G.cache.values()) if (c.s === from && c.voice === voice() && c.tag === smartTag()) { p = c; break; }
       }
+      if (p && !suits(p)) p = null; // made for a very different pace: make it again
       if (!p) {
         let e = segEnd(from);
         // Fast start: on slower machines, speak the first few words of a long sentence
@@ -346,7 +362,7 @@
 
     function targetAhead() {
       const rtf = info.rtf || 3;
-      const margin = rtf / clamp(factor() / KS_NATURAL, 1, PB_MAX); // synthesis headroom
+      const margin = rtf / clamp(factor() / chooseKs(), 1, PB_MAX); // synthesis headroom
       return margin > 6 ? 8 : margin > 3 ? 15 : 30;
     }
 
@@ -597,6 +613,19 @@
     function updateRate() {
       if (G.active && G.el && G.cur && G.cur.data) applyRate(G.el, G.cur);
       G.upm = 0; G.upmSeen = 0; // the readout was for the old pace
+      // Sentences buffered for a very different pace would play over- or under-stretched
+      // until the buffer drained (up to 30 s): drop them and make them again. The one
+      // playing now carries on, just at the new playback rate.
+      if (!G.active) return;
+      const k = G.queue.findIndex((q, j) => j > 0 && q.data && !suits(q));
+      if (k > 0) {
+        h.log('nv-rebuffer', { from: G.queue[k].s, ks: chooseKs() });
+        G.nextFrom = G.queue[k].s;
+        G.queue.length = k;
+        const next = els.find((el) => el !== G.el);
+        if (next) next._key = ''; // its preloaded audio is stale now
+        pump();
+      }
     }
 
     /** Forget this voice's calibration and the client cache (voice reset). */

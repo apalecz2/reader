@@ -331,6 +331,7 @@
 
   function populateVoices() {
     if (useNatural(true)) { populateNaturalVoices(); return; }
+    $('voiceNote').hidden = true;
     const sel = $('optVoice');
     const vs = voiceList().slice().sort((a, b) =>
       (b.localService - a.localService) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name));
@@ -912,6 +913,11 @@
     return settings.engine !== 'browser' && nv.usable();
   }
 
+  /* Natural voices that stayed clearest when sped up (word error at 600 and 750 wpm,
+   * docs/clarity-tests.html). Voices that already speak quickly need less stretching. */
+  const NV_CLEAR = ['am_eric', 'af_river', 'am_fenrir', 'am_puck', 'af_nova', 'am_echo', 'am_liam', 'am_onyx', 'af_kore'];
+  const NV_UNCLEAR = ['af_nicole', 'af_bella'];
+
   function populateNaturalVoices() {
     const sel = $('optVoice');
     const NV = window.NaturalVoice;
@@ -922,10 +928,16 @@
     for (const [prefix, label] of Object.entries(groups)) {
       const og = document.createElement('optgroup');
       og.label = label;
-      for (const id of vs.filter((v) => v[0] === prefix)) og.appendChild(new Option(NV.voiceLabel(id), id));
+      for (const id of vs.filter((v) => v[0] === prefix)) {
+        const tag = NV_CLEAR.includes(id) ? ' · clear at high speed' : NV_UNCLEAR.includes(id) ? ' · hard to follow fast' : '';
+        og.appendChild(new Option(NV.voiceLabel(id) + tag, id));
+      }
       if (og.children.length) sel.appendChild(og);
     }
     sel.value = vs.includes(settings.nvVoice) ? settings.nvVoice : '';
+    const note = $('voiceNote');
+    note.textContent = 'Natural voice. Changes take effect on the next sentence. For fast reading, Eric, River and Nova stay clearest.';
+    note.hidden = false;
   }
 
   let lastEngineKey = '';
@@ -1786,11 +1798,13 @@
     setFill(e.target);
   });
   on('optVoice', 'change', (e) => {
-    if (useNatural()) {
+    // the list shows natural voices whenever that engine is available, even with
+    // read aloud off or no book open, so save the choice the same way
+    if (useNatural(true)) {
       settings.nvVoice = e.target.value;
       saveSettings();
       nv.voiceChanged();
-      if (S.playing && settings.tts) nv.start(S.index); else updatePace();
+      if (S.playing && useNatural()) nv.start(S.index); else updatePace();
       return;
     }
     settings.voice = e.target.value;
