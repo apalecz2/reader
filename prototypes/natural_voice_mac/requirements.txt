@@ -1,0 +1,12 @@
+# Natural Voice (Mac / Apple Silicon). Python 3.10+.
+#
+# The standard onnxruntime wheel on macOS ARM64 ships with CoreMLExecutionProvider,
+# which routes inference to the Neural Engine / GPU automatically.
+#
+#   pip install -r natural_voice_mac/requirements.txt
+#   python -m natural_voice_mac.download_models
+#   python -m natural_voice_mac
+
+numpy>=1.26,<3
+kokoro-onnx>=0.5.0
+# onnxruntime is pulled in by kokoro-onnx; on macOS ARM64 it includes CoreML support.
