@@ -70,9 +70,11 @@
       S.providers = provs;
       const saved = savedPrefs() || {};
       const on = new Set(saved.categories || cats.defaults);
-      el.cats.innerHTML = cats.categories.filter((c) => c.id !== 'other').map((c) =>
-        `<label class="check" title="${esc(c.help)}"><input type="checkbox" value="${c.id}" ${on.has(c.id) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
-      el.instructions.value = saved.instructions || '';
+      const box = (c) => `<label class="check" title="${esc(c.help)}"><input type="checkbox" value="${c.id}" ${on.has(c.id) ? 'checked' : ''}> ${esc(c.label)}</label>`;
+      const offered = cats.categories.filter((c) => c.id !== 'other' && !c.userOnly);
+      el.cats.innerHTML = offered.filter((c) => !c.replace).map(box).join('') +
+        '<div class="label cats-sub">Read differently (reworded, not skipped)</div>' + offered.filter((c) => c.replace).map(box).join('');
+      el.instructions.value = saved.instructions != null ? saved.instructions : (cats.instructions || '');
       const opt = (p) => `<option value="${p.name}" ${p.ready ? '' : 'disabled'}>${esc(p.name)}${p.ready ? '' : ' — ' + esc(p.why)}</option>`;
       el.provider.innerHTML = '<option value="">None (rules only)</option>' + provs.map(opt).join('');
       el.reviewer.innerHTML = '<option value="">None</option>' + provs.map(opt).join('');
@@ -195,6 +197,8 @@
         const c = sp.classList;
         c.toggle('sk-p', s === 1);
         c.toggle('sk-a', s === 2);
+        c.toggle('sk-rp', s === 4);
+        c.toggle('sk-ra', s === 5);
         c.toggle('sk-x', s === 3 && sel);
         c.toggle('sk-sel', !!sel);
         c.toggle('sk-range', !!inRange);
@@ -270,7 +274,7 @@
         for (const m of ms.slice(0, limit)) {
           const flag = m.review && m.review.verdict === 'disagree' ? '<span class="flag" title="Reviewer disagreed">⚑</span>' : '';
           html.push(`<div class="item ${m.status} ${m.id === S.cur ? 'sel' : ''}" data-id="${m.id}" title="${esc(m.reason)}">
-            <span class="t">${esc(snippet(m, 12))}</span>${flag}<span class="m">${where(m.w0)} · ${esc(m.source)}</span></div>`);
+            <span class="t">${m.say != null ? `${esc(snippet(m, 6))} <span class="arrow">→</span> <ins>${esc(m.say)}</ins>` : esc(snippet(m, 12))}</span>${flag}<span class="m">${where(m.w0)} · ${esc(m.source)}</span></div>`);
         }
         if (ms.length > limit) html.push(`<button class="more" data-more="${cat}">Show all ${ms.length}</button>`);
       }
@@ -324,12 +328,16 @@
     if (!m) {
       const hint = S.range
         ? `<b>${S.range[1] - S.range[0]} word${S.range[1] - S.range[0] === 1 ? '' : 's'} selected.</b> Press <kbd>s</kbd> to skip them as
-           <select id="manualCat">${S.categories.map((c) => `<option value="${c.id}" ${c.id === (S.lastManual || 'other') ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`
+           <select id="manualCat">${S.categories.filter((c) => !c.replace).map((c) => `<option value="${c.id}" ${c.id === (S.lastManual || 'other') ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>,
+           or <kbd>e</kbd> to say them differently.
+           <div class="say-row" ${S.rewording ? '' : 'hidden'}><span class="muted">Say instead:</span>
+             <input id="newSay" type="text" value="${esc(S.book.words.slice(S.range[0], S.range[1]).join(' '))}" spellcheck="true"><span class="muted"><kbd>Enter</kbd> to save</span></div>`
         : S.map && S.map.size
           ? `Select a mark in the list or on the page, or press <kbd>j</kbd> for the next one. Select text and press <kbd>s</kbd> to add your own.`
           : S.book ? 'Run the rules or an AI provider to get proposals.' : 'Open a book, then run the rules or an AI provider. Marks show up here for review.';
       box.innerHTML = `<div class="insp-body"><span class="muted">${hint}</span></div>` +
-        (S.range ? '<div class="insp-actions"><div class="row"><button class="btn primary" id="iManual">Skip selection (s)</button><button class="btn" id="iClear">Clear (Esc)</button></div></div>' : '');
+        (S.range ? '<div class="insp-actions"><div class="row"><button class="btn primary" id="iManual">Skip selection (s)</button><button class="btn" id="iReword">Say differently (e)</button><button class="btn" id="iClear">Clear (Esc)</button></div></div>' : '');
+      if (S.rewording) { const i = document.getElementById('newSay'); if (i) { i.focus(); i.select(); } }
       return;
     }
     const list = filtered();
@@ -338,18 +346,21 @@
     const rv = m.review ? `<div class="insp-review ${m.review.verdict}">${m.review.verdict === 'agree' ? '✓ Reviewer agrees' : '⚑ Reviewer disagrees'}${m.review.note ? ': ' + esc(m.review.note) : ''}</div>` : '';
     const before = S.book.words.slice(Math.max(0, m.w0 - 6), m.w0).join(' ');
     const after = S.book.words.slice(m.w1, m.w1 + 6).join(' ');
+    const rep = m.say != null;
     const statusText = { pending: 'Proposed', accepted: 'Accepted', rejected: 'Rejected', orphan: 'Lost after import' }[m.status];
+    const change = rep ? `<del>${esc(S.book.words.slice(m.w0, m.w1).join(' '))}</del> <ins>${esc(m.say)}</ins>` : `<del>${esc(snippet(m, 30))}</del>`;
     box.innerHTML = `<div class="insp-body">
-        <div class="insp-title"><span class="chip ${m.status}">${statusText}</span><strong>${esc(catLabel(m.category))}</strong>
+        <div class="insp-title"><span class="chip ${m.status}">${statusText}</span>${rep ? '<span class="chip say">Reworded</span>' : ''}<strong>${esc(catLabel(m.category))}</strong>
           <span class="muted">${where(m.w0)} · ${m.w1 - m.w0} word${m.w1 - m.w0 === 1 ? '' : 's'} · ${esc(m.source)}${conf}</span>
           <span class="muted">${pos >= 0 ? `${pos + 1} of ${list.length}` : ''}</span></div>
-        <div class="insp-text" title="${esc(S.book.words.slice(m.w0, m.w1).join(' ').slice(0, 600))}">${esc(before)} <del>${esc(snippet(m, 30))}</del> ${esc(after)}</div>
-        <div class="insp-reason">${esc(m.reason)}</div>${rv}
+        <div class="insp-text ${rep ? 'rep' : ''}" title="${esc(S.book.words.slice(m.w0, m.w1).join(' ').slice(0, 600))}">${esc(before)} ${change} ${esc(after)}</div>
+        ${rep ? `<div class="say-row"><span class="muted">Spoken as:</span><input id="editSay" type="text" value="${esc(m.say)}" spellcheck="true" title="Edit, then Enter (e)"></div>` : ''}
+        <div class="insp-reason">${esc(m.reason)}${m.edited ? ' · edited by you' : ''}</div>${rv}
       </div>
       <div class="insp-actions">
         <div class="row">
-          <button class="btn accept" id="iAccept" ${m.status === 'accepted' ? 'disabled' : ''}>Skip it <kbd>a</kbd></button>
-          <button class="btn reject" id="iReject" ${m.status === 'rejected' ? 'disabled' : ''}>Keep it <kbd>r</kbd></button>
+          <button class="btn accept" id="iAccept" ${m.status === 'accepted' ? 'disabled' : ''}>${rep ? 'Use it' : 'Skip it'} <kbd>a</kbd></button>
+          <button class="btn reject" id="iReject" ${m.status === 'rejected' ? 'disabled' : ''}>${rep ? 'Read as printed' : 'Keep it'} <kbd>r</kbd></button>
         </div>
         <div class="row">
           <button class="btn small" id="iPrev" title="Previous (k)">◀ k</button>
@@ -367,9 +378,42 @@
     else if (id === 'iNext') step(1);
     else if (id === 'iCatAccept') bulkCategory('accepted');
     else if (id === 'iManual') addManual();
+    else if (id === 'iReword') startReword();
     else if (id === 'iClear') { S.range = S.anchor = null; renderAll(); }
   });
   el.inspector.addEventListener('change', (e) => { if (e.target.id === 'manualCat') S.lastManual = e.target.value; });
+  el.inspector.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t.id !== 'editSay' && t.id !== 'newSay') return;
+    e.stopPropagation(); // typing here isn't a shortcut
+    if (e.key === 'Escape') { S.rewording = false; t.blur(); renderAll(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const text = t.value.replace(/\s+/g, ' ').trim();
+    if (t.id === 'editSay') {
+      if (!text) { toast('To drop these words, reject this and skip them instead.'); return; }
+      if (S.map.setSay(S.cur, text)) toast('Spoken form saved. Press u to undo.');
+      t.blur();
+    } else if (S.range && text) {
+      const id = S.map.addManual(S.range[0], S.range[1], 'reword', text);
+      S.range = S.anchor = null;
+      S.rewording = false;
+      toast(`Will say “${text}”.`);
+      select(id, false);
+    }
+  });
+
+  /** Say the selection differently: shows an input prefilled with the printed words. */
+  function startReword() {
+    const r = frameSelection() || S.range;
+    if (!r) { toast('Select some words first (or click a word, then shift-click another).'); return; }
+    if (r[1] - r[0] > 12) { toast('Select at most 12 words to reword.'); return; }
+    S.range = r;
+    S.anchor = r[0];
+    S.cur = null;
+    S.rewording = true;
+    renderAll();
+  }
 
   /** Next/previous mark in reading order among those shown; prefers pending ones. */
   function step(dir) {
@@ -410,6 +454,7 @@
 
   /* ------------------------------------------------------------ manual marks */
   function clickWord(i, shift) {
+    S.rewording = false;
     if (i < 0) { S.range = S.anchor = null; renderAll(); return; }
     if (shift && S.anchor != null) {
       S.range = [Math.min(S.anchor, i), Math.max(S.anchor, i) + 1];
@@ -548,10 +593,10 @@
     try {
       if (kind === 'skipmap') Exporter.download(`${base}.skipmap.json`, JSON.stringify(S.map.toJSON(), null, 1), 'application/json');
       if (kind === 'blocks') Exporter.download(`${base}.blocks.json`, JSON.stringify(S.doc), 'application/json');
-      if (kind === 'text') Exporter.download(`${base}.clean.txt`, Exporter.cleanText(S.book, S.map.skipped(), S.doc.blocks), 'text/plain');
+      if (kind === 'text') Exporter.download(`${base}.spoken.txt`, Exporter.cleanText(S.book, S.map.spoken(), S.doc.blocks), 'text/plain');
       if (kind === 'epub') {
         toast('Building EPUB…');
-        const r = await Exporter.cleanEpub(S.book, S.file, S.map.skipped());
+        const r = await Exporter.cleanEpub(S.book, S.file, S.map.spoken());
         Exporter.download(`${base}.clean.epub`, r.blob);
         toast(`EPUB saved (${r.changed} chapters changed)${r.problems.length ? '. Some chapters were left unchanged: see the log.' : '.'}`);
         for (const p of r.problems) log('export: ' + p);
@@ -602,8 +647,13 @@
       j: () => step(1), k: () => step(-1), a: () => decide('accepted'), r: () => decide('rejected'),
       A: () => bulkCategory('accepted'), R: () => bulkCategory('rejected'),
       u: () => { if (!S.map.undo()) toast('Nothing to undo.'); }, s: () => addManual(),
+      e: () => {
+        const m = S.cur && S.map.get(S.cur);
+        const inp = document.getElementById('editSay');
+        if (m && m.say != null && inp) { inp.focus(); inp.select(); } else startReword();
+      },
       '[': () => S.pdf && showPage(S.pdf.page - 1), ']': () => S.pdf && showPage(S.pdf.page + 1),
-      Escape: () => { S.range = S.anchor = null; S.cur = null; el.help.hidden = true; renderAll(); },
+      Escape: () => { S.range = S.anchor = null; S.cur = null; S.rewording = false; el.help.hidden = true; renderAll(); },
       '?': () => { el.help.hidden = !el.help.hidden; },
     }[k];
     if (act) { e.preventDefault(); act(); }

@@ -21,9 +21,27 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "code": ("Code listings", "Source code blocks and command-line listings."),
     "table": ("Tables", "Tabular data that does not read well aloud."),
     "other": ("Other (your instructions)", "Anything matching the user's own instructions below."),
+    # Reworded, not skipped: marks in these categories carry `say`, the spoken form.
+    "glued_marker": ("Markers stuck to words",
+                     "A note number or symbol glued to a word, like 'end.12' or 'gods∗'. Say the word alone: 'end.'"),
+    "numbering": ("Chapter & reference numbers",
+                  "Roman-numeral labels and references to this book's own parts that read badly aloud, like "
+                  "'IV 13' or 'I 29, 18'. Say them as a narrator would, using the book's own names for its parts: "
+                  "'Book 1, discourse 29, 18'. Leave references to other works (e.g. 'Annals VI 22') as printed."),
+    "abbreviation": ("Abbreviations", "Abbreviations and symbols a narrator would expand: 'c.' → 'circa', "
+                     "'i.e.' → 'that is', '§' → 'section'."),
+    "reword": ("Your rewording", "A spoken form you typed yourself."),
 }
 
-DEFAULT_ON = ["header_footer", "page_number", "url", "footnote_marker"]
+# Categories whose marks are spoken differently instead of skipped.
+REPLACE = {"glued_marker", "numbering", "abbreviation", "reword"}
+USER_ONLY = {"reword"}  # never offered to models
+
+# Tuned on a 100k-word Penguin Classics EPUB (see README, "Recommended settings"): every category that is
+# reference apparatus rather than reading text, plus a nudge for back matter no category names exactly.
+DEFAULT_ON = ["header_footer", "page_number", "url", "footnote_marker", "footnote_body", "caption", "toc",
+              "index", "front_matter", "citation", "glued_marker", "numbering", "abbreviation"]
+DEFAULT_INSTRUCTIONS = "back matter for reference: glossary, further reading / bibliography, notes"
 
 LEGEND = """Each line is one block of the book:
   #<id> [<tags>] <text>
@@ -41,12 +59,17 @@ RULES = """How to mark:
 - Use from/to for an inclusive range of consecutive block ids (to = from for a single block).
 - To mark only part of one block, set words to [first, last]: 0-based positions of space-separated words in
   that block's text, inclusive. Only do this when the whole block text is shown (not shortened).
-- Keep each reason under 12 words."""
+- Keep each reason under 12 words.
+
+Rewording (only for the categories marked "reword" below): instead of skipping, give "say", how the words
+should be spoken. Mark only the few words that change (use words), never a whole sentence. In "say" use only
+words from the passage, number words, and the book's own names for its parts (from its headings). Never
+paraphrase, translate, summarize, or add anything. Leave text alone if a narrator would read it as printed."""
 
 
 def enabled_text(prefs: dict) -> str:
-    cats = [c for c in prefs.get("categories", DEFAULT_ON) if c in CATEGORIES]
-    lines = [f"- {c}: {CATEGORIES[c][1]}" for c in cats if c != "other"]
+    cats = [c for c in prefs.get("categories", DEFAULT_ON) if c in CATEGORIES and c not in USER_ONLY]
+    lines = [f"- {c}{' (reword: give say)' if c in REPLACE else ''}: {CATEGORIES[c][1]}" for c in cats if c != "other"]
     custom = (prefs.get("instructions") or "").strip()
     if custom:
         lines.append(f"- other: the user's own instructions: \"{custom}\"")
@@ -54,7 +77,7 @@ def enabled_text(prefs: dict) -> str:
 
 
 def allowed_categories(prefs: dict) -> set[str]:
-    cats = {c for c in prefs.get("categories", DEFAULT_ON) if c in CATEGORIES}
+    cats = {c for c in prefs.get("categories", DEFAULT_ON) if c in CATEGORIES and c not in USER_ONLY}
     if (prefs.get("instructions") or "").strip():
         cats.add("other")
     return cats
@@ -136,6 +159,8 @@ def marks_schema(categories: set[str]) -> dict:
                         "words": {"type": "array", "items": {"type": "integer"},
                                   "description": "optional [first, last] word positions inside a single block"},
                         "category": {"type": "string", "enum": sorted(categories)},
+                        "say": {"type": "string",
+                                "description": "only for reword categories: how the marked words are spoken"},
                         "reason": {"type": "string"},
                         "confidence": {"type": "number"},
                     },
@@ -172,9 +197,10 @@ REVIEW_SCHEMA = {
 
 
 def reviewer_system(prefs: dict) -> str:
-    return ("You are a strict second reviewer. Another assistant proposed text to SKIP when a book is read aloud. "
-            "For each proposal decide:\n"
-            "- agree: the marked text really belongs to the stated category and the user enabled it.\n"
+    return ("You are a strict second reviewer. Another assistant proposed text to SKIP, or to speak differently "
+            "(proposals with 'say'), when a book is read aloud. For each proposal decide:\n"
+            "- agree: the marked text really belongs to the stated category and the user enabled it; for 'say', "
+            "the spoken form means exactly the same as the printed text.\n"
             "- disagree: it is real reading content, the category is wrong, the range cuts into body text, "
             "or it doesn't match the user's preferences.\n"
             "Judge only from the shown text and context. Keep notes under 15 words.\n\n"

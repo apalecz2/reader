@@ -5,6 +5,7 @@
  * found again if the parser changes and indices shift.
  *
  * status: pending | accepted | rejected | orphan (anchor not found after a change)
+ * say:    null for a skip; a string for a spoken-form replacement (the page still shows the original)
  */
 (function (global) {
   'use strict';
@@ -38,19 +39,21 @@
       return sorted;
     }
 
-    /** Per-word display state: 0 none, 1 pending, 2 accepted, 3 rejected. `at` = index into list(). */
+    /** Per-word display state: 0 none, 1 pending skip, 2 accepted skip, 3 rejected,
+     *  4 pending replacement, 5 accepted replacement. `at` = index into list(). */
     function wordInfo() {
       if (words) return words;
       const n = book.words.length;
       const state = new Uint8Array(n);
       const at = new Int32Array(n).fill(-1);
-      const rank = { rejected: 3, accepted: 2, pending: 1 }; // pending wins so undecided work stays visible
-      const prio = { 1: 3, 2: 2, 3: 1, 0: 0 };
+      // undecided work wins so it stays visible; skips over replacements
+      const prio = { 0: 0, 3: 1, 5: 2, 2: 3, 4: 4, 1: 5 };
       list().forEach((m, idx) => {
         if (m.status === 'orphan') return;
-        const s = rank[m.status] || 0;
+        const rep = m.say != null;
+        const s = m.status === 'rejected' ? 3 : m.status === 'accepted' ? (rep ? 5 : 2) : (rep ? 4 : 1);
         for (let i = m.w0; i < m.w1 && i < n; i++) {
-          if (prio[s] > prio[state[i]] || (state[i] === 3 && s === 2)) { state[i] = s; at[i] = idx; }
+          if (prio[s] > prio[state[i]]) { state[i] = s; at[i] = idx; }
         }
       });
       words = { state, at };
@@ -67,19 +70,23 @@
       const old = marks.get(p.id);
       if (old) {
         if (p.review) old.review = p.review;
+        if (old.status === 'pending' && p.say != null && !old.edited) old.say = p.say;
         if (p.source && !old.source.split('+').includes(p.source)) old.source = [...new Set((old.source + '+' + p.source).split('+'))].join('+');
         old.confidence = Math.max(old.confidence || 0, p.confidence || 0);
         if (old.status === 'pending' && runId) old.run = runId;
         return false;
       }
       // the same range was already decided under another category: keep the decision
+      const isRep = p.say != null;
       for (const m of marks.values()) {
-        if (m.status !== 'pending' && m.w0 <= p.w0 && p.w1 <= m.w1 && (m.status === 'accepted' || (m.w0 === p.w0 && m.w1 === p.w1))) return false;
+        if (m.status === 'pending' || (m.say != null) !== isRep) continue;
+        if (m.w0 <= p.w0 && p.w1 <= m.w1 && (m.status === 'accepted' || (m.w0 === p.w0 && m.w1 === p.w1))) return false;
       }
       marks.set(p.id, {
         id: p.id, w0: p.w0, w1: p.w1, category: p.category, reason: p.reason || '', source: p.source || 'ai',
         confidence: p.confidence == null ? 0.8 : p.confidence, review: p.review || null,
         status: p.status || 'pending', run: runId || null, anchor: anchorOf(p.w0, p.w1),
+        say: p.say == null ? null : p.say,
       });
       return true;
     }
@@ -111,29 +118,60 @@
       return prev.length;
     }
 
-    function addManual(w0, w1, category) {
+    function addManual(w0, w1, category, say) {
       const id = 'u_' + Date.now().toString(36);
-      marks.set(id, { id, w0, w1, category: category || 'other', reason: 'Marked by you', source: 'manual',
-        confidence: 1, review: null, status: 'accepted', run: null, anchor: anchorOf(w0, w1) });
+      const rep = say != null;
+      marks.set(id, { id, w0, w1, category: category || (rep ? 'reword' : 'other'), reason: rep ? 'Reworded by you' : 'Marked by you',
+        source: 'manual', confidence: 1, review: null, status: 'accepted', run: null, anchor: anchorOf(w0, w1),
+        say: rep ? say : null, edited: rep });
       undoStack.push({ type: 'add', id });
       changed({ added: 1 });
       return id;
+    }
+
+    /** Change what a replacement says (your edit wins over later runs). */
+    function setSay(id, say) {
+      const m = marks.get(id);
+      if (!m || m.say == null || m.say === say) return false;
+      undoStack.push({ type: 'say', id, prev: m.say, prevStatus: m.status, prevEdited: !!m.edited });
+      m.say = say;
+      m.edited = true;
+      if (m.status === 'pending') m.status = 'accepted';
+      changed({ say: true });
+      return true;
     }
 
     function undo() {
       const u = undoStack.pop();
       if (!u) return null;
       if (u.type === 'status') for (const [id, s] of u.prev) { const m = marks.get(id); if (m) m.status = s; }
+      if (u.type === 'say') { const m = marks.get(u.id); if (m) { m.say = u.prev; m.status = u.prevStatus; m.edited = u.prevEdited; } }
       if (u.type === 'add') marks.delete(u.id);
       changed({ undo: true });
       return u;
     }
 
-    /** Words the reader should skip (accepted marks). */
+    /** Words the reader should skip (accepted skip marks). */
     function skipped() {
       const out = new Uint8Array(book.words.length);
-      for (const m of marks.values()) if (m.status === 'accepted') out.fill(1, m.w0, Math.min(m.w1, out.length));
+      for (const m of marks.values()) if (m.status === 'accepted' && m.say == null) out.fill(1, m.w0, Math.min(m.w1, out.length));
       return out;
+    }
+
+    /** What the reader speaks: skip[i] = 1 means don't speak word i; say.get(i) = {w1, text} means
+     *  speak `text` in place of words [i, w1). Skips win where a skip and a replacement overlap. */
+    function spoken() {
+      const skip = skipped();
+      const say = new Map();
+      const reps = list().filter((m) => m.status === 'accepted' && m.say != null);
+      for (const m of reps) {
+        let clash = false;
+        for (let i = m.w0; i < m.w1; i++) if (skip[i] === 1) clash = true;
+        if (clash) continue;
+        say.set(m.w0, { w1: m.w1, text: m.say });
+        for (let i = m.w0; i < m.w1; i++) skip[i] = 2; // 2 = replaced (spoken via `say`)
+      }
+      return { skip, say };
     }
 
     function counts() {
@@ -194,8 +232,8 @@
     }
 
     return {
-      list, get: (id) => marks.get(id), wordInfo, covering, addProposals, finishRun, setStatus, addManual,
-      undo, skipped, counts, toJSON, load, anchorOf,
+      list, get: (id) => marks.get(id), wordInfo, covering, addProposals, finishRun, setStatus, addManual, setSay,
+      undo, skipped, spoken, counts, toJSON, load, anchorOf,
       get prefs() { return prefs; }, set prefs(p) { prefs = p; },
       clear() { marks.clear(); undoStack.length = 0; changed({}); },
       onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },

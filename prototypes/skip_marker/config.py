@@ -23,10 +23,10 @@ PROFILES_FILE = HERE / "providers.json"
 
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_PROFILES = {
-    "claude-cli": {"type": "claude-cli", "model": "sonnet", "strategy": "json",
-                   "note": "Claude subscription via Claude Code; whole book in one call"},
     "claude-cli-haiku": {"type": "claude-cli", "model": "haiku", "strategy": "json",
-                         "note": "Faster, lighter Claude via Claude Code"},
+                         "note": "Recommended: Claude subscription via Claude Code; whole book in one call"},
+    "claude-cli": {"type": "claude-cli", "model": "sonnet", "strategy": "json",
+                   "note": "Sonnet via Claude Code; no more accurate than Haiku in tests, uses more of your limits"},
     "gemini-flash-lite": {"type": "openai-compat", "base_url": GEMINI, "model": "gemini-2.5-flash-lite",
                           "key_env": "GEMINI_API_KEY", "strategy": "tools", "window_chars": 12000,
                           "price_in": 0.10, "price_out": 0.40, "note": "Cheap; small windows with tools"},

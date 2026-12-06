@@ -57,6 +57,9 @@
     .w.sk-sel { background: rgba(225, 50, 50, .32) !important; box-shadow: 0 2px 0 rgba(200, 30, 30, .9); opacity: 1; }
     .w.sk-sel.sk-a { background: rgba(0, 0, 0, .1) !important; box-shadow: 0 2px 0 rgba(80, 80, 80, .8); }
     .w.sk-sel.sk-x { background: rgba(30, 140, 60, .14) !important; box-shadow: 0 2px 0 rgba(30, 140, 60, .9); }
+    .w.sk-rp { background: rgba(130, 60, 210, .14); text-decoration: underline wavy rgba(120, 50, 200, .7); text-underline-offset: 3px; }
+    .w.sk-ra { text-decoration: underline dotted rgba(120, 50, 200, .65); text-underline-offset: 3px; }
+    .w.sk-sel.sk-rp, .w.sk-sel.sk-ra { background: rgba(130, 60, 210, .26) !important; box-shadow: 0 2px 0 rgba(120, 50, 200, .9); }
     .w.sk-range { background: rgba(40, 110, 230, .22) !important; }
     .focal-flash { animation: focal-flash 1.6s ease-out; }
     @keyframes focal-flash { 0%, 40% { background: var(--flash); box-shadow: 0 0 0 4px var(--flash); } 100% { background: transparent; box-shadow: none; } }

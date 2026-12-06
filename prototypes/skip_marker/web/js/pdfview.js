@@ -80,7 +80,7 @@
         const s = state[i];
         if (!s) return '';
         const m = list[at[i]];
-        const base = s === 1 ? 'sk-p' : s === 2 ? 'sk-a' : 'sk-x';
+        const base = ['', 'sk-p', 'sk-a', 'sk-x', 'sk-rp', 'sk-ra'][s];
         return m && m.id === sel ? base + ' sk-sel' : (s === 3 ? '' : base);
       };
       let run = null;

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from . import spoken
 from .doc import Doc, Proposal
 
 SOURCE = "rule"
@@ -69,6 +70,8 @@ def run(doc: Doc, prefs: dict) -> list[Proposal]:
                     k += 1
     if "footnote_marker" in cats and doc.small:
         out += pdf_note_markers(doc, doc.small)
+    marked = {(p.w0, p.w1) for p in out}
+    out += [p for p in spoken.run(doc, prefs) if (p.w0, p.w1) not in marked]
     return out
 
 

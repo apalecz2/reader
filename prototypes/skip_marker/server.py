@@ -24,7 +24,7 @@ from . import config
 from .ai import rules
 from .ai.base import Cancelled, ModelError, RunContext
 from .ai.doc import Doc
-from .ai.prompts import CATEGORIES, DEFAULT_ON
+from .ai.prompts import CATEGORIES, DEFAULT_INSTRUCTIONS, DEFAULT_ON, REPLACE, USER_ONLY
 from .process import known_from_client, run_pipeline
 
 log = logging.getLogger("skip_marker")
@@ -149,8 +149,10 @@ def make_handler(state: State):
                                     "ready": ok, "why": why})
                     return self._json(out)
                 if path == "/api/categories":
-                    return self._json({"categories": [{"id": k, "label": v[0], "help": v[1]}
-                                                      for k, v in CATEGORIES.items()], "defaults": DEFAULT_ON})
+                    return self._json({"categories": [{"id": k, "label": v[0], "help": v[1], "replace": k in REPLACE,
+                                                       "userOnly": k in USER_ONLY}
+                                                      for k, v in CATEGORIES.items()], "defaults": DEFAULT_ON,
+                                       "instructions": DEFAULT_INSTRUCTIONS})
                 if path.startswith("/api/runs/") and path.endswith("/events"):
                     return self._events(path.split("/")[3], int(parse_qs(u.query).get("from", ["0"])[0]))
                 rel = "index.html" if path in ("/", "") else path.lstrip("/")

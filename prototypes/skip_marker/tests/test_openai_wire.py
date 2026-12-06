@@ -78,7 +78,7 @@ class WireTest(unittest.TestCase):
         self.assertEqual(first["path"], "/v1/chat/completions")
         self.assertEqual(first["auth"], "Bearer k")
         self.assertEqual({t["function"]["name"] for t in first["body"]["tools"]},
-                         {"mark_skip", "unmark", "view_blocks", "search", "list_marks", "done"})
+                         {"mark_skip", "reword", "unmark", "view_blocks", "search", "list_marks", "done"})
         # the follow-up replays the assistant's tool calls and answers each by id
         follow = next(r["body"]["messages"] for r in self.mock.requests if any(m["role"] == "tool" for m in r["body"]["messages"]))
         tools = [m for m in follow if m["role"] == "tool"]

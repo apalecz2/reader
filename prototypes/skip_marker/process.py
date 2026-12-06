@@ -18,7 +18,7 @@ from .ai import rules
 from .ai.base import RunContext
 from .ai.doc import Doc, Proposal
 from .ai.processors import Reviewer
-from .ai.prompts import CATEGORIES, DEFAULT_ON
+from .ai.prompts import CATEGORIES, DEFAULT_INSTRUCTIONS, DEFAULT_ON
 from .ai.validate import merge
 
 
@@ -71,7 +71,7 @@ def main() -> None:
     ap.add_argument("--rules-only", action="store_true")
     ap.add_argument("--no-rules", action="store_true")
     ap.add_argument("--categories", default=",".join(DEFAULT_ON), help=f"any of: {','.join(CATEGORIES)}")
-    ap.add_argument("--instructions", default="", help="free-text: what else to skip")
+    ap.add_argument("--instructions", default=DEFAULT_INSTRUCTIONS, help="free-text: what else to skip")
     ap.add_argument("-o", "--out", help="write proposals JSON here (default: stdout)")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()

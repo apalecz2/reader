@@ -122,6 +122,7 @@ class JsonProcessor:
 # ------------------------------------------------------------------ tools
 
 TOOL_GUIDE = """Work through the blocks shown. For each block (or part of a block) to skip, call mark_skip.
+For words that should be spoken differently (reword categories only), call reword.
 You may call several tools at once. Use view_blocks to see full text of shortened blocks, and search to
 find repeated patterns. When this part is finished, call done. If nothing needs skipping, call done."""
 
@@ -137,6 +138,19 @@ TOOLS = [
             "reason": {"type": "string", "description": "under 12 words"},
         },
         "required": ["from", "category", "reason"],
+    }),
+    ToolSpec("reword", "Say a few words of one block differently (reword categories only), e.g. 'IV 13' → "
+             "'Book 4, discourse 13'. Use only words from the passage, number words, and the book's names for its parts.", {
+        "type": "object",
+        "properties": {
+            "block": {"type": "integer", "description": "block id"},
+            "words": {"type": "array", "items": {"type": "integer"},
+                      "description": "[first, last] 0-based positions of the words to replace"},
+            "say": {"type": "string", "description": "what to speak instead"},
+            "category": {"type": "string"},
+            "reason": {"type": "string", "description": "under 12 words"},
+        },
+        "required": ["block", "words", "say", "category", "reason"],
     }),
     ToolSpec("unmark", "Remove a mark you made earlier, by its id.",
              {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}),
@@ -211,7 +225,13 @@ class ToolProcessor:
         if call.bad_json is not None:
             return f"Error: arguments were not valid JSON: {call.bad_json[:200]}", True
         try:
-            if call.name == "mark_skip":
+            if call.name == "reword":
+                a = {**a, "from": a.get("block"), "to": a.get("block")}
+                if a.get("category") not in prompts.REPLACE:
+                    return f"Error: reword needs a reword category: {', '.join(sorted(prompts.REPLACE & allowed))}", True
+            if call.name in ("mark_skip", "reword"):
+                if call.name == "mark_skip" and a.get("category") in prompts.REPLACE:
+                    return "Error: that category rewords text; call reword with 'say'.", True
                 fid = a.get("from")
                 if isinstance(fid, (int, float)) and int(fid) in doc.by_id:
                     i = doc.index_of(int(fid))
@@ -224,6 +244,8 @@ class ToolProcessor:
                         return f"Already marked as {q.category}; nothing to do.", False
                 found[p.id] = p
                 mine.add(p.id)
+                if p.say is not None:
+                    return f"ok: {p.id} says \"{p.say}\" for \"{doc.text_of(p.w0, p.w1)}\"", False
                 return f"ok: {p.id} marks {p.w1 - p.w0} words: \"{doc.text_of(p.w0, p.w1)[:80]}\"", False
             if call.name == "unmark":
                 mid = str(a.get("id", ""))
@@ -300,7 +322,8 @@ class Reviewer:
         blocks = doc.blocks_between(p.w0, p.w1)
         i, j = doc.index_of(blocks[0].id), doc.index_of(blocks[-1].id)
         before, after = doc.blocks[max(0, i - 2):i], doc.blocks[j + 1:j + 3]
-        lines = [f"id {p.id} · category {p.category} · reason: {p.reason}", "context:"]
+        lines = [f"id {p.id} · category {p.category} · reason: {p.reason}"
+                 + (f" · say instead: \"{p.say}\"" if p.say is not None else ""), "context:"]
         lines += ["  " + prompts.render_block(b, doc.kind, 160) for b in before]
         shown = blocks if len(blocks) <= 6 else blocks[:3] + blocks[-2:]
         for b in shown:

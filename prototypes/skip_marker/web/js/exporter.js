@@ -14,13 +14,16 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  /** Plain text without skipped words; blank line between paragraphs. */
-  function cleanText(book, skipped, blocks) {
+  /** Plain text as it should be spoken: skips removed, replacements applied; blank line between paragraphs.
+   *  `plan` comes from SkipMap.spoken(). */
+  function cleanText(book, plan, blocks) {
     const ends = new Set(blocks.map((b) => b.w1 - 1));
     const out = [];
     let line = [];
     for (let i = 0; i < book.words.length; i++) {
-      if (!skipped[i]) line.push(book.words[i]);
+      const rep = plan.say.get(i);
+      if (rep) line.push(rep.text);
+      else if (!plan.skip[i]) line.push(book.words[i]);
       if (ends.has(i)) {
         if (line.length) out.push(line.join(' '));
         line = [];
@@ -30,9 +33,11 @@
     return out.join('\n\n') + '\n';
   }
 
-  /** A copy of the EPUB where skipped words are wrapped in <span class="skip" hidden>.
+  /** A copy of the EPUB where skipped words are wrapped in <span class="skip" hidden>, and replaced
+   *  words are hidden the same way with their spoken form inserted as <span class="said">.
    *  Every other byte of the book (images, CSS, metadata) is unchanged. */
-  async function cleanEpub(book, file, skipped) {
+  async function cleanEpub(book, file, plan) {
+    const skipped = plan.skip;
     const zip = await global.JSZip.loadAsync(file);
     let changed = 0;
     const problems = [];
@@ -52,6 +57,14 @@
       const res = global.Words.processWords(body, true);
       if (res.words.length !== sec.count) { problems.push(`${sec.path}: word count differs, left unchanged`); continue; }
       for (let k = 0; k < sec.count; k++) {
+        const rep = plan.say.get(sec.start + k);
+        const first = (res.spans[k] || [])[0];
+        if (rep && first) {
+          const said = doc.createElement('span');
+          said.setAttribute('class', 'said');
+          said.textContent = rep.text;
+          first.before(said);
+        }
         for (const span of res.spans[k] || []) {
           if (skipped[sec.start + k]) {
             span.removeAttribute('data-i');

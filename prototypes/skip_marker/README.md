@@ -69,6 +69,68 @@ Any OpenAI-compatible endpoint works by adding a profile with `type`, `base_url`
 
 **Models never write text into the book.** They see the book as numbered blocks with layout hints. A PDF block shows its page, its position on the page, its font size relative to body text, and how many pages repeat it. An EPUB block shows its HTML context, such as `aside[endnote]`. A model can only point at block ids, or at word positions inside a block. Anything that doesn't resolve to real words is rejected.
 
+## Recommended settings
+
+The defaults are tuned on a real book: a Penguin Classics EPUB of about 100k words, with an introduction, endnotes, a glossary, a further reading section and text-critical notes. They are:
+- **Categories:** everything that is reference apparatus: headers and footers, page numbers, URLs, note markers, note text, captions, contents, index, copyright and publisher pages, citations. Plus the three "read differently" categories (glued markers, numbering, abbreviations; see below), which don't change what is skipped.
+- **Also skip:** "back matter for reference: glossary, further reading / bibliography, notes".
+- **Provider:** `claude-cli-haiku`. **Reviewer:** none. **Votes:** 1.
+
+| Setting | Precision | Recall | Notes |
+| --- | --- | --- | --- |
+| Rules only, old defaults | 100% | 0% | EPUBs have no running headers; only 2 URLs found |
+| Haiku, all categories, no instructions | 100% | 85% | Missed the glossary and further reading: no category names them |
+| Haiku, "glossaries and other reference lists" | 100% | 97–100% | Further reading (a prose essay) kept in 3 of 5 runs |
+| Haiku, current default instructions | 100% | 100% | 5 of 5 runs (2 with the rewording categories on) |
+| Sonnet, same as above | 100% | 97–100% | Not more accurate; uses more of your plan |
+| Haiku + Haiku reviewer | 100% | 90% | The reviewer disputed correct front-matter and notes marks |
+| Haiku, 3 votes | 100% | 97% | Three times the tokens for no gain |
+
+Each run is one call of about 137k input tokens and takes about 15 s.
+- **Precision was 100% in every run.** No body text was ever marked.
+- **The wording of the free-text preference mattered more than the model.** Name the sections you mean.
+- **A reviewer and votes are for weak models**, where they can catch false positives. On a whole-book pass with Claude they only lowered recall.
+
+## Spoken-form replacements ("read differently")
+
+Skipping can only drop words. Some text has to be *said* differently instead: glued markers such as
+`end.12` or `gods∗`, headings such as "IV 13" (read as "four thirteen", or "I 1" as the pronoun "I"),
+and abbreviations such as "c. AD 86" or "i.e.". These are marks too: a mark with a `say` string means
+words [w0, w1) are spoken as `say`. A skip is a mark with no `say`. The book is never edited, the page and
+the RSVP word still show the printed words, and only speech changes.
+
+| Category | Source | Example |
+|---|---|---|
+| `glued_marker` | rule | `gods∗` → "gods", `end.12` → "end." (not `c.284`, `III.11`, `p.12`) |
+| `abbreviation` | rule | `i.e.` → "that is", `c.`/`c.284` → "circa (284)", `AD 95` → "A.D. 95", `pp. 4` → "pages 4", `§` → "section" |
+| `numbering` | rule + AI | rule: a heading "IV 13 …" under "BOOK IV" → "Book 4, discourse 13" (the unit name comes from the book's title and headings). AI: references in running text ("cf. I 29, 18") |
+| `reword` | you | anything you type; never offered to models |
+
+All three model-facing categories are on by default. On the Epictetus book the rules alone produce 172
+rewordings (64 headings, 105 abbreviations, 3 markers) and skip results don't change (100% / 100%).
+
+**Guarding against invented text** (`ai/spoken.py: check_say`, applied to every model rewording): a
+replacement covers at most 8 words and says at most 16. It may only use words from the same block, number
+words, a short list of expansions ("circa", "that is", "section"…), and the names the book uses in its own
+short headings ("Book", "Discourse"). It may not introduce a number that isn't in the original (roman
+numerals count by value). Violations go back to the model as errors, the same as bad block ids. Models
+call `reword` (tool loop) or give `say` (JSON). Your own rewordings are not checked.
+
+**Review UI:** pending rewordings have a purple wavy underline and accepted ones a dotted underline. The
+inspector shows `printed → spoken` with an editable "Spoken as" field: Enter saves (and accepts), `u` undoes.
+"Read as printed" rejects. To reword your own selection, select words and press `e` (up to 12 words). Where a
+skip and a rewording overlap, the skip wins.
+
+**Reader integration:** `SkipMap.spoken()` returns `{skip, say}`: `skip[i]` is 1 for skipped words and 2
+for replaced words, and `say.get(w0) = {w1, text}`. The speech planner speaks `text` at `w0`, moves past `w1`,
+and keeps highlighting the original range. The "Spoken text" export and the "Clean EPUB" export
+(`<span class="said">` before the hidden original) apply the same plan.
+
+**Model notes:** Haiku in a whole-book call didn't propose numbering at all, and on its own it mislabels
+references to other works (it read "Annals VI 22", Tacitus, as this book's Book 6). Sonnet found every
+heading. This is why headings are handled by a rule, leaving the AI only the inline references that need
+context.
+
 ## Command line and evaluation
 
 ```sh
@@ -77,7 +139,7 @@ python -m skip_marker.eval --provider claude-cli-haiku --provider gemini-flash-l
 python -m unittest discover -s skip_marker/tests -t .
 ```
 
-`eval` scores providers against hand-labelled fixtures in `eval/fixtures/`, giving per-word precision and recall for each category, plus run time and cost. One synthetic fixture is included (`python -m skip_marker.eval.synth` remakes it).
+`eval` scores providers against hand-labelled fixtures in `eval/fixtures/`, or in another folder with `--fixtures DIR`, giving per-word precision and recall for each category, plus run time and cost. A gold file may list `ignore` ranges for judgement calls, which are not scored. `--categories` and `--instructions` override the fixture's preferences, to compare settings. One synthetic fixture is included (`python -m skip_marker.eval.synth` remakes it).
 
 To add a real book as a fixture:
 1. Review it fully in the UI.
@@ -95,6 +157,7 @@ On the synthetic fixture:
 - `config.py`: provider profiles, readiness checks, `.env` loading.
 - `ai/doc.py`: blocks, documents and proposals.
 - `ai/rules.py`: the deterministic pre-pass.
+- `ai/spoken.py`: spoken-form replacement rules and the `check_say` guard.
 - `ai/validate.py`: resolves what models say into word ranges, and merges duplicates.
 - `ai/prompts.py`: categories, prompts, the compact block format and JSON schemas.
 - `ai/processors.py`: `JsonProcessor`, `ToolProcessor`, `Reviewer`, `Voting`.

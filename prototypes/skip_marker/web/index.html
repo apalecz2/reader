@@ -18,8 +18,8 @@
     <button class="btn" id="exportBtn" disabled>Export ▾</button>
     <div class="menu-list" id="exportMenu" hidden>
       <button data-export="skipmap">Skip map (.skipmap.json)<small>All marks and decisions; load it again later</small></button>
-      <button data-export="text">Clean text (.txt)<small>The book without accepted skips</small></button>
-      <button data-export="epub">Clean EPUB<small>Copy with accepted skips hidden</small></button>
+      <button data-export="text">Spoken text (.txt)<small>The book as it will be read: skips removed, rewording applied</small></button>
+      <button data-export="epub">Clean EPUB<small>Copy with skips hidden and rewording applied</small></button>
       <button data-export="blocks">Blocks (.blocks.json)<small>For the command line and evaluations</small></button>
     </div>
   </div>
@@ -36,7 +36,7 @@
       <span id="pageLabel"></span>
       <button class="btn small" id="nextPage" title="Next page (])">▶</button>
       <span class="spacer"></span>
-      <span class="legend"><i class="lg sk-p"></i>proposed <i class="lg sk-a"></i>accepted <i class="lg sk-range"></i>your selection</span>
+      <span class="legend"><i class="lg sk-p"></i>skip <i class="lg sk-a"></i>skipped <i class="lg sk-rp"></i>reword <i class="lg sk-range"></i>your selection</span>
     </div>
     <div id="view"></div>
     <div id="drop" class="drop">
@@ -113,6 +113,7 @@
       <tr><td><kbd>A</kbd> / <kbd>R</kbd></td><td>Accept / reject every shown mark in the same category</td></tr>
       <tr><td><kbd>u</kbd></td><td>Undo</td></tr>
       <tr><td><kbd>s</kbd></td><td>Skip your selection (select text, or click a word then shift-click another)</td></tr>
+      <tr><td><kbd>e</kbd></td><td>Say the selection differently, or edit the selected rewording</td></tr>
       <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Previous / next page (PDF)</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Clear the selection</td></tr>
     </table>

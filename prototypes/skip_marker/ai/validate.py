@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from . import spoken
 from .doc import Doc, Proposal
+from .prompts import REPLACE
 
 # Marks in these categories may legitimately span many blocks (a whole index or endnote section).
 BIG = {"index", "toc", "front_matter", "footnote_body", "code", "table", "citation", "other"}
@@ -56,6 +58,26 @@ def resolve(doc: Doc, raw: dict, allowed: set[str], source: str) -> Proposal:
         if i < 0 or j >= n:
             raise Invalid(f"block #{a} has {n} words (positions 0–{n - 1}); got [{i}, {j}]")
         w0, w1 = first.w0 + i, first.w0 + j + 1
+    say = raw.get("say")
+    if cat in REPLACE:
+        if not isinstance(say, str):
+            raise Invalid(f"{cat} marks need 'say': how the words should be spoken")
+        if a != b:
+            raise Invalid("rewording works inside one block: from must equal to")
+        if w1 - w0 > spoken.MAX_WORDS:
+            raise Invalid(f"rewording may cover at most {spoken.MAX_WORDS} words; use 'words' to mark only the "
+                          "words that change")
+        say = " ".join(say.split())
+        problem = spoken.check_say(doc, first, doc.text_of(w0, w1), say)
+        if problem:
+            raise Invalid(problem)
+        if say == doc.text_of(w0, w1):
+            raise Invalid("say is the same as the printed text; nothing to change")
+    elif isinstance(say, str) and say.strip():
+        raise Invalid(f"'say' is only for reword categories ({', '.join(sorted(REPLACE - {'reword'}))}); "
+                      f"{cat} marks are skipped")
+    else:
+        say = None
     limit = MAX_WORDS_BIG if cat in BIG else MAX_WORDS_SMALL
     if w1 - w0 > limit:
         raise Invalid(f"mark covers {w1 - w0} words; {cat} marks may cover at most {limit}. "
@@ -67,7 +89,7 @@ def resolve(doc: Doc, raw: dict, allowed: set[str], source: str) -> Proposal:
     except (TypeError, ValueError):
         conf = 0.8
     reason = str(raw.get("reason") or "").strip()[:200] or cat
-    return Proposal(w0, w1, cat, reason, source, max(0.0, min(1.0, conf)), first.id, last.id)
+    return Proposal(w0, w1, cat, reason, source, max(0.0, min(1.0, conf)), first.id, last.id, say=say)
 
 
 def resolve_all(doc: Doc, raws: list, allowed: set[str], source: str) -> tuple[list[Proposal], list[str]]:
@@ -95,8 +117,8 @@ def merge(props: list[Proposal]) -> list[Proposal]:
         for q in reversed(out[-20:]):
             if q.w1 <= p.w0 and q.w0 < p.w0 - 5000:
                 break
-            same = q.w0 == p.w0 and q.w1 == p.w1
-            inside = q.category == p.category and q.w0 <= p.w0 and p.w1 <= q.w1
+            same = q.w0 == p.w0 and q.w1 == p.w1 and (q.say is None) == (p.say is None)
+            inside = q.category == p.category and q.w0 <= p.w0 and p.w1 <= q.w1 and p.say is None
             if same or inside:
                 dup = q
                 break

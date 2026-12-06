@@ -102,7 +102,7 @@ class Doc:
 
 @dataclass
 class Proposal:
-    """One suggested skip: words [w0, w1) of the reading stream."""
+    """One suggestion for words [w0, w1) of the reading stream: skip them, or (with `say`) speak them differently."""
 
     w0: int
     w1: int
@@ -114,6 +114,7 @@ class Proposal:
     last_block: int | None = None
     review: dict | None = None
     sources: list[str] = field(default_factory=list)
+    say: str | None = None     # spoken form; None = skip
 
     def __post_init__(self) -> None:
         if not self.sources:
@@ -132,6 +133,8 @@ class Proposal:
         }
         if self.review:
             out["review"] = self.review
+        if self.say is not None:
+            out["say"] = self.say
         if doc is not None:
             out["text"] = doc.text_of(self.w0, self.w1)[:160]
         return out

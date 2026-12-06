@@ -4,7 +4,7 @@
     python -m skip_marker.eval --provider claude-cli-haiku --provider gemini-flash-lite --review claude-cli-haiku
 
 A fixture is eval/fixtures/<name>.blocks.json (Export → Blocks in the UI) plus <name>.gold.json:
-{"marks": [{"w0", "w1", "category"}]}. The easiest way to make gold labels: review a book fully
+{"marks": [{"w0", "w1", "category"}], "ignore": [{"w0", "w1"}]} (ignore = judgement calls, not scored). The easiest way to make gold labels: review a book fully
 in the UI, export the skip map, and run `python -m skip_marker.eval.gold book.skipmap.json`.
 
 Scores are per word: recall = gold skip words that were marked, precision = marked words that
@@ -37,8 +37,12 @@ def words_of(marks) -> dict[int, str]:
     return out
 
 
-def score(pred: list[dict], gold: list[dict]) -> dict:
+def score(pred: list[dict], gold: list[dict], ignore: list[dict] | None = None) -> dict:
     p, g = words_of(pred), words_of(gold)
+    for r in ignore or []:  # judgement calls: neither rewarded nor penalised
+        for w in range(r["w0"], r["w1"]):
+            p.pop(w, None)
+            g.pop(w, None)
     tp = len(p.keys() & g.keys())
     res = {"precision": tp / len(p) if p else 1.0, "recall": tp / len(g) if g else 1.0,
            "marked": len(p), "gold": len(g), "cats": {}}
@@ -69,17 +73,26 @@ def main() -> None:
     ap.add_argument("--votes", type=int, default=1)
     ap.add_argument("--fixture", action="append", help="fixture name (default: all)")
     ap.add_argument("--no-rules", action="store_true", help="AI only, to see what the model finds by itself")
+    ap.add_argument("--fixtures", help="fixture directory (default: eval/fixtures)")
+    ap.add_argument("--categories", help="comma list; overrides the fixture's prefs")
+    ap.add_argument("--instructions", help="free text; overrides the fixture's prefs ('' for none)")
     ap.add_argument("--json", help="write full results here")
     a = ap.parse_args()
 
-    names = a.fixture or sorted(p.name[:-len(".blocks.json")] for p in FIXTURES.glob("*.blocks.json"))
+    fixtures = Path(a.fixtures) if a.fixtures else FIXTURES
+    names = a.fixture or sorted(p.name[:-len(".blocks.json")] for p in fixtures.glob("*.blocks.json"))
     runs = [None] + a.provider if not a.no_rules else a.provider
     results = []
     for name in names:
-        doc = Doc.load(FIXTURES / f"{name}.blocks.json")
-        gold = json.loads((FIXTURES / f"{name}.gold.json").read_text())["marks"]
+        doc = Doc.load(fixtures / f"{name}.blocks.json")
+        gold_file = json.loads((fixtures / f"{name}.gold.json").read_text())
+        gold, ignore = gold_file["marks"], gold_file.get("ignore", [])
         cats = sorted({g["category"] for g in gold})
-        prefs = json.loads((FIXTURES / f"{name}.gold.json").read_text()).get("prefs") or {"categories": cats}
+        prefs = dict(gold_file.get("prefs") or {"categories": cats})
+        if a.categories is not None:
+            prefs["categories"] = a.categories.split(",")
+        if a.instructions is not None:
+            prefs["instructions"] = a.instructions
         print(f"\n{name}: {len(doc.blocks)} blocks, {doc.n_words} words, {len(gold)} gold marks ({', '.join(cats)})")
         for prov in runs:
             label = (prov or "rules only") + (f" + review {a.review}" if a.review and prov else "")
@@ -93,11 +106,12 @@ def main() -> None:
                 continue
             secs = time.time() - t
             pred = [{"w0": p.w0, "w1": p.w1, "category": p.category} for p in props
-                    if not (p.review and p.review.get("verdict") == "disagree")]
-            s = score(pred, gold)
+                    if p.say is None and not (p.review and p.review.get("verdict") == "disagree")]
+            rewords = sum(1 for p in props if p.say is not None)
+            s = score(pred, gold, ignore)
             disputed = sum(1 for p in props if p.review and p.review.get("verdict") == "disagree")
             print(f"  {label:<38} precision {fmt(s['precision'])}  recall {fmt(s['recall'])}  "
-                  f"{len(props)} marks{f' ({disputed} disputed)' if disputed else ''}  {secs:5.1f}s  "
+                  f"{len(props) - rewords} skips, {rewords} rewordings{f' ({disputed} disputed)' if disputed else ''}  {secs:5.1f}s  "
                   f"{ctx.usage['calls']} calls  ~${ctx.usage['cost_usd']:.4f}")
             for c, v in s["cats"].items():
                 print(f"      {CATEGORIES.get(c, (c,))[0]:<30} recall {fmt(v['recall'])}  precision {fmt(v['precision'])}")
