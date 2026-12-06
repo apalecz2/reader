@@ -196,6 +196,36 @@ try {
   const autoId = await page.evaluate(() => window.__reader.pickEngine().id);
   check('Automatic picks the WebGPU natural voice on this device', autoId === 'kokoro-web', autoId);
 
+  // memory: the model unloads (≈2 GB back) and reloads from this device, with its status in view
+  {
+    const status = () => page.evaluate(() => { const st = window.__reader.pickEngine().status(); return { status: st.status, stage: st.stage, unloaded: !!st.unloaded, cached: !!st.cached }; });
+    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-web', enabled: true }));
+    await page.waitForSelector('.voice-chip[data-phase=ready]', { timeout: 5000 }).catch(() => {});
+    check('the top bar shows the natural voice is ready', (await page.locator('.voice-chip').textContent().catch(() => '')).includes('Voice ready'));
+    await page.evaluate(() => window.__reader.pickEngine().unload());
+    let st = await status();
+    check('unloading frees the model', st.status === 'idle' && st.unloaded && !(await page.evaluate(() => window.__reader.pickEngine().holdsModel())), JSON.stringify(st));
+    check('the top bar says the voice was unloaded', (await page.locator('.voice-chip').textContent()).includes('unloaded'));
+    const stored = st.cached; // a private (incognito) context has no room to store the 325 MB model
+    const seen = new Set();
+    const watch = setInterval(() => { status().then((s) => s.stage && seen.add(s.stage)).catch(() => {}); }, 50);
+    await page.evaluate(() => { void window.__reader.pickEngine().prepare(); });
+    const panel = await page.waitForSelector('.voice-loading', { timeout: 5000 }).then(() => page.locator('.voice-loading').innerText()).catch(() => '');
+    check('while it loads, the reader says so with progress', /Loading the natural voice/.test(panel) && (await page.locator('.voice-chip[data-phase=loading]').count()) === 1, panel.replace(/\s+/g, ' ').slice(0, 90));
+    await page.waitForSelector('.voice-chip[data-phase=ready]', { timeout: 60000 });
+    clearInterval(watch);
+    st = await status();
+    check(stored ? 'it loads again from this device (no download)' : 'it loads again (this context can’t store the model, so it downloads)',
+      st.status === 'ready' && (stored ? !seen.has('download') : seen.has('download')), [...seen].join(' → '));
+    // only one model at a time: loading the CPU model unloads the WebGPU one
+    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-wasm' }));
+    await page.evaluate(() => window.__reader.pickEngine().prepare());
+    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-web' }));
+    st = await status();
+    check('loading a second model unloads the first', st.status === 'idle' && !(await page.evaluate(() => window.__reader.pickEngine().holdsModel())), JSON.stringify(st));
+    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto', enabled: false }));
+  }
+
   // clean-up: the rules ran on open; review them in the Process layout
   const clean = () => page.evaluate(() => {
     const c = window.__reader.clean.getState();

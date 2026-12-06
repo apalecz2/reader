@@ -25,6 +25,9 @@ export class PdfView {
   private ro: ResizeObserver;
   private marks: MarkOverlay | null = null;
   private markEls: HTMLElement[] = [];
+  /** The page shown (pdf.js keeps a page's parsed content and images until cleanup()). */
+  private shownPage: { cleanup(): void } | null = null;
+  private canvas: HTMLCanvasElement | null = null;
 
   constructor(private host: HTMLElement, private api: PdfViewApi) {
     host.addEventListener('click', this.onClick);
@@ -49,7 +52,15 @@ export class PdfView {
     this.pageIdx = this.renderedPage = -1;
     this.vp = this.pageEl = null;
     this.hls = [];
+    this.releaseShown();
     this.host.replaceChildren();
+  }
+
+  /** Free the page shown: pdf.js's per-page resources and the canvas bitmap (now, not at GC). */
+  private releaseShown() {
+    try { this.shownPage?.cleanup(); } catch { /* document destroyed */ }
+    this.shownPage = null;
+    if (this.canvas) { this.canvas.width = this.canvas.height = 0; this.canvas = null; }
   }
 
   destroy() {
@@ -134,11 +145,12 @@ export class PdfView {
     const avail = Math.max(200, this.host.clientWidth - 32);
     const base = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: avail / base.width });
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); // 3× costs 2.25× the memory of 2× for little gain
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(vp.width * dpr);
     canvas.height = Math.floor(vp.height * dpr);
     try { this.renderTask?.cancel(); } catch { /* finished */ }
+    const drop = () => { canvas.width = canvas.height = 0; if (page !== this.shownPage) try { page.cleanup(); } catch { /* destroyed */ } };
     const task = page.render({
       canvasContext: canvas.getContext('2d'),
       canvas,
@@ -146,8 +158,11 @@ export class PdfView {
       transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
     });
     this.renderTask = task;
-    try { await task.promise; } catch { return; } // cancelled
-    if (token !== this.token) return;
+    try { await task.promise; } catch { drop(); return; } // cancelled
+    if (token !== this.token) { drop(); return; }
+    if (page !== this.shownPage) this.releaseShown(); else if (this.canvas) this.canvas.width = this.canvas.height = 0;
+    this.shownPage = page;
+    this.canvas = canvas;
     const wrap = document.createElement('div');
     wrap.className = 'pdf-page';
     wrap.style.width = vp.width + 'px';

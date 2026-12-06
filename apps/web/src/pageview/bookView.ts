@@ -86,7 +86,8 @@ export interface MarkOverlay {
 
 export interface Look { theme: 'paper' | 'sepia' | 'night'; zoom: number }
 
-interface RenderedSection { el: HTMLElement; spans: HTMLElement[][] }
+/** A section in the frame, with the image assets it uses (released when it's dropped). */
+interface RenderedSection { el: HTMLElement; spans: HTMLElement[][]; assets: string[] }
 
 export class BookView {
   private book: HtmlBook | null = null;
@@ -97,6 +98,9 @@ export class BookView {
   private gen = 0;
   private secs = new Map<number, RenderedSection>();
   private assets = new Map<string, Promise<string | null>>();
+  /** How many rendered sections use each image asset; stylesheet assets (fonts…) are pinned. */
+  private assetUse = new Map<string, number>();
+  private pinned = new Set<string>();
   private cur: HTMLElement[] = [];
   private follow = true;
   private index = 0;
@@ -145,6 +149,8 @@ export class BookView {
     this.gen++;
     for (const p of this.assets.values()) p.then((u) => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
     this.assets.clear();
+    this.assetUse.clear();
+    this.pinned.clear();
     this.secs.clear();
     this.cur = [];
     this.frame?.remove();
@@ -164,21 +170,43 @@ export class BookView {
     return this.assets.get(path)!;
   }
 
+  /** The asset path a URL from book content refers to (null: inline, fragment or external). */
+  private assetPath(baseDir: string, raw: string): string | null {
+    if (!raw || /^data:/i.test(raw) || raw.startsWith('#')) return null;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) return null;
+    return resolvePath(baseDir, raw);
+  }
+
   /** Resolve a URL from book content to something the frame may load. */
-  private assetUrl(baseDir: string, raw: string | null): Promise<string | null> {
+  private assetUrl(baseDir: string, raw: string | null, pin = false): Promise<string | null> {
     raw = (raw || '').trim();
     if (!raw) return Promise.resolve(null);
     if (/^data:/i.test(raw) || raw.startsWith('#')) return Promise.resolve(raw);
-    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) return Promise.resolve(null); // no network
+    const path = this.assetPath(baseDir, raw);
+    if (!path) return Promise.resolve(null); // no network
+    if (pin) this.pinned.add(path);
     const frag = raw.includes('#') ? raw.slice(raw.indexOf('#')) : '';
-    return this.asset(resolvePath(baseDir, raw)).then((u) => (u ? u + frag : null));
+    return this.asset(path).then((u) => (u ? u + frag : null));
+  }
+
+  /** A section left the frame: free the images no other rendered section (or stylesheet) uses. */
+  private releaseAssets(s: RenderedSection) {
+    for (const path of s.assets) {
+      const n = (this.assetUse.get(path) ?? 1) - 1;
+      if (n > 0) { this.assetUse.set(path, n); continue; }
+      this.assetUse.delete(path);
+      if (this.pinned.has(path)) continue;
+      const p = this.assets.get(path);
+      this.assets.delete(path);
+      p?.then((u) => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
+    }
   }
 
   private async rewriteCss(text: string, path: string): Promise<string> {
     const dir = dirname(path);
     text = text.replace(/@import[^;]*;/gi, '').replace(/@charset[^;]*;/gi, '');
     const found = new Map<string, Promise<string | null>>();
-    text.replace(URL_IN_CSS, (m, _q, u) => { if (!found.has(u)) found.set(u, this.assetUrl(dir, u)); return m; });
+    text.replace(URL_IN_CSS, (m, _q, u) => { if (!found.has(u)) found.set(u, this.assetUrl(dir, u, true)); return m; });
     const resolved = new Map<string, string | null>();
     for (const [u, p] of found) resolved.set(u, await p);
     return text.replace(URL_IN_CSS, (_m, _q, u) => `url("${(resolved.get(u) || 'about:invalid').replace(/"/g, '%22')}")`);
@@ -206,9 +234,11 @@ export class BookView {
     return out.join('\n');
   }
 
-  private loadImages(el: HTMLElement, secPath: string) {
+  /** Point the section's images at blob URLs; returns the asset paths used. */
+  private loadImages(el: HTMLElement, secPath: string): string[] {
     const dir = dirname(secPath);
     const g = this.gen;
+    const used = new Set<string>();
     for (const node of Array.from(el.querySelectorAll('img, image, video[poster]'))) {
       const tag = node.localName;
       const attr = tag === 'img' ? 'src' : tag === 'video' ? 'poster' : (node.hasAttribute('href') ? 'href' : 'xlink:href');
@@ -216,12 +246,16 @@ export class BookView {
       if (tag === 'img') { node.removeAttribute('srcset'); node.removeAttribute('src'); }
       else if (tag === 'video') node.removeAttribute('poster');
       if (!raw) continue;
+      const path = this.assetPath(dir, raw.trim());
+      if (path) used.add(path);
       this.assetUrl(dir, raw).then((url) => {
         if (!url || g !== this.gen) return;
         if (tag === 'image') node.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
         else node.setAttribute(attr, url);
       });
     }
+    for (const p of used) this.assetUse.set(p, (this.assetUse.get(p) ?? 0) + 1);
+    return [...used];
   }
 
   /* ------------------------------------------------ clean-up marks */
@@ -264,8 +298,8 @@ export class BookView {
     for (const child of Array.from(body.childNodes)) el.appendChild(doc.importNode(child, true));
     const res = processWords(el, true);
     if (res.words.length !== sec.count) console.warn('Section word count mismatch', si, res.words.length, sec.count);
-    if (book.zip) this.loadImages(el, sec.path);
-    const out = { el, spans: res.spans! };
+    const assets = book.zip ? this.loadImages(el, sec.path) : [];
+    const out = { el, spans: res.spans!, assets };
     this.paintMarks(si, out);
     return out;
   }
@@ -291,6 +325,7 @@ export class BookView {
 
   private renderAround(si: number) {
     this.root!.replaceChildren();
+    for (const s of this.secs.values()) this.releaseAssets(s);
     this.secs.clear();
     this.cur = [];
     this.insert(si);
@@ -327,6 +362,7 @@ export class BookView {
         s.el.remove();
         if (Math.abs(sc.scrollTop - top0) < 1) sc.scrollTop = Math.max(0, top0 - h);
       } else s.el.remove();
+      this.releaseAssets(s);
       this.secs.delete(drop);
     }
   }

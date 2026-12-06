@@ -44,6 +44,10 @@ export class ChainSynth implements Synthesizer {
     throw last || new Error('no voice source is available');
   }
 
+  unload(): void {
+    for (const s of this.list) s.unload?.();
+  }
+
   dispose(): void {
     for (const u of this.unsubs) u();
     for (const s of this.list) s.dispose?.();

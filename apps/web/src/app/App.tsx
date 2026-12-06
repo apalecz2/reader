@@ -9,6 +9,7 @@ import { installClean } from '../state/clean';
 import { Icon } from '../panels/icons';
 import { useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
+import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
@@ -29,6 +30,20 @@ function useDarkMode(): boolean {
     return () => mq.removeEventListener('change', fn);
   }, []);
   return theme === 'system' ? sysDark : theme === 'dark';
+}
+
+/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens Settings. */
+function VoiceChip() {
+  const v = useVoiceStatus();
+  if (v.phase === 'none' || (!v.enabled && v.phase !== 'loading')) return null;
+  return (
+    <button className="voice-chip" data-phase={v.phase} title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line}`}
+      onClick={() => showPanel('settings', true)}>
+      <i className="dot" />
+      <span>{v.short}</span>
+      {v.phase === 'loading' && <LoadBar value={v.progress} />}
+    </button>
+  );
 }
 
 export function App() {
@@ -107,6 +122,7 @@ export function App() {
           <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => showPanel('settings', true)}><Icon name="settings" /></button>
         </div>
         <div className="spacer" />
+        <VoiceChip />
         <label className="preset-picker" title="Workspace layout preset">
           <Icon name="layout" />
           <select value={activePreset ?? ''} onChange={(e) => applyPreset(e.target.value)}>

@@ -37,8 +37,17 @@ export interface SynthInfo {
   device: string;
   /** Measured synthesis speed, in seconds of audio per second (0 = not yet known). */
   rtf: number;
-  /** Model download progress 0..1 while loading (browser engine). */
+  /** Progress 0..1 of the current loading stage (browser engine). */
   progress?: number;
+  /** What loading is doing now (browser engine, status 'loading'). */
+  stage?: 'download' | 'cache' | 'compile' | 'warmup';
+  /** Bytes of the model read so far and in all, during 'download' / 'cache'. */
+  loadedBytes?: number;
+  totalBytes?: number;
+  /** The model is already stored on this device (loading needs no download). */
+  cached?: boolean;
+  /** The model was unloaded to free memory; it loads again on the next play. */
+  unloaded?: boolean;
   /** Phonemes match the Python prototype exactly (see phonemize.ts). */
   exactPhonemes?: boolean;
   error?: string;
@@ -74,6 +83,8 @@ export interface Synthesizer {
   synth(req: SynthRequest, opts: SynthOptions): Promise<SynthAudio>;
   /** Free resources (worker, sessions). */
   dispose?(): void;
+  /** Free the model's memory now; the next request loads it again (browser engines). */
+  unload?(): void;
   /** The synthesizers behind this one, in order of preference (a chain); else absent. */
   parts?(): Synthesizer[];
 }

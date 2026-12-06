@@ -46,7 +46,8 @@ const KS_MIN = 0.7, KS_NATURAL = 1.3, KS_MAX = 2.5; // Kokoro speed range
 const PB_COMFORT = 2.4;
 const BASE_WPM = 160;                    // Kokoro at speed 1, a starting guess
 const K_TAU_S = 60;                      // averaging window for the voice's pace (audio seconds)
-const MAX_CACHE = 48;                    // segments kept (object URLs)
+const MAX_CACHE = 48;                    // segments kept (object URLs)…
+const MAX_CACHE_S = 180;                 // …and at most this much audio (s), ≈ 8.6 MB of WAV
 const ERR_WINDOW_MS = 30000, MAX_ERRORS = 3;
 const SILENT_URL = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 
@@ -246,6 +247,25 @@ export class KokoroVoice implements VoiceEngine {
   /** Start loading now (model download / server check) instead of at first play. */
   prepare(): Promise<void> { return this.synth.prepare(); }
 
+  /** Free the model's memory (browser engines); it loads again on the next play. */
+  unload(): void {
+    this.stop();
+    this.synth.unload?.();
+  }
+
+  /** Is a model held in memory on this device for this engine? */
+  holdsModel(): boolean {
+    return (this.synth.parts?.() ?? [this.synth]).some((s) => (s as Synthesizer & { loaded?(): boolean }).loaded?.());
+  }
+
+  /** Drop the cached audio (keeps the voice's learned pace). */
+  clearCache(): void {
+    this.halt();
+    for (const p of this.cache.values()) if (p.data) URL.revokeObjectURL(p.data.url);
+    this.cache.clear();
+    for (const el of this.els) { el._key = ''; try { el.removeAttribute('src'); el.load(); } catch { /* jsdom */ } }
+  }
+
   /** Re-enable after the engine gave up (the user turned it back on). */
   enable(): void { this.disabled = false; this.errors = []; }
 
@@ -347,10 +367,13 @@ export class KokoroVoice implements VoiceEngine {
     if (prev && prev !== p && prev.data && !this.queue.includes(prev) &&
         !this.els.some((el) => el._key === p.key && el.src === prev.data!.url)) URL.revokeObjectURL(prev.data.url);
     this.cache.set(p.key, p);
-    while (this.cache.size > MAX_CACHE) {
+    let audioS = 0;
+    for (const c of this.cache.values()) audioS += c.data?.audioS ?? 0;
+    while (this.cache.size > MAX_CACHE || (audioS > MAX_CACHE_S && this.cache.size > 1)) {
       const [k, old] = this.cache.entries().next().value as [string, Piece];
       if (this.queue.includes(old) || this.els.some((el) => el._key === k)) { this.cache.delete(k); this.cache.set(k, old); break; }
       this.cache.delete(k);
+      audioS -= old.data?.audioS ?? 0;
       if (old.data) URL.revokeObjectURL(old.data.url);
     }
   }

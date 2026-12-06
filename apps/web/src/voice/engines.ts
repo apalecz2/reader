@@ -8,7 +8,7 @@ import {
   BrowserVoice, ChainSynth, KokoroVoice, ServerSynth, WorkerSynth,
   type CalibrationStore, type VoiceEngine, type VoiceHost,
 } from '@reader/voice';
-import { getSettings } from '../state/settings';
+import { getSettings, useSettings } from '../state/settings';
 
 /** Where the browser engine downloads the model and voices (tools/voice-assets/export.py). */
 const MODELS_URL = (import.meta.env.VITE_VOICE_MODELS_URL as string | undefined) || '/models/';
@@ -56,21 +56,46 @@ export interface Engines {
 }
 
 /** The synthesizers (model workers, the voice server) are shared by every engine set:
- * the player's and the Voice Lab's, so the model loads once. */
+ * the player's and the Voice Lab's, so the model loads once.
+ *
+ * Memory: a loaded model worker holds about 2 GB (docs/performance.md). So at most one is
+ * loaded at a time (loading one unloads the other), each unloads after the idle time set
+ * in Settings, and switching to an engine that doesn't use it unloads it at once. */
 let shared: { serverSynth: ServerSynth; webSynth: WorkerSynth; wasmSynth: WorkerSynth } | null = null;
+
+const idleMs = () => getSettings().voice.unloadAfterMin * 60000;
 
 function sharedSynths() {
   if (shared) return shared;
-  const worker = (prefer: 'webgpu' | 'wasm') => new WorkerSynth({
+  const worker = (prefer: 'webgpu' | 'wasm', other: () => WorkerSynth) => new WorkerSynth({
     prefer,
     createWorker: () => new Worker(new URL('./kokoro.worker.ts', import.meta.url), { type: 'module', name: `kokoro-${prefer}` }),
     modelUrl: MODELS_URL + 'kokoro-timed-fp32.onnx',
     voicesUrl: MODELS_URL + 'voices/',
     ortUrl: '/ort/',
     threads: Math.min(4, navigator.hardwareConcurrency || 4),
+    idleUnloadMs: idleMs(),
+    beforeLoad: () => other().unload(),
   });
-  shared = { serverSynth: new ServerSynth(getSettings().voice.serverUrl), webSynth: worker('webgpu'), wasmSynth: worker('wasm') };
+  const webSynth: WorkerSynth = worker('webgpu', () => wasmSynth);
+  const wasmSynth: WorkerSynth = worker('wasm', () => webSynth);
+  shared = { serverSynth: new ServerSynth(getSettings().voice.serverUrl), webSynth, wasmSynth };
+  useSettings.subscribe((st, prev) => {
+    if (st.settings.voice.unloadAfterMin === prev.settings.voice.unloadAfterMin) return;
+    webSynth.setIdleUnload(idleMs());
+    wasmSynth.setIdleUnload(idleMs());
+  });
   return shared;
+}
+
+/** The model workers on this device (for the memory readout). */
+export const modelSynths = (): WorkerSynth[] => { const s = sharedSynths(); return [s.webSynth, s.wasmSynth]; };
+
+/** Unload any model `keep` doesn't use (called when the reader switches engines). */
+export function releaseUnusedModels(keep: VoiceEngine): void {
+  const s = sharedSynths();
+  const uses = (w: WorkerSynth) => (keep.id === 'kokoro-web' && w === s.webSynth) || (keep.id === 'kokoro-wasm' && w === s.wasmSynth);
+  for (const w of [s.webSynth, s.wasmSynth]) if (!uses(w) && !w.busy()) w.unload(); // busy: the Voice Lab is playing from it
 }
 
 export function createEngines(host: VoiceHost, cal: CalibrationStore): Engines {

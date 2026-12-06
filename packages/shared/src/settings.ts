@@ -61,6 +61,8 @@ export const VoiceSettings = z.object({
   stretchMax: z.number().min(1).max(4).catch(2.4),
   /** Natural voice: scale of the pauses at sentence and paragraph ends. */
   pauseScale: z.number().min(0).max(3).catch(1),
+  /** Natural voice on this device: free the model's memory (≈2 GB) after this many idle minutes; 0 = keep it loaded. */
+  unloadAfterMin: z.number().min(0).max(240).catch(5),
 });
 
 export const PageSettings = z.object({

@@ -10,7 +10,7 @@ import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHo
 import { positions } from '../library/db';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { autoEngine, createEngines, probeDevice } from '../voice/engines';
+import { autoEngine, createEngines, probeDevice, releaseUnusedModels } from '../voice/engines';
 import { getPlan, useClean } from '../state/clean';
 
 /* ------------------------------------------------------------ voice engines */
@@ -88,6 +88,7 @@ function engineFailed(msg: string) {
     const was = useReader.getState().playing;
     if (was) pause();
     engine = pickEngine();
+    releaseUnusedModels(engine);
     toast(`${msg} Switching to: ${engine.label}.`, 6000);
     if (was) play();
     return;
@@ -238,6 +239,7 @@ export function voiceSettingsChanged() {
   if (next !== engine) {
     if (was) pause();
     engine = next;
+    releaseUnusedModels(engine); // a model no engine uses is ≈2 GB for nothing
     if (was) play();
   } else if (voiceActive()) engine.update(voiceSettings());
   emitPace();

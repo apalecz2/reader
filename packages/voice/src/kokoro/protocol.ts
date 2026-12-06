@@ -26,7 +26,10 @@ export interface CancelMsg { type: 'cancel'; id: number }
 
 export type ToWorker = InitMsg | SynthMsg | CancelMsg;
 
-export interface ProgressMsg { type: 'progress'; loaded: number; total: number; stage: 'download' | 'compile' }
+/** Steps of loading the voice, in order: fetch the model (from the network, or from this
+ * device's cache), create the session (WebGPU shaders / WASM), then a warm-up run. */
+export type LoadStage = 'download' | 'cache' | 'compile' | 'warmup';
+export interface ProgressMsg { type: 'progress'; stage: LoadStage; loaded: number; total: number }
 export interface ReadyMsg {
   type: 'ready';
   ep: 'webgpu' | 'wasm';
@@ -39,8 +42,10 @@ export interface FailedMsg { type: 'failed'; error: string }
 export interface ResultMsg {
   type: 'result';
   id: number;
-  /** 24 kHz mono PCM (transferred). */
-  audio: Float32Array;
+  /** 16-bit 24 kHz mono WAV, ready to play (transferred). */
+  wav: ArrayBuffer;
+  /** Length of the audio, seconds. */
+  audioS: number;
   starts: number[];
   speechS: number;
   synthMs: number;

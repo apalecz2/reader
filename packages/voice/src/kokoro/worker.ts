@@ -3,17 +3,27 @@
  * serveKokoroWorker(self). Phonemes come from espeak-ng in WASM, the same call the Python
  * prototype makes (see espeakBackend.ts).
  *
- * The model (325 MB) is downloaded once into Cache Storage, with progress. Requests
- * run one at a time; a cancelled request that hasn't started is dropped. */
+ * Memory. The model (325 MB, fp32) is the app's biggest cost, so it is handled with care:
+ *   - the download streams straight into Cache Storage, then is read back once into a
+ *     single buffer (never a second copy for the cache);
+ *   - that buffer is dropped as soon as the session exists (ORT has its own copy);
+ *   - one session per worker: a passage that fails on WebGPU is reported, and the page's
+ *     ChainSynth (voice server) or the player's engine fallback takes over. A second
+ *     WASM session here would add the model again to a WASM heap that never shrinks.
+ * The page terminates the worker to free the memory (WorkerSynth.unload).
+ *
+ * Requests run one at a time; a cancelled request that hasn't started is dropped. */
 import * as ort from 'onnxruntime-web/all';
 import { KokoroCore, type ModelRunner, type StyleSource } from './core';
 import { createEspeakBackend } from './espeakBackend';
 import { KokoroPhonemizer } from './phonemize';
-import type { FromWorker, InitMsg, SynthMsg, ToWorker } from './protocol';
-import { DURATION_OUTPUT, isEnglishKokoroVoice } from './timing';
+import type { FromWorker, InitMsg, LoadStage, SynthMsg, ToWorker } from './protocol';
+import { encodeWav } from './synth';
+import { DURATION_OUTPUT, isEnglishKokoroVoice, SAMPLE_RATE } from './timing';
 import { KOKORO_VOCAB } from './vocab';
 
 const CACHE = 'reader-voice-models-v1';
+const PROGRESS_STEP = 4e6; // bytes between progress messages
 
 interface Scope {
   postMessage(msg: FromWorker, transfer?: Transferable[]): void;
@@ -23,35 +33,89 @@ interface Scope {
 /** espeak-ng's English data (see scripts/make-espeak-en.mjs); bundlers emit it as an asset. */
 const ESPEAK_DATA = new URL('../../assets/espeak-en.bin', import.meta.url);
 
-async function fetchCached(url: string, onProgress?: (loaded: number, total: number) => void): Promise<ArrayBuffer> {
-  const cache = typeof caches !== 'undefined' ? await caches.open(CACHE).catch(() => null) : null;
+type OnBytes = (loaded: number, total: number) => void;
+
+const openCache = (): Promise<Cache | null> =>
+  typeof caches !== 'undefined' ? caches.open(CACHE).catch(() => null) : Promise.resolve(null);
+
+/** Read a response body into one buffer, sized from Content-Length when known. */
+async function readBody(r: Response, onBytes?: OnBytes): Promise<ArrayBuffer> {
+  const total = +(r.headers.get('Content-Length') || 0);
+  if (!r.body) return r.arrayBuffer();
+  const reader = r.body.getReader();
+  let buf = new Uint8Array(total || 1 << 20);
+  let n = 0, lastPost = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (n + value.length > buf.length) { // no or wrong Content-Length: grow
+      const bigger = new Uint8Array(Math.max(buf.length * 2, n + value.length));
+      bigger.set(buf.subarray(0, n));
+      buf = bigger;
+    }
+    buf.set(value, n);
+    n += value.length;
+    if (onBytes && n - lastPost > PROGRESS_STEP) { lastPost = n; onBytes(n, total); }
+  }
+  onBytes?.(n, Math.max(total, n));
+  return n === buf.length ? buf.buffer : buf.slice(0, n).buffer;
+}
+
+/** Can Cache Storage take `bytes` more? (Private windows allow far less than the model.) A
+ * failed put loses the streamed download, so it's checked first rather than retried. */
+async function roomFor(bytes: number): Promise<boolean> {
+  try {
+    const est = await (navigator as Navigator & { storage?: StorageManager }).storage?.estimate();
+    if (!est?.quota) return true;
+    return est.quota - (est.usage ?? 0) > bytes * 1.1;
+  } catch { return true; }
+}
+
+/** The model, from this device's cache or downloaded into it, as exactly one buffer. */
+async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number, total: number) => void): Promise<ArrayBuffer> {
+  const cache = await openCache();
+  let hit = cache ? await cache.match(url) : undefined;
+  if (!hit) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    const total = +(r.headers.get('Content-Length') || 0);
+    if (cache && r.body && await roomFor(total)) {
+      // stream the download to disk, counting bytes, then read it back once
+      let loaded = 0, lastPost = 0;
+      onStage('download', 0, total);
+      const count = new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, ctl) {
+          loaded += chunk.length;
+          if (loaded - lastPost > PROGRESS_STEP) { lastPost = loaded; onStage('download', loaded, total); }
+          ctl.enqueue(chunk);
+        },
+      });
+      const headers: Record<string, string> = { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' };
+      if (total) headers['Content-Length'] = String(total);
+      try {
+        await cache.put(url, new Response(r.body.pipeThrough(count), { headers }));
+        hit = await cache.match(url);
+      } catch (e) {
+        console.warn('voice model not cached (storage full?); downloading it into memory instead:', e);
+      }
+      if (!hit) return readBody(await fetch(url), (l, t) => onStage('download', l, t));
+    } else {
+      onStage('download', 0, total);
+      return readBody(r, (l, t) => onStage('download', l, t));
+    }
+  }
+  return readBody(hit, (l, t) => onStage('cache', l, t));
+}
+
+/** Small assets (espeak data, voice tables): cached the simple way. */
+async function fetchSmall(url: string): Promise<ArrayBuffer> {
+  const cache = await openCache();
   const hit = cache && await cache.match(url);
   if (hit) return hit.arrayBuffer();
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const total = +(r.headers.get('Content-Length') || 0);
-  let buf: ArrayBuffer;
-  if (r.body && onProgress) {
-    const reader = r.body.getReader();
-    const parts: Uint8Array[] = [];
-    let loaded = 0, lastPost = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value);
-      loaded += value.length;
-      if (loaded - lastPost > 2e6) { lastPost = loaded; onProgress(loaded, total); }
-    }
-    const all = new Uint8Array(loaded);
-    let o = 0;
-    for (const p of parts) { all.set(p, o); o += p.length; }
-    buf = all.buffer;
-  } else buf = await r.arrayBuffer();
-  if (cache) {
-    await cache.put(url, new Response(buf.slice(0), { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }))
-      .catch((e) => console.warn('voice model not cached:', e));
-  }
-  return buf;
+  if (cache) await cache.put(url, r.clone()).catch((e) => console.warn('not cached:', url, e));
+  return r.arrayBuffer();
 }
 
 class OrtRunner implements ModelRunner {
@@ -70,24 +134,6 @@ class OrtRunner implements ModelRunner {
     const audio = o[this.session.outputNames[0]].data as Float32Array;
     const raw = o[DURATION_OUTPUT].data as ArrayLike<number | bigint>;
     return { audio: Float32Array.from(audio), dur: Array.from(raw, Number) };
-  }
-}
-
-/** Runs on the preferred EP; if a run fails there, redoes it on WASM (as tts.py falls back to the CPU). */
-class FallbackRunner implements ModelRunner {
-  private cpu: Promise<OrtRunner> | null = null;
-  failures = 0;
-  constructor(private main: OrtRunner, private ep: string, private makeCpu: () => Promise<OrtRunner>) {}
-  async run(tokens: number[], style: Float32Array, speed: number) {
-    if (this.ep === 'wasm') return this.main.run(tokens, style, speed);
-    if (this.failures < 3) {
-      try { return await this.main.run(tokens, style, speed); } catch (e) {
-        this.failures++;
-        console.warn(`Kokoro ${this.ep} failed on a passage (${(e as Error).message}); redoing it on WASM`);
-      }
-    }
-    this.cpu ??= this.makeCpu();
-    return (await this.cpu).run(tokens, style, speed);
   }
 }
 
@@ -115,16 +161,18 @@ export function serveKokoroWorker(scope: Scope): void {
     }
     if (ep === 'wasm') device = `WASM · ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads === 1 ? '' : 's'}`;
 
-    const [model, voiceList, espeak] = await Promise.all([
-      fetchCached(msg.modelUrl, (loaded, total) => post({ type: 'progress', loaded, total, stage: 'download' })),
+    const progress = (stage: LoadStage, loaded: number, total: number) => post({ type: 'progress', stage, loaded, total });
+    // `model` is the only JS copy of the weights: released once the session has its own
+    let [model, voiceList, espeak] = await Promise.all([
+      loadModel(msg.modelUrl, progress) as Promise<ArrayBuffer | null>,
       fetch(new URL('voices.json', base(msg.voicesUrl)).href).then((r) => {
         if (!r.ok) throw new Error(`voices.json: HTTP ${r.status}`);
         return r.json() as Promise<{ voices: string[]; default?: string }>;
       }),
-      fetchCached(ESPEAK_DATA.href).then(createEspeakBackend),
+      fetchSmall(ESPEAK_DATA.href).then(createEspeakBackend),
     ]);
-    post({ type: 'progress', loaded: 1, total: 1, stage: 'compile' });
-    const create = (e: 'webgpu' | 'wasm') => ort.InferenceSession.create(model, { executionProviders: [e], graphOptimizationLevel: 'all', logSeverityLevel: 3 });
+    progress('compile', 0, 1);
+    const create = (e: 'webgpu' | 'wasm') => ort.InferenceSession.create(new Uint8Array(model!), { executionProviders: [e], graphOptimizationLevel: 'all', logSeverityLevel: 3 });
     let session: ort.InferenceSession;
     try {
       session = await create(ep);
@@ -135,15 +183,15 @@ export function serveKokoroWorker(scope: Scope): void {
       device = 'WASM (WebGPU failed)';
       session = await create('wasm');
     }
-    const main = new OrtRunner(session);
-    const runner = new FallbackRunner(main, ep, async () => new OrtRunner(await create('wasm')));
+    model = null;
+    const runner = new OrtRunner(session);
 
     const tables = new Map<string, Promise<Float32Array>>();
     const styles: StyleSource = {
       table(voice) {
         let t = tables.get(voice);
         if (!t) {
-          t = fetchCached(new URL(`${voice}.f32`, base(msg.voicesUrl)).href).then((b) => new Float32Array(b));
+          t = fetchSmall(new URL(`${voice}.f32`, base(msg.voicesUrl)).href).then((b) => new Float32Array(b));
           t.catch(() => tables.delete(voice));
           tables.set(voice, t);
         }
@@ -152,6 +200,7 @@ export function serveKokoroWorker(scope: Scope): void {
     };
     const phonemizer = new KokoroPhonemizer(espeak, Object.keys(KOKORO_VOCAB));
     core = new KokoroCore(phonemizer, runner, styles, KOKORO_VOCAB);
+    progress('warmup', 0, 1);
     // Warm up: the first runs compile shaders and allocate; do it before the reader waits on it.
     const voices = voiceList.voices.filter(isEnglishKokoroVoice);
     const defaultVoice = voiceList.default && voices.includes(voiceList.default) ? voiceList.default : voices[0];
@@ -169,7 +218,9 @@ export function serveKokoroWorker(scope: Scope): void {
         if (cancelled.delete(job.id)) { post({ type: 'error', id: job.id, error: 'cancelled', cancelled: true }); continue; }
         try {
           const r = await core.synth(job.words, job.voice, job.speed, job.gapMs);
-          post({ type: 'result', id: job.id, audio: r.audio, starts: r.starts, speechS: r.speechS, synthMs: r.synthMs }, [r.audio.buffer]);
+          // WAV here, off the page's main thread (and half the bytes of Float32 to transfer)
+          const wav = encodeWav(r.audio, SAMPLE_RATE);
+          post({ type: 'result', id: job.id, wav, audioS: r.audio.length / SAMPLE_RATE, starts: r.starts, speechS: r.speechS, synthMs: r.synthMs }, [wav]);
         } catch (e) {
           post({ type: 'error', id: job.id, error: String((e as Error).message || e) });
         }

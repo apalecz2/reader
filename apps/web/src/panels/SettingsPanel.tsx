@@ -7,6 +7,7 @@ import { getSecrets, refreshServerProfiles, setSecrets, useClean } from '../stat
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { autoReason, deviceProfile } from '../voice/engines';
+import { describe, LoadBar } from '../voice/voiceStatus';
 
 function Row({ label, note, children, col }: { label: string; note?: string; children: React.ReactNode; col?: boolean }) {
   return (
@@ -17,30 +18,32 @@ function Row({ label, note, children, col }: { label: string; note?: string; chi
   );
 }
 
-/** State of a Kokoro engine: download progress, where it runs, how fast. */
+/** State of a Kokoro engine: each loading step with progress, where it runs, how fast;
+ * load or free the model by hand. */
 function KokoroStatus({ engine }: { engine: KokoroVoice }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => engine.onVoicesChanged(refresh), [engine]);
-  const [main, ...backups] = engine.sources();
-  const st = main.info;
-  const server = engine.id === 'kokoro-server';
-  let text: string;
-  switch (st.status) {
-    case 'idle': text = server ? 'Not checked yet.' : 'The voice model (325 MB) downloads the first time you listen, then stays on this device.'; break;
-    case 'loading': text = st.progress != null && st.progress < 1 ? `Downloading the voice model… ${Math.round(st.progress * 100)}%` : 'Loading the voice…'; break;
-    case 'ready': text = `Ready on ${st.device}${st.rtf ? ` · ${st.rtf.toFixed(1)}× realtime` : ''}.`; break;
-    case 'offline': text = 'The voice server isn’t reachable. Start it with: python3 workers/voice/server.py'; break;
-    default: text = st.error || 'Unavailable.';
-  }
-  if (st.status === 'ready' && st.exactPhonemes === false) text += ' Pronunciation uses a stand-in espeak build for now, so a few words can sound slightly different from the server voice.';
-  const backup = backups.find((b) => b.info.status === 'ready');
-  if (backup && st.status !== 'ready') text += ' Until then, the voice server reads aloud.';
+  const unloadAfterMin = useSettings((s) => s.settings.voice.unloadAfterMin);
+  const st = describe(engine, unloadAfterMin);
+  const info = engine.sources()[0].info;
+  let text = st.line;
+  if (st.phase === 'ready' && info.exactPhonemes === false) text += ' Pronunciation uses a stand-in espeak build for now, so a few words can sound slightly different from the server voice.';
+  const backup = engine.sources().slice(1).find((b) => b.info.status === 'ready');
+  if (backup && st.phase !== 'ready') text += ' Until then, the voice server reads aloud.';
   else if (backup) text += ' The voice server is the backup.';
+  const device = st.where === 'device';
   return (
-    <div className="row col stack">
+    <div className="row col stack voice-status">
       <span>Natural voice<small>{text}</small></span>
-      {st.status === 'idle' && !server && (
-        <div className="row-btns"><button className="btn" onClick={() => void engine.prepare()}>Download now</button></div>
+      {st.phase === 'loading' && <LoadBar value={st.progress} />}
+      {device && st.phase === 'idle' && (
+        <div className="row-btns"><button className="btn" onClick={() => void engine.prepare()}>{info.cached ? 'Load now' : 'Download now (325 MB)'}</button></div>
+      )}
+      {device && st.phase === 'ready' && (
+        <div className="row-btns">
+          <button className="btn" title="Frees about 2 GB of memory; the voice loads again (a few seconds) when you next read aloud"
+            onClick={() => { player.pause(); engine.unload(); toast('Voice unloaded · memory freed', 1600); }}>Unload now</button>
+        </div>
       )}
     </div>
   );
@@ -223,6 +226,16 @@ export function SettingsPanel() {
           </select>
         </Row>
         {kokoro && <KokoroStatus engine={kokoro} />}
+        {kokoro && kokoro.id !== 'kokoro-server' && (
+          <Row label="Free voice memory when idle" col
+            note="The natural voice holds about 2 GB of memory while loaded. Unloading frees it; it loads again from this device in a few seconds when you next read aloud.">
+            <select value={v.unloadAfterMin} onChange={(e) => set('voice', { unloadAfterMin: +e.target.value })}>
+              {[[2, 'After 2 minutes'], [5, 'After 5 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes'], [60, 'After an hour'], [0, 'Never (keep it loaded)']]
+                .concat([2, 5, 15, 30, 60, 0].includes(v.unloadAfterMin) ? [] : [[v.unloadAfterMin, `After ${v.unloadAfterMin} minutes`]])
+                .map(([m, l]) => <option key={m} value={m}>{l}</option>)}
+            </select>
+          </Row>
+        )}
         <Row label="Voice" col>
           <select value={voices.some((o) => o.id === voiceValue) ? voiceValue : ''} onChange={(e) => setVoice({ [voiceKey]: e.target.value })}>
             <option value="">{kokoro ? 'Default' : 'Automatic'}</option>

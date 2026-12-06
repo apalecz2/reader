@@ -4,6 +4,8 @@ A web reader built to maximize comprehension at speed: RSVP, the real page, read
 all configurable. It builds on the experiments in [prototypes/](prototypes/README.md), which stay as the reference
 implementation.
 
+What's built so far against the plan, and the phases still to come: [docs/roadmap.md](docs/roadmap.md).
+
 ## Layout
 
 | Path | What it is |
@@ -114,7 +116,12 @@ against 34% for af_heart. Kokoro speaks at up to 1.3× and the browser stretches
 the split and the pauses between sentences can be changed (Settings → Read aloud, or compared in the
 Voice Lab).
 
-The browser engine downloads the 325 MB model once into Cache Storage. In production host
+The browser engine downloads the 325 MB model once into Cache Storage. While it is loaded, it holds about
+2 GB of memory, mostly ONNX Runtime's WASM heap and GPU buffers (see [docs/performance.md](docs/performance.md)).
+So only one model is loaded at a time, and it is freed after 5 idle minutes
+(Settings → Read aloud → *Free voice memory when idle*, or *Unload now*). It loads again from the device in
+about 3 s. The voice chip in the top bar, and a panel over the reader, show each loading step with its
+progress: downloading, reading from this device, preparing the GPU, warming up. In production host
 `tools/voice-assets/out` anywhere and set `VITE_VOICE_MODELS_URL`; run the voice server with
 `--allow-origin <app origin>` if the app is served from another origin.
 

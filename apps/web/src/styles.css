@@ -390,3 +390,31 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .lab-bands small { grid-column: 2; }
 .lab-bands .btn { grid-row: 1 / span 2; grid-column: 3; }
 .lab-runs > div { grid-template-columns: 80px 1fr auto auto; }
+
+/* natural voice status: top-bar chip, loading panel over the reader, progress bars */
+.loadbar { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; position: relative; }
+.loadbar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .25s ease-out; }
+.loadbar.indeterminate i { width: 35%; position: absolute; animation: loadbar-slide 1.2s ease-in-out infinite; }
+@keyframes loadbar-slide { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .loadbar.indeterminate i { animation: none; width: 100%; opacity: .45; } }
+
+.voice-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.voice-chip:hover { background: var(--surface-2); }
+.voice-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.voice-chip[data-phase=ready] .dot { background: var(--ok); }
+.voice-chip[data-phase=loading] { color: var(--text); }
+.voice-chip[data-phase=loading] .dot { background: var(--warn); animation: voice-pulse 1s ease-in-out infinite alternate; }
+.voice-chip[data-phase=error] .dot, .voice-chip[data-phase=offline] .dot { background: var(--warn); }
+.voice-chip .loadbar { width: 56px; }
+@keyframes voice-pulse { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .voice-chip[data-phase=loading] .dot { animation: none; } }
+
+.voice-loading { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); z-index: 3; width: min(380px, calc(100% - 32px));
+  padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13px; }
+.voice-loading .vl-line { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.voice-loading .vl-line span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.voice-loading .vl-step { margin-top: 8px; }
+.voice-loading .vl-detail { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.voice-status .loadbar { margin: 6px 0 2px; }
+@media (max-width: 720px) { .voice-chip span { display: none; } .voice-chip .loadbar { width: 36px; } }

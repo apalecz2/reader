@@ -11,7 +11,7 @@ import { ceilingWpm, comfortableWpm } from '@reader/core';
 import type { ABTrial, LabConfig, LabModality, LabPoint } from '@reader/shared';
 import { DEFAULT_SPLIT, kokoroVoiceLabel, SPLITS } from '@reader/voice';
 import { addRun, addTrials, bandPicks, clearProfile, configLabel, deleteRun, recommendations, tally, useLab } from '../lab/profile';
-import { labEngine, labVoices, playPassage, stopLab, type Playback } from '../lab/labPlayer';
+import { labEngine, labVoices, playPassage, releaseLab, stopLab, type Playback } from '../lab/labPlayer';
 import { passageOrder, PASSAGES, shuffled, type Passage } from '../lab/passages';
 import { selfCheck, type CheckScore } from '../lab/scoring';
 import * as player from '../player/player';
@@ -408,7 +408,7 @@ function Profile() {
 
 export function VoiceLabPanel() {
   const [tab, setTab] = useState<Tab>('calibrate');
-  useEffect(() => () => stopLab(), []);
+  useEffect(() => () => releaseLab(), []);
   return (
     <div className="lab">
       <div className="panel-head">

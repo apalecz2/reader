@@ -11,6 +11,21 @@ import { useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
 import { ScrollView } from './ScrollView';
+import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
+
+/** While the natural voice loads, say so over the reader (pressing Play waits for it). */
+function VoiceLoading() {
+  const v = useVoiceStatus();
+  if (!v.enabled || v.phase !== 'loading') return null;
+  return (
+    <div className="voice-loading" role="status" aria-live="polite">
+      <div className="vl-line"><b>Loading the natural voice</b><span>{v.progress != null ? `${Math.round(v.progress * 100)}%` : ''}</span></div>
+      <LoadBar value={v.progress} />
+      <div className="vl-step">{v.line}</div>
+      <div className="vl-detail">{v.detail}</div>
+    </div>
+  );
+}
 
 function WordDisplay() {
   const wordRef = useRef<HTMLDivElement>(null);
@@ -121,10 +136,14 @@ function PaceReadout() {
   const wpm = useSettings((s) => s.settings.reader.wpm);
   const [pace, setPace] = useState<PaceInfo | null>(null);
   useEffect(() => player.onPace(setPace), []);
+  const load = useVoiceStatus();
   if (!enabled) return null;
   let label = 'actual', num = '…', note = '', cls = '';
   let tip = `Set pace ${wpm} wpm. "Actual" is the voice's measured speed, averaged over the last ~40 s and counted in average-length words for this book. Voices pause at punctuation and between sentences, so they tend to trail the set pace.`;
-  if (pace?.status) {
+  if (load.phase === 'loading') {
+    label = 'voice'; note = load.progress != null ? `loading ${Math.round(load.progress * 100)}%` : 'loading'; cls = 'slow';
+    tip = `${load.line}. ${load.detail}`;
+  } else if (pace?.status) {
     label = 'voice'; note = pace.status === 'loading' ? 'loading' : 'buffering'; cls = 'slow';
   } else if (pace?.issue) {
     label = 'voice'; note = 'stalled'; cls = 'slow';
@@ -165,6 +184,7 @@ export function FocalPanel() {
       <div className="stage">
         {book ? (view === 'scroll' ? <ScrollView /> : <WordDisplay />) : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}
         {book && <div className="hint">Press <kbd>Space</kbd> to play</div>}
+        <VoiceLoading />
         <Toast />
       </div>
       <div className="controls">

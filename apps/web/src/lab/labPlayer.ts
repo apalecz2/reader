@@ -106,3 +106,9 @@ export function playPassage(text: string, wpm: number, config: LabConfig, onWord
 }
 
 export function stopLab() { active?.stop(); }
+
+/** The Lab closed: stop, and drop the audio its engines cached (the shared model stays loaded). */
+export function releaseLab() {
+  stopLab();
+  for (const e of engines?.all ?? []) (e as VoiceEngine & { clearCache?(): void }).clearCache?.();
+}
