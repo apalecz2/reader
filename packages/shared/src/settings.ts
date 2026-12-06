@@ -29,9 +29,15 @@ export const VoiceSettings = z.object({
   enabled: z.boolean().catch(false),
   /** Which engine: 'auto' picks the best available; others name an engine id. */
   engine: z.string().catch('auto'),
-  /** Engine-specific voice id ('' = automatic). */
+  /** Browser voice (voiceURI; '' = automatic). */
   voice: z.string().catch(''),
+  /** Kokoro voice id such as af_heart ('' = the engine's default). */
+  kokoroVoice: z.string().catch(''),
   autoPace: z.boolean().catch(true),
+  /** Address of the self-hosted voice server (workers/voice); the dev server proxies /voice-api. */
+  serverUrl: z.string().catch('/voice-api'),
+  /** Shift words earlier (+) or later (−), ms: output latency the browser doesn't report (Bluetooth). */
+  syncMs: z.number().min(-500).max(500).catch(0),
 });
 
 export const PageSettings = z.object({

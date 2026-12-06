@@ -1,2 +1,11 @@
 export * from './engine';
 export { BrowserVoice } from './browser/browserVoice';
+export { KokoroVoice, type KokoroVoiceDeps } from './kokoro/kokoroVoice';
+export * from './kokoro/synth';
+export { ServerSynth } from './kokoro/serverSynth';
+export { WorkerSynth, type WorkerSynthOptions } from './kokoro/workerSynth';
+export { ChainSynth } from './kokoro/chainSynth';
+export { KokoroCore, type ModelRunner, type StyleSource } from './kokoro/core';
+export { KokoroPhonemizer, type EspeakBackend } from './kokoro/phonemize';
+export { kokoroVoiceLabel, isEnglishKokoroVoice, langForVoice, segmentEnds, SAMPLE_RATE } from './kokoro/timing';
+export { KOKORO_VOCAB } from './kokoro/vocab';

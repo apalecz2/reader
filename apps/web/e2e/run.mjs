@@ -61,7 +61,7 @@ const FAKE_SPEECH = () => {
 
 let browser;
 try {
-  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
   await ctx.addInitScript(FAKE_SPEECH);
   const page = await ctx.newPage();
@@ -115,6 +115,7 @@ try {
   check('clicking a word on the page moves the reader', (await word()).trim() === 'Another');
 
   // read aloud with the (fake) browser voice: words follow the voice's boundary events
+  await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'browser' }));
   await page.keyboard.press('v');
   const startIdx = (await state()).index;
   await page.keyboard.press('Space');
@@ -125,6 +126,46 @@ try {
   check('read aloud drives the words', spoken >= 1 && s.index > startIdx + 5, `${spoken} utterances, ${startIdx} → ${s.index}`);
   check('pace readout shows while read aloud is on', await page.locator('.pace').isVisible());
   await page.keyboard.press('v');
+
+  // natural voice: Kokoro in the browser on WebGPU (real model, real audio), then the voice server
+  const natural = async (engineId, name, timeout, device) => {
+    await page.evaluate((id) => window.__reader.settings.getState().set('voice', { engine: id }), engineId);
+    // load first (the model download), so the timing below is the engine's own
+    await page.evaluate((id) => window.__reader.pickEngine().prepare(), engineId);
+    await page.keyboard.press('v');
+    const from = (await state()).index;
+    const t0 = Date.now();
+    await page.keyboard.press('Space');
+    let ok = true;
+    try {
+      await page.waitForFunction((f) => window.__reader.reader.getState().index > f + 3, from, { timeout, polling: 200 });
+    } catch { ok = false; }
+    const firstMs = Date.now() - t0;
+    await page.waitForTimeout(ok ? 2000 : 0);
+    const info = await page.evaluate(() => { const e = window.__reader.engine(); return { id: e.id, st: e.status ? e.status() : null, pace: e.pace(), report: e.report() }; });
+    if (/ resume /.test(info.report)) console.log(info.report.split('\n').filter((l) => / (audio|resume|start) /.test(l)).slice(0, 30).join('\n'));
+    if (!ok) {
+      console.log(info.report);
+      console.log(JSON.stringify(await page.evaluate(() => {
+        const e = window.__reader.engine();
+        return { started: e.started, waiting: e.waiting, active: e.active, buffering: e.buffering, cur: e.cur && [e.cur.s, e.cur.e],
+          els: e.els.map((a) => ({ key: a._key, src: a.src.slice(0, 30), paused: a.paused, rs: a.readyState, ns: a.networkState, ct: a.currentTime, err: a.error && a.error.message, rate: a.playbackRate, dur: a.duration })) };
+      })));
+    }
+    await page.keyboard.press('Space');
+    const to = (await state()).index;
+    await page.keyboard.press('v');
+    check(name, ok && info.id === engineId && to > from + 5 && (!device || device.test(info.st?.device || '')),
+      `${(info.report.match(/ resume /g) || []).length} resumes · ${info.st?.device || '?'} · ${info.st?.rtf ? info.st.rtf.toFixed(1) + '× realtime · ' : ''}first words after ${firstMs} ms · ${from} → ${to}`);
+    return info;
+  };
+  await natural('kokoro-web', 'natural voice in the browser (WebGPU) drives the words', 60000, /WebGPU/);
+  const serverUp = await page.evaluate(() => fetch('/voice-api/api/status').then((r) => r.ok).catch(() => false));
+  if (serverUp) await natural('kokoro-server', 'natural voice from the voice server drives the words', 60000, /server/);
+  else console.log('- natural voice from the voice server: skipped (start workers/voice/server.py to include it)');
+  await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto' }));
+  const autoId = await page.evaluate(() => window.__reader.pickEngine().id);
+  check('Automatic picks the WebGPU natural voice on this device', autoId === 'kokoro-web', autoId);
 
   // command palette → Listen preset
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');

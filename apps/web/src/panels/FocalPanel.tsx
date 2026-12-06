@@ -116,7 +116,9 @@ function PaceReadout() {
   if (!enabled) return null;
   let label = 'actual', num = '…', note = '', cls = '';
   let tip = `Set pace ${wpm} wpm. "Actual" is the voice's measured speed, averaged over the last ~40 s and counted in average-length words for this book. Voices pause at punctuation and between sentences, so they tend to trail the set pace.`;
-  if (pace?.issue) {
+  if (pace?.status) {
+    label = 'voice'; note = pace.status === 'loading' ? 'loading' : 'buffering'; cls = 'slow';
+  } else if (pace?.issue) {
     label = 'voice'; note = 'stalled'; cls = 'slow';
     tip += ` The voice stopped responding (${pace.issue}); retrying.`;
   } else if (pace && pace.actualWpm) {
@@ -126,6 +128,7 @@ function PaceReadout() {
     if (pace.atCeiling) { note = 'voice max'; cls = 'slow'; } else if (Math.abs(diff) >= 3) note = `${diff > 0 ? '+' : '−'}${Math.abs(diff)}%`;
     if (!cls) cls = Math.abs(diff) < 5 ? 'ok' : diff < 0 ? 'slow' : 'fast';
   }
+  if (pace?.detail) tip += ' ' + pace.detail;
   if (autoPace && pace) tip += pace.atCeiling ? ' This voice can’t go faster — try another voice or a lower set pace.' : ` Auto-match sets the voice's rate (now ×${pace.rate.toFixed(2)}).`;
   return (
     <span className={'pace ' + cls} title={tip}>

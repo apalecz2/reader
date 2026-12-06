@@ -28,3 +28,6 @@ tools/voice-spike/public/models/
 tools/voice-spike/results/*.raw.json
 tools/voice-spike/public/ort/
 tools/voice-spike/public/ref/
+tools/voice-assets/out/
+tools/espeak-wasm/.emsdk/
+tools/espeak-wasm/.src/

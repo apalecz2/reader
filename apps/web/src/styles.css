@@ -275,3 +275,4 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
   .topbar .btn span, .brand { display: none; }
   .keys { grid-template-columns: 1fr; }
 }
+.settings input.text { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }

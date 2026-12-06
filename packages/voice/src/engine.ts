@@ -40,6 +40,10 @@ export interface VoiceSettings {
   voice: string;
   /** Learn the voice's real speed so the book averages the set wpm. */
   autoPace: boolean;
+  /** Longer pauses at sentence and paragraph ends (the reader's smart pauses). */
+  smart?: boolean;
+  /** Shift words earlier (+) or later (−) in ms, for output latency the browser doesn't know. */
+  syncMs?: number;
 }
 
 export interface PaceInfo {
@@ -51,6 +55,10 @@ export interface PaceInfo {
   issue: string | null;
   /** Engine rate multiplier now in use, for tooltips. */
   rate: number;
+  /** Waiting on the engine: the model is loading, or the next passage isn't ready. */
+  status?: 'loading' | 'buffering' | null;
+  /** Engine-specific explanation for the readout's tooltip. */
+  detail?: string;
 }
 
 export interface VoiceOption { id: string; label: string; lang: string; local: boolean }
@@ -60,6 +68,8 @@ export interface VoiceCapabilities {
   wordTiming: 'exact' | 'events' | 'estimate';
   /** Can it run at all in this environment? */
   available: boolean;
+  /** Why it can't (when not available). */
+  reason?: string;
 }
 
 export interface VoiceEngine {

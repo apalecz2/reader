@@ -6,10 +6,11 @@ import {
   delayFor, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
   prevChapter as prevChapterIdx, prevParagraph as prevParaIdx, prevSentence as prevSentIdx, unitsPerWord,
 } from '@reader/core';
-import { BrowserVoice, type CalibrationStore, type PaceInfo, type VoiceCalibration, type VoiceEngine, type VoiceHost } from '@reader/voice';
+import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHost } from '@reader/voice';
 import { positions } from '../library/db';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
+import { autoEngine, createEngines, probeDevice } from '../voice/engines';
 
 /* ------------------------------------------------------------ voice engines */
 const CAL_KEY = 'reader:voiceCal';
@@ -39,33 +40,58 @@ const host: VoiceHost = {
   setIndex: (i) => setIndex(i),
   playing: () => useReader.getState().playing && voiceActive(),
   onEnd: () => { pause(); toast('End of book', 1800); },
-  onFailed: (msg) => { setVoiceEnabled(false); toast(msg, 9000); },
+  onFailed: (msg) => engineFailed(msg),
   onBlocked: () => { pause(); toast('The browser blocked audio. Press play to allow it.', 3000); },
   notify: (msg, ms) => toast(msg, ms),
   onPace: () => emitPace(),
 };
 
-/** Engine registry. Kokoro engines register here after the voice spike decides how. */
-const engines: Record<string, VoiceEngine> = {
-  browser: new BrowserVoice(host, calibration),
-};
-let engine: VoiceEngine = engines.browser;
+/** Engine registry: Kokoro in the browser (WebGPU / CPU), on the voice server, and browser voices. */
+const set = createEngines(host, calibration);
+const engines: Record<string, VoiceEngine> = Object.fromEntries(set.all.map((e) => [e.id, e]));
+let engine: VoiceEngine = set.browser;
+/** Engines that gave up this session: Automatic skips them. */
+const failedEngines = new Set<string>();
 
-export function voiceEngines(): VoiceEngine[] { return Object.values(engines); }
+export function voiceEngines(): VoiceEngine[] { return set.all; }
 export function currentEngine(): VoiceEngine { return engine; }
+export const engineSet = () => set;
 
-function pickEngine(): VoiceEngine {
+/** The engine the current settings select (Automatic resolved). */
+export function pickEngine(): VoiceEngine {
   const want = getSettings().voice.engine;
-  return (want !== 'auto' && engines[want]) || engines.browser;
+  if (want === 'auto') return autoEngine(set, failedEngines);
+  return engines[want] || set.browser;
 }
+
+const isKokoro = (e: VoiceEngine) => e !== set.browser;
 
 function voiceActive(): boolean {
   return getSettings().voice.enabled && engine.capabilities().available;
 }
 
-function voiceSettings() {
+function voiceSettings(e: VoiceEngine = engine) {
   const s = getSettings();
-  return { wpm: s.reader.wpm, voice: s.voice.voice, autoPace: s.voice.autoPace };
+  return {
+    wpm: s.reader.wpm, voice: isKokoro(e) ? s.voice.kokoroVoice : s.voice.voice, autoPace: s.voice.autoPace,
+    smart: s.reader.smart, syncMs: s.voice.syncMs,
+  };
+}
+
+/** An engine gave up. Automatic moves on to the next choice; a chosen engine turns read aloud off. */
+function engineFailed(msg: string) {
+  const failed = engine;
+  if (getSettings().voice.engine === 'auto' && failed !== set.browser) {
+    failedEngines.add(failed.id);
+    const was = useReader.getState().playing;
+    if (was) pause();
+    engine = pickEngine();
+    toast(`${msg} Switching to: ${engine.label}.`, 6000);
+    if (was) play();
+    return;
+  }
+  setVoiceEnabled(false);
+  toast(msg, 9000);
 }
 
 /* ------------------------------------------------------------ RSVP timing */
@@ -122,7 +148,7 @@ export function play() {
   if (getSettings().voice.enabled) {
     engine = pickEngine();
     if (engine.capabilities().available) {
-      engine.start({ words: b.words, flags: b.flags, lang: b.lang, unitsPerWord: unitsPerWord(b) }, voiceSettings());
+      engine.start({ words: b.words, flags: b.flags, lang: b.lang, unitsPerWord: unitsPerWord(b) }, voiceSettings(engine));
       return;
     }
   }
@@ -158,12 +184,13 @@ export function setWpm(v: number, announce = false) {
 }
 
 export function setVoiceEnabled(on: boolean) {
+  if (on) failedEngines.clear(); // turning it back on retries every engine
   if (on && !pickEngine().capabilities().available) { toast('Read aloud is not supported in this browser', 2600); on = false; }
   const was = useReader.getState().playing;
   if (was) pause();
   useSettings.getState().set('voice', { enabled: on });
   engine = pickEngine();
-  toast(on ? 'Read aloud on — voices can trail the set pace; see “actual”' : 'Read aloud off', on ? 2600 : 900);
+  toast(on ? `Read aloud on — ${engine.label}` : 'Read aloud off', on ? 2600 : 900);
   if (was) play();
   emitPace();
 }
@@ -239,6 +266,27 @@ async function updateWakeLock(): Promise<void> {
   if (wanted() !== want) updateWakeLock();
 }
 
+/* ------------------------------------------------------------ media keys / lock screen */
+/** Headphone buttons, media keys and the lock screen control the reader (not the raw audio). */
+function installMediaSession() {
+  const ms = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined;
+  if (!ms) return;
+  const handlers: [MediaSessionAction, () => void][] = [
+    ['play', play], ['pause', pause], ['stop', pause],
+    ['nexttrack', nextSentence], ['previoustrack', prevSentence],
+    ['seekforward', nextSentence], ['seekbackward', prevSentence],
+  ];
+  for (const [action, fn] of handlers) { try { ms.setActionHandler(action, fn); } catch { /* unsupported action */ } }
+  const sync = () => {
+    const { book: b, playing } = useReader.getState();
+    ms.playbackState = playing ? 'playing' : 'paused';
+    if (b && typeof MediaMetadata !== 'undefined' && ms.metadata?.title !== (b.title || 'Reader')) {
+      ms.metadata = new MediaMetadata({ title: b.title || 'Reader', artist: b.author || '' });
+    }
+  };
+  useReader.subscribe((s, prev) => { if (s.playing !== prev.playing || s.book !== prev.book) sync(); });
+}
+
 /* ------------------------------------------------------------ lifecycle */
 let installed = false;
 export function installPlayerLifecycle() {
@@ -253,5 +301,14 @@ export function installPlayerLifecycle() {
   window.addEventListener('beforeunload', () => { savePosition(); engine.stop(); });
   useSettings.subscribe((s, prev) => {
     if (s.settings.reader.keepAwake !== prev.settings.reader.keepAwake) updateWakeLock();
+    if (s.settings.voice.serverUrl !== prev.settings.voice.serverUrl) set.serverSynth.setBase(s.settings.voice.serverUrl);
+    if (s.settings.reader.smart !== prev.settings.reader.smart || s.settings.voice.syncMs !== prev.settings.voice.syncMs) {
+      if (voiceActive()) engine.update(voiceSettings());
+    }
   });
+  installMediaSession();
+  // Learn what this device can do before the first play: WebGPU, and a voice server if any.
+  void probeDevice().then(() => emitPace());
+  const want = getSettings().voice.engine;
+  if (want === 'auto' || want === 'kokoro-server') void set.serverSynth.refresh();
 }

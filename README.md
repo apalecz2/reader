@@ -10,8 +10,10 @@ implementation.
 |---|---|
 | [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Settings panels), presets, command palette, remappable keys |
 | [packages/core](packages/core) | Framework-free TS: EPUB/PDF/TXT/HTML loaders, the word stream and flags, reading timing and navigation. Ported from the prototypes and checked against them by golden tests |
-| [packages/voice](packages/voice) | The `VoiceEngine` interface and the browser (Web Speech) engine with auto-pace and stall recovery |
+| [packages/voice](packages/voice) | The `VoiceEngine` interface; browser voices (Web Speech); Kokoro natural voice: the scheduler (`KokoroVoice`, from focal_voice's natural.js), synthesis with exact word timings (`KokoroCore`, from tts.py), the phonemizer port, and synthesizers for a WebGPU/WASM worker, the voice server and a fallback chain |
 | [packages/shared](packages/shared) | zod schemas shared by web and (later) server: settings layers, library records, the reserved summary record |
+| [workers/voice](workers/voice/server.py) | The self-hosted voice server (Python): focal_voice's Kokoro engine behind the same API, for devices without WebGPU and as a backup |
+| [tools/voice-assets](tools/voice-assets/export.py) | Exports the files the browser voice downloads (timed model, per-voice style tables) |
 | [tools/voice-spike](tools/voice-spike) | Phase 1 measurement of Kokoro in the browser (onnxruntime-web on WebGPU/WASM) against the Python prototype |
 
 ## Commands
@@ -26,6 +28,33 @@ npm run typecheck
 npm run build                   # apps/web/dist
 node apps/web/e2e/run.mjs       # end-to-end checks in installed Chrome (after build)
 ```
+
+### Natural voice
+
+Read aloud picks an engine automatically (Settings → Read aloud):
+
+| Device | Engine |
+|---|---|
+| WebGPU, ≥ 4 GB memory | Kokoro in the browser (about 4× realtime on an M2). The voice server makes any passage that fails, and reads aloud while the model downloads |
+| No WebGPU, voice server reachable | The voice server |
+| Neither, pace ≤ 250 wpm | Kokoro in the browser on the CPU (WASM, about 1.7× realtime) |
+| Otherwise | Browser voices |
+
+Setup for development:
+
+```sh
+python3 tools/voice-assets/export.py      # model + voices → tools/voice-assets/out (served at /models/)
+python3 workers/voice/server.py           # optional: the voice server; dev/preview proxy /voice-api to it
+```
+
+The browser engine downloads the 325 MB model once into Cache Storage. In production host
+`tools/voice-assets/out` anywhere and set `VITE_VOICE_MODELS_URL`; run the voice server with
+`--allow-origin <app origin>` if the app is served from another origin.
+
+Known gap: phonemes in the browser come from the npm `phonemizer` package (espeak's synthesis
+path), which stresses some isolated words differently from Python's `espeak_TextToPhonemes`.
+The pipeline around it is an exact port (golden tests); swapping in an espeak-ng build that
+exposes `espeak_TextToPhonemes` is one `EspeakBackend` in `packages/voice/src/kokoro/worker.ts`.
 
 ### Voice spike
 

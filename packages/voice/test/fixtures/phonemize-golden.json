@@ -1,0 +1,430 @@
+{
+"vocab": [
+" ",
+"!",
+"\"",
+"(",
+")",
+",",
+".",
+":",
+";",
+"?",
+"A",
+"I",
+"O",
+"Q",
+"S",
+"T",
+"W",
+"Y",
+"a",
+"b",
+"c",
+"d",
+"e",
+"f",
+"h",
+"i",
+"j",
+"k",
+"l",
+"m",
+"n",
+"o",
+"p",
+"q",
+"r",
+"s",
+"t",
+"u",
+"v",
+"w",
+"x",
+"y",
+"z",
+"æ",
+"ç",
+"ð",
+"ø",
+"ŋ",
+"œ",
+"ɐ",
+"ɑ",
+"ɒ",
+"ɔ",
+"ɕ",
+"ɖ",
+"ə",
+"ɚ",
+"ɛ",
+"ɜ",
+"ɟ",
+"ɡ",
+"ɣ",
+"ɤ",
+"ɥ",
+"ɨ",
+"ɪ",
+"ɯ",
+"ɰ",
+"ɲ",
+"ɳ",
+"ɴ",
+"ɸ",
+"ɹ",
+"ɻ",
+"ɽ",
+"ɾ",
+"ʁ",
+"ʂ",
+"ʃ",
+"ʈ",
+"ʊ",
+"ʋ",
+"ʌ",
+"ʎ",
+"ʒ",
+"ʔ",
+"ʝ",
+"ʣ",
+"ʤ",
+"ʥ",
+"ʦ",
+"ʧ",
+"ʨ",
+"ʰ",
+"ʲ",
+"ˈ",
+"ˌ",
+"ː",
+"̃",
+"β",
+"θ",
+"χ",
+"ᵊ",
+"ᵝ",
+"ᵻ",
+"—",
+"“",
+"”",
+"…",
+"→",
+"↓",
+"↗",
+"↘",
+"ꭧ"
+],
+"cases": [
+{
+"text": "Short line.",
+"lang": "en-us",
+"out": "ˈshort line."
+},
+{
+"text": "The quick brown fox jumps over the lazy dog.",
+"lang": "en-us",
+"out": "ˈthe quick brown fox jumps over the lazy do."
+},
+{
+"text": "In 1990, Dr. Smith paid $3.50 for 12 apples at 4:30 p.m. on Main St., i.e. a bargain.",
+"lang": "en-us",
+"out": "ˈin , ˈdr. ˈsmith paid . for  apples at :ˈ p.ˈm. ˈon main st., ˈi.ˈe. ˈa barain."
+},
+{
+"text": "\"Hello,\" she said.",
+"lang": "en-us",
+"out": "\"ˈhello,\" ˈshe said."
+},
+{
+"text": "(see page four)",
+"lang": "en-us",
+"out": "(ˈsee pae four)"
+},
+{
+"text": "Wait—what?!",
+"lang": "en-us",
+"out": "ˈwait—ˈwhat?!"
+},
+{
+"text": "…and then",
+"lang": "en-us",
+"out": "…ˈand then"
+},
+{
+"text": "“Yes” or “no”",
+"lang": "en-us",
+"out": "“ˈyes” or “no”"
+},
+{
+"text": "He said \"go (now) quickly\" and left.",
+"lang": "en-us",
+"out": "ˈhe said \"o (now) quickly\" and left."
+},
+{
+"text": "19,99 euro",
+"lang": "en-us",
+"out": "ˈ, euro"
+},
+{
+"text": "a,b c.d",
+"lang": "en-us",
+"out": "ˈa,ˈb c.ˈd"
+},
+{
+"text": "1,000,000 people",
+"lang": "en-us",
+"out": "ˈ,, people"
+},
+{
+"text": "  spaced   out  ",
+"lang": "en-us",
+"out": "ˈspaced out"
+},
+{
+"text": "e.g. this",
+"lang": "en-us",
+"out": "ˈe.ˈ. ˈthis"
+},
+{
+"text": "U.S.A.",
+"lang": "en-us",
+"out": "ˈu.ˈs.ˈa."
+},
+{
+"text": "end.",
+"lang": "en-us",
+"out": "ˈend."
+},
+{
+"text": "«bonjour» mon ami",
+"lang": "en-us",
+"out": "ˈbonjour mon ami"
+},
+{
+"text": "[note] text {x}",
+"lang": "en-us",
+"out": "ˈnote text x"
+},
+{
+"text": "one; two: three! four? five",
+"lang": "en-us",
+"out": "ˈone; ˈtwo: ˈthree! ˈfour? ˈfive"
+},
+{
+"text": "¿Qué? ¡Sí!",
+"lang": "en-us",
+"out": "ˈqu? ˈs!"
+},
+{
+"text": "it's John's",
+"lang": "en-us",
+"out": "ˈits johns"
+},
+{
+"text": "no punctuation here",
+"lang": "en-us",
+"out": "ˈno punctuation here"
+},
+{
+"text": "\"",
+"lang": "en-us",
+"out": "\""
+},
+{
+"text": "...",
+"lang": "en-us",
+"out": "..."
+},
+{
+"text": "word",
+"lang": "en-us",
+"out": "ˈword"
+},
+{
+"text": "them.",
+"lang": "en-us",
+"out": "ˈthem."
+},
+{
+"text": "When",
+"lang": "en-us",
+"out": "ˈwhen"
+},
+{
+"text": "\"quoted\"",
+"lang": "en-us",
+"out": "\"ˈquoted\""
+},
+{
+"text": "(a) (b)",
+"lang": "en-us",
+"out": "(ˈa) (b)"
+},
+{
+"text": "x — y",
+"lang": "en-us",
+"out": "ˈx — ˈy"
+},
+{
+"text": "3.14159 and .5 and 5.",
+"lang": "en-us",
+"out": "ˈ. and .ˈ and ."
+},
+{
+"text": "Short line.",
+"lang": "en-gb",
+"out": "ˈshort line."
+},
+{
+"text": "The quick brown fox jumps over the lazy dog.",
+"lang": "en-gb",
+"out": "ˈthe quick brown fox jumps over the lazy do."
+},
+{
+"text": "In 1990, Dr. Smith paid $3.50 for 12 apples at 4:30 p.m. on Main St., i.e. a bargain.",
+"lang": "en-gb",
+"out": "ˈin , ˈdr. ˈsmith paid . for  apples at :ˈ p.ˈm. ˈon main st., ˈi.ˈe. ˈa barain."
+},
+{
+"text": "\"Hello,\" she said.",
+"lang": "en-gb",
+"out": "\"ˈhello,\" ˈshe said."
+},
+{
+"text": "(see page four)",
+"lang": "en-gb",
+"out": "(ˈsee pae four)"
+},
+{
+"text": "Wait—what?!",
+"lang": "en-gb",
+"out": "ˈwait—ˈwhat?!"
+},
+{
+"text": "…and then",
+"lang": "en-gb",
+"out": "…ˈand then"
+},
+{
+"text": "“Yes” or “no”",
+"lang": "en-gb",
+"out": "“ˈyes” or “no”"
+},
+{
+"text": "He said \"go (now) quickly\" and left.",
+"lang": "en-gb",
+"out": "ˈhe said \"o (now) quickly\" and left."
+},
+{
+"text": "19,99 euro",
+"lang": "en-gb",
+"out": "ˈ, euro"
+},
+{
+"text": "a,b c.d",
+"lang": "en-gb",
+"out": "ˈa,ˈb c.ˈd"
+},
+{
+"text": "1,000,000 people",
+"lang": "en-gb",
+"out": "ˈ,, people"
+},
+{
+"text": "  spaced   out  ",
+"lang": "en-gb",
+"out": "ˈspaced out"
+},
+{
+"text": "e.g. this",
+"lang": "en-gb",
+"out": "ˈe.ˈ. ˈthis"
+},
+{
+"text": "U.S.A.",
+"lang": "en-gb",
+"out": "ˈu.ˈs.ˈa."
+},
+{
+"text": "end.",
+"lang": "en-gb",
+"out": "ˈend."
+},
+{
+"text": "«bonjour» mon ami",
+"lang": "en-gb",
+"out": "ˈbonjour mon ami"
+},
+{
+"text": "[note] text {x}",
+"lang": "en-gb",
+"out": "ˈnote text x"
+},
+{
+"text": "one; two: three! four? five",
+"lang": "en-gb",
+"out": "ˈone; ˈtwo: ˈthree! ˈfour? ˈfive"
+},
+{
+"text": "¿Qué? ¡Sí!",
+"lang": "en-gb",
+"out": "ˈqu? ˈs!"
+},
+{
+"text": "it's John's",
+"lang": "en-gb",
+"out": "ˈits johns"
+},
+{
+"text": "no punctuation here",
+"lang": "en-gb",
+"out": "ˈno punctuation here"
+},
+{
+"text": "\"",
+"lang": "en-gb",
+"out": "\""
+},
+{
+"text": "...",
+"lang": "en-gb",
+"out": "..."
+},
+{
+"text": "word",
+"lang": "en-gb",
+"out": "ˈword"
+},
+{
+"text": "them.",
+"lang": "en-gb",
+"out": "ˈthem."
+},
+{
+"text": "When",
+"lang": "en-gb",
+"out": "ˈwhen"
+},
+{
+"text": "\"quoted\"",
+"lang": "en-gb",
+"out": "\"ˈquoted\""
+},
+{
+"text": "(a) (b)",
+"lang": "en-gb",
+"out": "(ˈa) (b)"
+},
+{
+"text": "x — y",
+"lang": "en-gb",
+"out": "ˈx — ˈy"
+},
+{
+"text": "3.14159 and .5 and 5.",
+"lang": "en-gb",
+"out": "ˈ. and .ˈ and ."
+}
+]
+}
