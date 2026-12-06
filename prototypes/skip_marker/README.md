@@ -174,7 +174,7 @@ On the synthetic fixture:
 
 ## Limits
 
-- **Footnote markers:** in EPUBs, note markers that are links are already left out of the reading stream, so they never appear as marks. In PDFs, a marker is found when it is a separate small, raised word. A marker printed glued to a word ("end.12") can't be marked on its own.
+- **Footnote markers:** in EPUBs, note markers that are links are already left out of the reading stream, so they never appear as marks. In PDFs, a marker is found when it is a separate small, raised word. A marker printed glued to a word ("end.12") can't be skipped on its own; the `glued_marker` rewording reads it as "end." instead.
 - **PDF layout:** lines are grouped into paragraphs by position and size, which can split or join oddly on complex layouts (multiple columns, sidebars). Scanned PDFs without a text layer have nothing to mark.
 - **Marks are whole words.** A range can't start or end inside a word.
 - **Clean EPUB:** a chapter is left unchanged, and listed in the log, if its raw markup yields different words than the sanitized copy used for reading. This is rare.
