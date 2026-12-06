@@ -15,8 +15,25 @@ export const ReaderSettings = z.object({
   smart: z.boolean().catch(true),
   /** Ease in over the first few words after play. */
   ramp: z.boolean().catch(true),
-  /** Highlight the focus letter. */
-  pivot: z.boolean().catch(true),
+  /** How the word is styled: the focus letter in colour, the start of each word bold, or plain. */
+  fixation: z.enum(['pivot', 'bold', 'plain']).catch('pivot'),
+  /** Words shown at once (1 = one at a time). */
+  chunkSize: z.number().int().min(1).max(4).catch(1),
+  /** Chunks end at commas and other clause punctuation. */
+  chunkPhrase: z.boolean().catch(true),
+  /** Extra time for long words (1 = default curve, 0 = none). */
+  lengthWeight: z.number().min(0).max(2).catch(1),
+  /** Extra time for rare words, less for common ones (0 = off); the average pace stays the same. */
+  rarityWeight: z.number().min(0).max(2).catch(1),
+  /** One word (or chunk) at a time, or the text scrolling past a reading line. */
+  view: z.enum(['rsvp', 'scroll']).catch('rsvp'),
+  /** Training ramp: raise the pace from `from` to `to` over `minutes` of reading. */
+  speedRamp: z.object({
+    on: z.boolean().catch(false),
+    from: z.number().min(50).max(2000).catch(300),
+    to: z.number().min(50).max(2000).catch(450),
+    minutes: z.number().min(1).max(600).catch(20),
+  }).catch({ on: false, from: 300, to: 450, minutes: 20 }),
   /** RSVP word size in px. */
   size: z.number().min(20).max(160).catch(64),
   font: z.enum(['serif', 'sans', 'mono', 'dyslexic']).catch('serif'),
@@ -38,6 +55,12 @@ export const VoiceSettings = z.object({
   serverUrl: z.string().catch('/voice-api'),
   /** Shift words earlier (+) or later (−), ms: output latency the browser doesn't report (Bluetooth). */
   syncMs: z.number().min(-500).max(500).catch(0),
+  /** Natural voice: Kokoro speaks up to this speed, then the browser stretches (clarity tests: 1.3). */
+  kokoroCap: z.number().min(0.7).max(2.5).catch(1.3),
+  /** Natural voice: the browser stretches up to this before Kokoro speeds up further (2.4). */
+  stretchMax: z.number().min(1).max(4).catch(2.4),
+  /** Natural voice: scale of the pauses at sentence and paragraph ends. */
+  pauseScale: z.number().min(0).max(3).catch(1),
 });
 
 export const PageSettings = z.object({
@@ -89,9 +112,12 @@ export function defaultSettings(): Settings {
 /** Parse anything into valid settings, keeping every valid value. */
 export function parseSettings(raw: unknown): Settings {
   const obj = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const reader = { ...(obj.reader as Record<string, unknown>) };
+  // before fixation styles: pivot on/off
+  if (reader.fixation === undefined && reader.pivot === false) reader.fixation = 'plain';
   return Settings.parse({
     version: SETTINGS_VERSION,
-    reader: { ...(obj.reader as object) },
+    reader,
     voice: { ...(obj.voice as object) },
     page: { ...(obj.page as object) },
     clean: { ...(obj.clean as object) },

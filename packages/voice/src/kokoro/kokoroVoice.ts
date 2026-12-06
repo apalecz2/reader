@@ -34,6 +34,7 @@ import { CLAUSE_END, FLAG_PARA_END, FLAG_SKIP, spokenForm, unitsOf } from '@read
 import type {
   CalibrationStore, PaceInfo, VoiceCapabilities, VoiceEngine, VoiceHost, VoiceOption, VoiceSettings, VoiceSource,
 } from '../engine';
+import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { silentWav, StaleError, type SynthAudio, type SynthInfo, type Synthesizer } from './synth';
 import { fastStartEnd, gapAfter, kokoroVoiceLabel, segmentEndOf, segmentEnds } from './timing';
 
@@ -254,11 +255,15 @@ export class KokoroVoice implements VoiceEngine {
   voice(): string {
     const info = this.synth.info();
     const want = this.settings.voice;
-    return want && info.voices.includes(want) ? want : info.defaultVoice;
+    if (want && info.voices.includes(want)) return want;
+    return info.voices.includes(DEFAULT_KOKORO_VOICE) ? DEFAULT_KOKORO_VOICE : info.defaultVoice;
   }
 
   /** Cache tag: smart pauses and the reading plan (skips and rewordings change what is said). */
-  private smartTag() { return (this.settings.smart === false ? 'p' : 's') + (this.source?.planVersion ?? ''); }
+  private smartTag() {
+    const ps = this.settings.pauseScale ?? 1;
+    return (this.settings.smart === false ? 'p' : 's') + (ps !== 1 ? `x${ps}` : '') + (this.source?.planVersion ?? '');
+  }
 
   private slog(type: string, data: Record<string, unknown>) {
     this.log.push({ t: Date.now(), type, ...data });
@@ -285,8 +290,9 @@ export class KokoroVoice implements VoiceEngine {
   /** Kokoro's speed for the next segment (the browser's playback rate does the rest). */
   private chooseKs(): number {
     const f = this.factor();
-    let ks = Math.min(f, KS_NATURAL);
-    ks = Math.max(ks, f / PB_COMFORT);
+    const s = this.settings;
+    let ks = Math.min(f, s.kokoroCap ?? KS_NATURAL);
+    ks = Math.max(ks, f / (s.stretchMax ?? PB_COMFORT));
     const rtf = this.synth.info().rtf || 0;
     if (rtf) ks = Math.max(ks, f / (0.9 * rtf));
     return clamp(Math.round(ks / 0.05) * 0.05, KS_MIN, KS_MAX);
@@ -368,7 +374,7 @@ export class KokoroVoice implements VoiceEngine {
     }
     return {
       s, e, key: this.keyOf(s, e), voice: this.voice(), tag: this.smartTag(), words, units,
-      gap: gapAfter(book.words[e], book.flags[e] & FLAG_PARA_END, this.settings.smart !== false),
+      gap: Math.round(gapAfter(book.words[e], book.flags[e] & FLAG_PARA_END, this.settings.smart !== false) * (this.settings.pauseScale ?? 1)),
       data: null, silent: !words.some(Boolean), skipped,
     };
   }

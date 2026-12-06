@@ -2,6 +2,7 @@
  * navigation by sentence/paragraph/chapter, and stats. Ported from
  * prototypes/focal_reader/js/app.js. */
 import type { BookBase, TocEntry } from './book';
+import { rarityBoost, wordStats } from './pacing';
 import { CLAUSE_END, FLAG_PARA_END, FLAG_SKIP, SENTENCE_END } from './words';
 
 /** Index of the focus (optimal recognition point) letter of a word. */
@@ -21,6 +22,10 @@ export interface TimingSettings {
   smart: boolean;
   /** Ease in over the first few words after play. */
   ramp: boolean;
+  /** Scale of the extra time for long words (1 = the prototype's curve, 0 = none). Smart pauses only. */
+  lengthWeight?: number;
+  /** Extra time for rare words, less for common ones (0 = off). Keeps the average pace. */
+  rarityWeight?: number;
 }
 
 /** Milliseconds to show word i. `sinceStart` = words shown since play was pressed.
@@ -31,13 +36,21 @@ export function delayFor(book: Pick<BookBase, 'words' | 'flags'>, i: number, s: 
   let m = 1;
   if (s.smart) {
     const w = book.words[i] || '';
-    if (w.length > 8) m += Math.min(0.6, (w.length - 8) * 0.06);
+    if (w.length > 8) m += (s.lengthWeight ?? 1) * Math.min(0.6, (w.length - 8) * 0.06);
     if (SENTENCE_END.test(w)) m += 1.1;
     else if (CLAUSE_END.test(w)) m += 0.5;
     if (book.flags[i] & FLAG_PARA_END) m += 0.9;
   }
+  if (s.rarityWeight) m = Math.max(0.5, m + rarityBoost(book.words[i] || '', wordStats(book.words), s.rarityWeight));
   if (s.ramp && sinceStart < 5) m *= 1 + (5 - sinceStart) * 0.14;
   return base * m;
+}
+
+/** Milliseconds to show the chunk [a, b): its words' times added up, so wpm holds. */
+export function chunkDelay(book: Pick<BookBase, 'words' | 'flags'>, a: number, b: number, s: TimingSettings, sinceStart: number): number {
+  let t = 0;
+  for (let i = a; i < b; i++) t += delayFor(book, i, s, sinceStart + (i - a));
+  return t;
 }
 
 /** Average slowdown from smart pauses (read-aloud is paced by the voice instead). */

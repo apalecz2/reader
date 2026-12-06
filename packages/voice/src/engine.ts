@@ -49,6 +49,12 @@ export interface VoiceSettings {
   smart?: boolean;
   /** Shift words earlier (+) or later (−) in ms, for output latency the browser doesn't know. */
   syncMs?: number;
+  /** Natural voice: Kokoro speaks at up to this speed before the browser stretches (default 1.3). */
+  kokoroCap?: number;
+  /** Natural voice: the browser stretches up to this before Kokoro speeds up further (default 2.4). */
+  stretchMax?: number;
+  /** Natural voice: scale of the pauses between sentences and paragraphs (default 1). */
+  pauseScale?: number;
 }
 
 export interface PaceInfo {

@@ -190,6 +190,8 @@ try {
   const serverUp = await page.evaluate(() => fetch('/voice-api/api/status').then((r) => r.ok).catch(() => false));
   if (serverUp) await natural('kokoro-server', 'natural voice from the voice server drives the words', 60000, /server/);
   else console.log('- natural voice from the voice server: skipped (start workers/voice/server.py to include it)');
+  check('the default natural voice is am_eric (clearest at speed)', await page.evaluate(() => window.__reader.engine().voice?.()) === 'am_eric',
+    await page.evaluate(() => window.__reader.engine().voice?.()));
   await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto' }));
   const autoId = await page.evaluate(() => window.__reader.pickEngine().id);
   check('Automatic picks the WebGPU natural voice on this device', autoId === 'kokoro-web', autoId);
@@ -257,6 +259,89 @@ try {
   await page.locator('.mark-row').first().click();
   await page.locator('.review').press('r');
   check('reject with r', (await clean()).rejected === 1);
+
+  // reading options: chunks and word style
+  const setReader = (patch) => page.evaluate((p) => window.__reader.settings.getState().set('reader', p), patch);
+  await page.evaluate(() => document.activeElement?.blur());
+  await setReader({ chunkSize: 3, chunkPhrase: false, fixation: 'bold' });
+  await page.evaluate((i) => window.__reader.go(i), await idxOf('has'));
+  await page.waitForTimeout(100);
+  check('chunks show several words with bold starts', (await word()).includes('has several ordinary') && (await page.locator('.word b').count()) >= 3, (await word()).trim());
+  await page.keyboard.press('6'); // 600 wpm
+  const steps = [];
+  let prevIdx = (await state()).index;
+  await page.keyboard.press('Space');
+  for (let t = 0; t < 120 && steps.length < 4; t++) { const i = (await state()).index; if (i !== prevIdx) { steps.push(i - prevIdx); prevIdx = i; } await page.waitForTimeout(20); }
+  await page.keyboard.press('Space');
+  check('RSVP advances a chunk at a time', steps.length >= 2 && steps.filter((d) => d > 1).length >= steps.length / 2, steps.join(','));
+
+  // guided scroll
+  await page.keyboard.press('g');
+  await page.locator('.sv-text span.cur').first().waitFor();
+  const curI = async () => +(await page.locator('.sv-text span.cur').first().getAttribute('data-i'));
+  s = await state();
+  check('guided scroll highlights the current chunk', (await curI()) <= s.index && s.index - (await curI()) < 3, `${await curI()} / ${s.index}`);
+  const scrollFrom = s.index;
+  await page.keyboard.press('Space');
+  await page.waitForFunction((f) => window.__reader.reader.getState().index > f + 5, scrollFrom, { timeout: 5000 }).catch(() => {});
+  await page.keyboard.press('Space');
+  s = await state();
+  check('guided scroll follows playback', s.index > scrollFrom + 5 && (await curI()) <= s.index && s.index - (await curI()) < 3, `${scrollFrom} → ${s.index}, highlight at ${await curI()}`);
+  const target = page.locator('.sv-text span', { hasText: 'follows' }).nth(3);
+  const ti = +(await target.getAttribute('data-i'));
+  await target.click();
+  check('clicking a word in guided scroll moves the reader', (await state()).index === ti);
+  await page.keyboard.press('g');
+  await setReader({ chunkSize: 1, fixation: 'pivot' });
+
+  // speed training sets the starting pace
+  await setReader({ speedRamp: { on: true, from: 325, to: 400, minutes: 10 } });
+  check('speed training starts at its first pace', await page.evaluate(() => window.__reader.settings.getState().settings.reader.wpm) === 325);
+  await setReader({ speedRamp: { on: false, from: 325, to: 400, minutes: 10 } });
+
+  // Voice Lab: a silent-reading calibration, answering right once and then wrong twice
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.locator('.palette input').fill('layout lab');
+  await page.keyboard.press('Enter');
+  await page.locator('.lab').waitFor();
+  check('Lab layout opens the Voice Lab', (await page.locator('.dv-tab').allInnerTexts()).some((t) => t.includes('Voice Lab')));
+  await page.locator('.lab-row select').nth(0).selectOption('read');
+  await page.locator('.lab-row select').nth(1).selectOption('recall');
+  await page.locator('.lab-row input[type=number]').nth(0).fill('800');
+  await page.locator('.lab-row input[type=number]').nth(1).fill('100');
+  await page.locator('.lab .btn', { hasText: 'Start calibration' }).click();
+  const answerPassage = async (right) => {
+    await page.locator('.lab .btn', { hasText: 'Play passage' }).click();
+    await page.locator('.lab-check legend').waitFor({ timeout: 15000 });
+    const q = await page.locator('.lab-check legend').innerText();
+    const ans = await page.evaluate((q) => { const p = window.__reader.passages.find((x) => x.question === q); return p.options[p.answer]; }, q);
+    const labels = await page.locator('.lab-check fieldset label').allInnerTexts();
+    const k = right ? labels.findIndex((t) => t.trim() === ans) : labels.findIndex((t) => t.trim() !== ans);
+    await page.locator('.lab-check fieldset label').nth(k).click();
+    await page.locator('.lab-check .btn', { hasText: 'Check' }).click();
+    const ok = await page.locator('.lab-feedback .ok').count();
+    await page.locator('.lab-feedback .btn').click();
+    return ok;
+  };
+  const r1 = await answerPassage(true), r2 = await answerPassage(false), r3 = await answerPassage(false);
+  const result = await page.locator('.lab-body h4').innerText();
+  check('calibration scores answers and finds the ceiling', r1 === 1 && r2 === 0 && r3 === 0 && result.includes('830 wpm'), result);
+  await page.locator('.lab-tabs .chip', { hasText: 'Profile' }).click();
+  check('the profile shows the reading ceiling', (await page.locator('.lab-rec').first().innerText()).includes('830 wpm'));
+
+  // a listening calibration with the browser voice plays the passage through the Lab's own engine
+  await page.locator('.lab-tabs .chip', { hasText: 'Calibrate' }).click();
+  await page.locator('.lab-row select').nth(1).selectOption('recall');
+  await page.locator('.lab-config select').first().selectOption('browser');
+  await page.locator('.lab-row input[type=number]').nth(0).fill('300');
+  await page.evaluate(() => { window.speechSynthesis.spoken.length = 0; });
+  await page.locator('.lab .btn', { hasText: 'Start calibration' }).click();
+  await page.locator('.lab .btn', { hasText: 'Play passage' }).click();
+  await page.locator('.lab-check legend').waitFor({ timeout: 15000 });
+  const heard = (await page.evaluate(() => window.speechSynthesis.spoken)).join(' ');
+  const q2 = await page.locator('.lab-check legend').innerText();
+  const ptext = await page.evaluate((q) => window.__reader.passages.find((x) => x.question === q).text, q2);
+  check('a listening passage is spoken by the Lab', heard.includes(ptext.split(' ').slice(0, 4).join(' ')) && !(await state()).playing, heard.slice(0, 80));
 
   // command palette → Listen preset
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');

@@ -8,9 +8,9 @@ implementation.
 
 | Path | What it is |
 |---|---|
-| [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Clean-up, Settings panels), presets, command palette, remappable keys |
+| [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Clean-up, Voice Lab, Settings panels), presets, command palette, remappable keys |
 | [apps/server](apps/server) | The self-hosted reader server (Fastify): AI jobs (including `claude -p`) with progress over SSE and cancel. Later auth, library and sync |
-| [packages/core](packages/core) | Framework-free TS: EPUB/PDF/TXT/HTML loaders, the word stream and flags, reading timing and navigation. Ported from the prototypes and checked against them by golden tests |
+| [packages/core](packages/core) | Framework-free TS: EPUB/PDF/TXT/HTML loaders, the word stream and flags, reading timing and navigation, chunks, the pacing curve, comprehension scoring. Ported from the prototypes and checked against them by golden tests |
 | [packages/voice](packages/voice) | The `VoiceEngine` interface; browser voices (Web Speech); Kokoro natural voice: the scheduler (`KokoroVoice`, from focal_voice's natural.js), synthesis with exact word timings (`KokoroCore`, from tts.py), the phonemizer port, and synthesizers for a WebGPU/WASM worker, the voice server and a fallback chain |
 | [packages/ai](packages/ai) | The skip-clean pipeline ported from skip_marker (rules, prompts, validation, processors), model providers (Anthropic SDK, OpenAI-compatible, `claude -p` in `@reader/ai/node`), profiles, the task registry, direct and server transports, the eval CLI |
 | [packages/shared](packages/shared) | zod schemas shared by web and server: settings layers, library records, AI profiles and job API, the reserved summary record |
@@ -62,6 +62,35 @@ npm run eval -w @reader/ai -- --server http://127.0.0.1:8787 --profile claude-cl
 npm run eval -w @reader/ai -- --profile anthropic-haiku            # needs ANTHROPIC_API_KEY
 ```
 
+### Reading options
+
+Settings → Reading (keys in brackets):
+
+- **View** [G]: one word or chunk at a time (Focal), or **guided scroll**, where the text scrolls past a
+  reading line with the current words highlighted.
+- **Words at a time** [C]: up to 4. Chunks are a fixed split of each sentence, so they stay the same however
+  you get there. They never cross a sentence end or a skipped word, and can break at commas.
+- **Word style**: the focus letter in colour, bold word starts, or plain.
+- **Pacing curve**: extra time for rare words, from a built-in list of common English words and how often a
+  word appears in the book. It is centred so the book's average pace is unchanged. Long words get extra
+  time too.
+- **Speed training**: the pace rises from one wpm to another over minutes of actual reading.
+
+### Voice Lab
+
+Measures how fast you can follow, and with which voice setup [L, or the Lab layout]:
+
+- **Calibrate**: short passages at rising paces, heard, read or both. Each one is followed by a recall
+  question and/or typing back its last sentence (scored by word error rate). The run stops after two misses
+  in a row, and your **ceiling** is the fastest pace you still followed.
+- **Compare**: a blind A/B test of two setups (voice, speed split, pauses) at one pace.
+- **Profile**: your ceilings, a comfortable pace (85% of the ceiling), the voice to use at each pace, and
+  a button to train toward your ceiling. Until you have results, the voice suggestions come from the
+  clarity tests.
+
+Results stay on this device (`reader:speed-profile`). Scoring goes through a `Scorer` interface
+(`apps/web/src/lab/scoring.ts`), so automatic Whisper scoring can be added later.
+
 ### Natural voice
 
 Read aloud picks an engine automatically (Settings → Read aloud):
@@ -79,6 +108,11 @@ Setup for development:
 python3 tools/voice-assets/export.py      # model + voices → tools/voice-assets/out (served at /models/)
 python3 workers/voice/server.py           # optional: the voice server; dev/preview proxy /voice-api to it
 ```
+
+The default voice is **am_eric**, the clearest at speed in the clarity tests: 18% word errors at 600 wpm,
+against 34% for af_heart. Kokoro speaks at up to 1.3× and the browser stretches the rest, up to 2.4×. Both
+the split and the pauses between sentences can be changed (Settings → Read aloud, or compared in the
+Voice Lab).
 
 The browser engine downloads the 325 MB model once into Cache Storage. In production host
 `tools/voice-assets/out` anywhere and set `VITE_VOICE_MODELS_URL`; run the voice server with

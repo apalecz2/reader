@@ -3,7 +3,7 @@
  * these functions (directly or through commands). Ported from the playback parts
  * of prototypes/focal_reader/js/app.js. */
 import {
-  delayFor, nextShown, prevShown, spokenAt, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
+  chunkAt, chunkDelay, rampWpm, nextShown, prevShown, spokenAt, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
   prevChapter as prevChapterIdx, prevParagraph as prevParaIdx, prevSentence as prevSentIdx, unitsPerWord,
 } from '@reader/core';
 import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHost } from '@reader/voice';
@@ -15,7 +15,7 @@ import { getPlan, useClean } from '../state/clean';
 
 /* ------------------------------------------------------------ voice engines */
 const CAL_KEY = 'reader:voiceCal';
-const calibration: CalibrationStore = {
+export const calibration: CalibrationStore = {
   get(k) {
     try { return (JSON.parse(localStorage.getItem(CAL_KEY) || '{}') as Record<string, VoiceCalibration>)[k]; } catch { return undefined; }
   },
@@ -76,6 +76,7 @@ function voiceSettings(e: VoiceEngine = engine) {
   return {
     wpm: s.reader.wpm, voice: isKokoro(e) ? s.voice.kokoroVoice : s.voice.voice, autoPace: s.voice.autoPace,
     smart: s.reader.smart, syncMs: s.voice.syncMs,
+    kokoroCap: s.voice.kokoroCap, stretchMax: s.voice.stretchMax, pauseScale: s.voice.pauseScale,
   };
 }
 
@@ -101,7 +102,7 @@ const T = { timer: 0 as ReturnType<typeof setTimeout> | 0, nextAt: 0, sinceStart
 function book() { return useReader.getState().book; }
 
 /** What is read: the book's words with the reading plan's flags (skips) when there is one. */
-function stream() {
+export function stream() {
   const b = book();
   if (!b) return null;
   const plan = getPlan();
@@ -117,11 +118,23 @@ function voiceSource() {
   };
 }
 
+/** How words are grouped on screen (1 word = no chunks). */
+export function chunkOptions() {
+  const r = getSettings().reader;
+  return { size: r.chunkSize, phrase: r.chunkPhrase };
+}
+
+/** Time to show what's on screen from word i: the rest of its chunk. */
+function shownDelay(b: NonNullable<ReturnType<typeof stream>>, i: number): number {
+  const end = chunkAt(b, i, chunkOptions())[1];
+  return chunkDelay(b, i, end, getSettings().reader, T.sinceStart);
+}
+
 function schedule() {
   const b = stream();
   if (!b) return;
   clearTimeout(T.timer);
-  T.nextAt = performance.now() + delayFor(b, useReader.getState().index, getSettings().reader, T.sinceStart);
+  T.nextAt = performance.now() + shownDelay(b, useReader.getState().index);
   T.timer = setTimeout(tick, Math.max(0, T.nextAt - performance.now()));
 }
 
@@ -129,13 +142,14 @@ function tick() {
   const s = useReader.getState();
   const b = stream();
   if (!s.playing || !b) return;
-  const next = nextShown(b.flags, s.index + 1); // skipped words (reading plan) are passed over
+  const end = chunkAt(b, s.index, chunkOptions())[1];
+  const next = nextShown(b.flags, end); // skipped words (reading plan) are passed over
   if (next >= b.words.length) { pause(); toast('End of book', 1800); return; }
-  T.sinceStart++;
+  T.sinceStart += end - s.index;
   setIndex(next);
   const now = performance.now();
   if (now - T.nextAt > 1000) T.nextAt = now; // fell behind (background tab etc.)
-  T.nextAt += delayFor(b, next, getSettings().reader, T.sinceStart);
+  T.nextAt += shownDelay(b, next);
   T.timer = setTimeout(tick, Math.max(0, T.nextAt - now));
 }
 
@@ -309,6 +323,35 @@ function installMediaSession() {
   useReader.subscribe((s, prev) => { if (s.playing !== prev.playing || s.book !== prev.book) sync(); });
 }
 
+/* ------------------------------------------------------------ training ramp */
+// The pace rises from `from` to `to` over minutes of actual reading (kept across sessions).
+const RAMP_KEY = 'reader:ramp-played';
+const RAMP_TICK_MS = 5000;
+let rampPlayed = Number(localStorage.getItem(RAMP_KEY)) || 0;
+
+function applyRamp() {
+  const r = getSettings().reader.speedRamp;
+  if (!r.on) return;
+  const w = rampWpm(r, rampPlayed);
+  if (w !== getSettings().reader.wpm) setWpm(w);
+}
+
+function rampTick() {
+  if (!getSettings().reader.speedRamp.on || !useReader.getState().playing) return;
+  rampPlayed += RAMP_TICK_MS;
+  try { localStorage.setItem(RAMP_KEY, String(rampPlayed)); } catch { /* unavailable */ }
+  applyRamp();
+}
+
+export function resetRamp() {
+  rampPlayed = 0;
+  try { localStorage.setItem(RAMP_KEY, '0'); } catch { /* unavailable */ }
+  applyRamp();
+}
+
+/** Minutes of reading done on the ramp. */
+export const rampMinutes = () => rampPlayed / 60000;
+
 /* ------------------------------------------------------------ lifecycle */
 let installed = false;
 export function installPlayerLifecycle() {
@@ -324,10 +367,15 @@ export function installPlayerLifecycle() {
   useSettings.subscribe((s, prev) => {
     if (s.settings.reader.keepAwake !== prev.settings.reader.keepAwake) updateWakeLock();
     if (s.settings.voice.serverUrl !== prev.settings.voice.serverUrl) set.serverSynth.setBase(s.settings.voice.serverUrl);
-    if (s.settings.reader.smart !== prev.settings.reader.smart || s.settings.voice.syncMs !== prev.settings.voice.syncMs) {
+    const v = s.settings.voice, pv = prev.settings.voice;
+    if (s.settings.reader.smart !== prev.settings.reader.smart || v.syncMs !== pv.syncMs ||
+      v.kokoroCap !== pv.kokoroCap || v.stretchMax !== pv.stretchMax || v.pauseScale !== pv.pauseScale) {
       if (voiceActive()) engine.update(voiceSettings());
     }
+    const r = s.settings.reader.speedRamp, pr = prev.settings.reader.speedRamp;
+    if (r.on && (!pr.on || r.from !== pr.from || r.to !== pr.to)) resetRamp();
   });
+  setInterval(rampTick, RAMP_TICK_MS);
   installMediaSession();
   // Accepting or rejecting marks changes what is read: restart from here with the new plan.
   let planTimer: ReturnType<typeof setTimeout> | undefined;

@@ -7,3 +7,6 @@ export * from './loaders';
 export * from './blocks';
 export * from './skipmap';
 export * from './readingPlan';
+export * from './pacing';
+export * from './chunks';
+export * from './comprehension';

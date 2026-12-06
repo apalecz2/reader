@@ -55,7 +55,12 @@ export interface Engines {
   all: VoiceEngine[];
 }
 
-export function createEngines(host: VoiceHost, cal: CalibrationStore): Engines {
+/** The synthesizers (model workers, the voice server) are shared by every engine set:
+ * the player's and the Voice Lab's, so the model loads once. */
+let shared: { serverSynth: ServerSynth; webSynth: WorkerSynth; wasmSynth: WorkerSynth } | null = null;
+
+function sharedSynths() {
+  if (shared) return shared;
   const worker = (prefer: 'webgpu' | 'wasm') => new WorkerSynth({
     prefer,
     createWorker: () => new Worker(new URL('./kokoro.worker.ts', import.meta.url), { type: 'module', name: `kokoro-${prefer}` }),
@@ -64,9 +69,12 @@ export function createEngines(host: VoiceHost, cal: CalibrationStore): Engines {
     ortUrl: '/ort/',
     threads: Math.min(4, navigator.hardwareConcurrency || 4),
   });
-  const serverSynth = new ServerSynth(getSettings().voice.serverUrl);
-  const webSynth = worker('webgpu');
-  const wasmSynth = worker('wasm');
+  shared = { serverSynth: new ServerSynth(getSettings().voice.serverUrl), webSynth: worker('webgpu'), wasmSynth: worker('wasm') };
+  return shared;
+}
+
+export function createEngines(host: VoiceHost, cal: CalibrationStore): Engines {
+  const { serverSynth, webSynth, wasmSynth } = sharedSynths();
   const browser = new BrowserVoice(host, cal);
   // A passage that fails on WebGPU is made by the server, if there is one.
   const web = new KokoroVoice(new ChainSynth('kokoro-web', 'Natural voice · this device (WebGPU)', [webSynth, serverSynth]), host, cal);

@@ -65,6 +65,36 @@ export function registerAppCommands() {
     { id: 'panel.chapters', title: 'Show Chapters', category: 'Panels', run: () => showPanel('chapters', true) },
     { id: 'panel.original', title: 'Show Original page', category: 'Panels', run: () => showPanel('original', true) },
     { id: 'panel.focal', title: 'Show Focal Reader', category: 'Panels', run: () => showPanel('focal') },
+    { id: 'panel.lab', title: 'Show Voice Lab', category: 'Panels', run: () => showPanel('lab', true) },
+    {
+      id: 'view.scroll', title: 'Toggle guided scroll', category: 'View', run: () => {
+        const v = getSettings().reader.view === 'scroll' ? 'rsvp' : 'scroll';
+        useSettings.getState().set('reader', { view: v });
+        toast(v === 'scroll' ? 'Guided scroll' : 'One at a time', 1000);
+      },
+    },
+    {
+      id: 'view.chunks', title: 'Words at a time: 1 → 2 → 3', category: 'View', run: () => {
+        const n = getSettings().reader.chunkSize % 3 + 1;
+        useSettings.getState().set('reader', { chunkSize: n });
+        toast(n === 1 ? 'One word at a time' : `Up to ${n} words at a time`, 1000);
+      },
+    },
+    {
+      id: 'view.fixation', title: 'Word style: focus letter / bold starts / plain', category: 'View', run: () => {
+        const order = ['pivot', 'bold', 'plain'] as const;
+        const f = order[(order.indexOf(getSettings().reader.fixation) + 1) % 3];
+        useSettings.getState().set('reader', { fixation: f });
+        toast({ pivot: 'Focus letter', bold: 'Bold word starts', plain: 'Plain words' }[f], 1000);
+      },
+    },
+    {
+      id: 'reader.training', title: 'Toggle speed training', category: 'Playback', run: () => {
+        const r = getSettings().reader.speedRamp;
+        useSettings.getState().set('reader', { speedRamp: { ...r, on: !r.on } });
+        toast(r.on ? 'Speed training off' : `Speed training: ${r.from} → ${r.to} wpm over ${r.minutes} min`, 1800);
+      },
+    },
     { id: 'panel.review', title: 'Show Clean-up review', category: 'Panels', run: () => showPanel('review', true) },
     { id: 'clean.rules', title: 'Clean-up: run the rules', category: 'Clean-up', run: () => { void runClean({ rulesOnly: true }); }, when: hasBook },
     { id: 'clean.ai', title: 'Clean-up: AI clean with the chosen profile', category: 'Clean-up', run: () => { showPanel('review'); void runClean(); }, when: hasBook },

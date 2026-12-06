@@ -1,6 +1,6 @@
 /* Settings: reading, voice and page options, plus workspace presets. */
 import { useEffect, useReducer, useState } from 'react';
-import { KokoroVoice, type VoiceEngine, type VoiceOption } from '@reader/voice';
+import { KokoroVoice, rankVoices, SPLITS, type VoiceEngine, type VoiceOption } from '@reader/voice';
 import { applyPreset, deletePreset, saveCurrentAsPreset, useWorkspace } from '../app/workspace';
 import * as player from '../player/player';
 import { getSecrets, refreshServerProfiles, setSecrets, useClean } from '../state/clean';
@@ -118,6 +118,8 @@ export function SettingsPanel() {
 
   const setVoice = (patch: Partial<typeof v>) => { set('voice', patch); player.voiceSettingsChanged(); };
   const voiceKey = kokoro ? 'kokoroVoice' : 'voice';
+  // the clearest voices at the set pace (clarity tests)
+  const clear = new Set(kokoro ? rankVoices(Math.max(450, r.wpm), voices.map((o) => o.id)).slice(0, 4).map((x) => x.id) : []);
   const voiceValue = kokoro ? v.kokoroVoice : v.voice;
   const webgpu = deviceProfile().webgpu;
   const engineNote = (e: VoiceEngine) => {
@@ -145,9 +147,47 @@ export function SettingsPanel() {
         <Row label="Slow start" note="Ease in over the first few words after play">
           <input type="checkbox" checked={r.ramp} onChange={(e) => set('reader', { ramp: e.target.checked })} />
         </Row>
-        <Row label="Highlight focus letter">
-          <input type="checkbox" checked={r.pivot} onChange={(e) => set('reader', { pivot: e.target.checked })} />
+        <Row label="View" col note={r.view === 'scroll' ? 'The text scrolls past a reading line, with the current words highlighted.' : 'One word (or chunk) at a time on the focus line.'}>
+          <select value={r.view} onChange={(e) => set('reader', { view: e.target.value as typeof r.view })}>
+            <option value="rsvp">Focal (one at a time)</option>
+            <option value="scroll">Guided scroll</option>
+          </select>
         </Row>
+        <Row label="Word style" col>
+          <select value={r.fixation} onChange={(e) => set('reader', { fixation: e.target.value as typeof r.fixation })}>
+            <option value="pivot">Focus letter in colour</option>
+            <option value="bold">Bold word starts</option>
+            <option value="plain">Plain</option>
+          </select>
+        </Row>
+        <Row label={r.chunkSize === 1 ? 'Words at a time: 1' : `Words at a time: up to ${r.chunkSize}`} col
+          note="More words per flash means fewer flashes at the same pace. Chunks never cross a sentence end.">
+          <input type="range" min={1} max={4} step={1} value={r.chunkSize} onChange={(e) => set('reader', { chunkSize: +e.target.value })} />
+        </Row>
+        {r.chunkSize > 1 && (
+          <Row label="Break chunks at commas" note="Chunks follow the sentence's phrasing">
+            <input type="checkbox" checked={r.chunkPhrase} onChange={(e) => set('reader', { chunkPhrase: e.target.checked })} />
+          </Row>
+        )}
+        <Row label={`Rare words: ${r.rarityWeight === 0 ? 'off' : `×${r.rarityWeight.toFixed(1)}`}`} col
+          note="More time for unfamiliar words, less for common ones. Your average pace stays the same.">
+          <input type="range" min={0} max={2} step={0.1} value={r.rarityWeight} onChange={(e) => set('reader', { rarityWeight: +e.target.value })} />
+        </Row>
+        {r.smart && (
+          <Row label={`Long words: ${r.lengthWeight === 0 ? 'off' : `×${r.lengthWeight.toFixed(1)}`}`} col note="Extra time for words over 8 letters">
+            <input type="range" min={0} max={2} step={0.1} value={r.lengthWeight} onChange={(e) => set('reader', { lengthWeight: +e.target.value })} />
+          </Row>
+        )}
+        <Row label="Speed training" note={r.speedRamp.on ? `Rising from ${r.speedRamp.from} to ${r.speedRamp.to} wpm over ${r.speedRamp.minutes} minutes of reading (${Math.min(r.speedRamp.minutes, Math.round(player.rampMinutes()))} done)` : 'Raise your pace gradually as you read'}>
+          <input type="checkbox" checked={r.speedRamp.on} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, on: e.target.checked } })} />
+        </Row>
+        {r.speedRamp.on && (
+          <div className="row ramp-row">
+            <label>From <input type="number" min={50} max={2000} step={25} value={r.speedRamp.from} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, from: +e.target.value || r.speedRamp.from } })} /></label>
+            <label>to <input type="number" min={50} max={2000} step={25} value={r.speedRamp.to} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, to: +e.target.value || r.speedRamp.to } })} /></label>
+            <label>over <input type="number" min={1} max={600} step={5} value={r.speedRamp.minutes} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, minutes: +e.target.value || r.speedRamp.minutes } })} /> min</label>
+          </div>
+        )}
         <Row label="Keep screen awake" note={player.wakeLockSupported() ? 'Stops the display sleeping while playing' : 'Not supported in this browser'}>
           <input type="checkbox" checked={r.keepAwake} disabled={!player.wakeLockSupported()} onChange={(e) => set('reader', { keepAwake: e.target.checked })} />
         </Row>
@@ -186,13 +226,27 @@ export function SettingsPanel() {
         <Row label="Voice" col>
           <select value={voices.some((o) => o.id === voiceValue) ? voiceValue : ''} onChange={(e) => setVoice({ [voiceKey]: e.target.value })}>
             <option value="">{kokoro ? 'Default' : 'Automatic'}</option>
-            {voices.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            {voices.map((o) => <option key={o.id} value={o.id}>{o.label}{kokoro && clear.has(o.id) ? ' · clear at speed' : ''}</option>)}
           </select>
         </Row>
         {(v.engine === 'auto' || v.engine === 'kokoro-server' || v.engine === 'kokoro-web') && (
           <Row label="Voice server" col note="The self-hosted voice server (workers/voice). Used when this device can't run the natural voice, and as a backup for it.">
             <input className="text" defaultValue={v.serverUrl} spellCheck={false}
               onBlur={(e) => { const u = e.target.value.trim() || '/voice-api'; if (u !== v.serverUrl) setVoice({ serverUrl: u }); }} />
+          </Row>
+        )}
+        {kokoro && (
+          <Row label="Speed-up" col note={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap)?.note ?? 'Custom split (Voice Lab)'}>
+            <select value={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax)?.id ?? ''}
+              onChange={(e) => { const sp = SPLITS.find((x) => x.id === e.target.value); if (sp) setVoice(sp.split); }}>
+              {!SPLITS.some((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax) && <option value="">Custom (Kokoro ≤{v.kokoroCap}×, stretch ≤{v.stretchMax}×)</option>}
+              {SPLITS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+            </select>
+          </Row>
+        )}
+        {kokoro && (
+          <Row label={`Pauses between sentences ×${v.pauseScale.toFixed(1)}`} col>
+            <input type="range" min={0} max={2} step={0.1} value={v.pauseScale} onChange={(e) => setVoice({ pauseScale: +e.target.value })} />
           </Row>
         )}
         {kokoro && (

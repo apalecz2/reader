@@ -2,38 +2,46 @@
  * speed and progress controls. The word is written straight to the DOM from a store
  * subscription (no React render per word), so high speeds stay smooth. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { avgMultiplier, fmtTime, chapterStarts, pivotIndex } from '@reader/core';
+import { avgMultiplier, chunkAt, fmtTime, chapterStarts } from '@reader/core';
 import type { PaceInfo } from '@reader/voice';
 import * as player from '../player/player';
+import { renderFocal } from '../reader/fixation';
+import { useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
+import { ScrollView } from './ScrollView';
 
 function WordDisplay() {
   const wordRef = useRef<HTMLDivElement>(null);
-  const size = useSettings((s) => s.settings.reader.size);
+  const { size, fixation, chunkSize, chunkPhrase } = useSettings((s) => s.settings.reader);
 
   useLayoutEffect(() => {
     const el = wordRef.current!;
     const [l, p, r] = Array.from(el.children) as HTMLSpanElement[];
-    const render = () => {
-      const { book, index } = useReader.getState();
-      const w = book ? book.words[index] || '' : '';
-      const pi = pivotIndex(w);
-      l.textContent = w.slice(0, pi);
-      p.textContent = w.charAt(pi);
-      r.textContent = w.slice(pi + 1);
-      // shrink very long words so they fit around the fixed focus point
+    let shown = '';
+    const render = (force = false) => {
+      const st = player.stream();
+      const index = useReader.getState().index;
+      // the chunk holding the current word (one word when chunks are off)
+      const [a, b] = st ? chunkAt(st, index, player.chunkOptions()) : [0, 0];
+      const words = st ? st.words.slice(a, b) : [];
+      const key = `${a}:${b}`;
+      if (key === shown && !force) return; // the voice moved within the chunk
+      shown = key;
+      renderFocal(l, p, r, words, fixation);
+      // shrink long words or chunks so they fit around the fixed focus point
       el.style.fontSize = '';
       const over = Math.max(l.scrollWidth / (l.clientWidth || 1), r.scrollWidth / (r.clientWidth || 1));
       if (over > 1.001) el.style.fontSize = (useSettings.getState().settings.reader.size / over) * 0.96 + 'px';
     };
-    render();
-    const unsub = useReader.subscribe((s, prev) => { if (s.index !== prev.index || s.book !== prev.book) render(); });
-    const ro = new ResizeObserver(render);
+    render(true);
+    const unsub = useReader.subscribe((s, prev) => { if (s.index !== prev.index || s.book !== prev.book) render(s.book !== prev.book); });
+    const unsubPlan = useClean.subscribe((s, prev) => { if (s.plan !== prev.plan) render(true); });
+    const ro = new ResizeObserver(() => render(true));
     ro.observe(el);
-    return () => { unsub(); ro.disconnect(); };
-  }, [size]);
+    return () => { unsub(); unsubPlan(); ro.disconnect(); };
+  }, [size, fixation, chunkSize, chunkPhrase]);
 
   return (
     <div className="rsvp" onClick={player.toggle}>
@@ -143,18 +151,19 @@ export function FocalPanel() {
   const chapterPos = useReader((s) => s.chapterPos);
   const tocSorted = useReader((s) => s.tocSorted);
   const wpm = useSettings((s) => s.settings.reader.wpm);
-  const pivot = useSettings((s) => s.settings.reader.pivot);
+  const fixation = useSettings((s) => s.settings.reader.fixation);
+  const view = useSettings((s) => s.settings.reader.view);
   const voiceOn = useSettings((s) => s.settings.voice.enabled);
   const chapter = chapterPos >= 0 ? tocSorted[chapterPos]?.entry.label : book?.author;
 
   return (
-    <div className={'focal' + (playing ? ' playing' : '') + (pivot ? '' : ' no-pivot')}>
+    <div className={'focal' + (playing ? ' playing' : '') + (fixation === 'pivot' ? '' : ' no-pivot') + (view === 'scroll' ? ' scroll-mode' : '')}>
       <div className="focal-head">
         <div className="book-title">{book ? book.title || 'Untitled' : 'No book open'}</div>
         <div className="chapter-title">{book ? chapter || '' : 'Open a book from the Library'}</div>
       </div>
       <div className="stage">
-        {book ? <WordDisplay /> : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}
+        {book ? (view === 'scroll' ? <ScrollView /> : <WordDisplay />) : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}
         {book && <div className="hint">Press <kbd>Space</kbd> to play</div>}
         <Toast />
       </div>

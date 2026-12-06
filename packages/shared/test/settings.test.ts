@@ -25,3 +25,23 @@ describe('settings', () => {
     expect(s.reader.ramp).toBe(true);
   });
 });
+
+describe('phase 4 settings and the speed profile', () => {
+  it('migrates the old pivot switch to a fixation style', async () => {
+    expect(parseSettings({ reader: { pivot: false } }).reader.fixation).toBe('plain');
+    expect(parseSettings({ reader: { pivot: true } }).reader.fixation).toBe('pivot');
+    expect(parseSettings({ reader: { pivot: false, fixation: 'bold' } }).reader.fixation).toBe('bold');
+    const d = defaultSettings();
+    expect([d.reader.chunkSize, d.reader.view, d.voice.kokoroCap, d.voice.stretchMax, d.voice.pauseScale]).toEqual([1, 'rsvp', 1.3, 2.4, 1]);
+    expect(parseSettings({ reader: { chunkSize: 9, speedRamp: { on: true, to: 'x' } } }).reader).toMatchObject({ chunkSize: 1, speedRamp: { on: true, to: 450 } });
+  });
+
+  it('parses a speed profile leniently', async () => {
+    const { SpeedProfile } = await import('../src');
+    const run = { id: 'r', at: 1, modality: 'listen', config: { engine: 'auto', voice: 'am_eric' }, points: [{ wpm: 300, score: 1 }] };
+    const p = SpeedProfile.parse({ runs: [run, { broken: true }], ab: 'nope' });
+    expect(p.runs).toHaveLength(1);
+    expect(p.runs[0]).toMatchObject({ check: 'both', threshold: 0.7, ceiling: null, config: { kokoroCap: 1.3, pauseScale: 1 } });
+    expect(p.ab).toEqual([]);
+  });
+});

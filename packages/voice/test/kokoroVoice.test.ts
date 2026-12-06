@@ -127,4 +127,23 @@ describe('KokoroVoice (natural.js scheduler)', () => {
     expect(synth.requests[0].speed).toBeCloseTo(1.55);
     expect(audios.find((a) => !a.paused)!.playbackRate).toBeCloseTo(3.75 / 1.55);
   });
+
+  it('uses the clearest voice by default, and the split and pause settings', async () => {
+    voice.start(makeBook(), { wpm: 300, voice: '', autoPace: false, kokoroCap: 1.0, pauseScale: 2 });
+    await flush();
+    const r = synth.requests[0];
+    expect(r.voice).toBe('am_eric');
+    expect(r.speed).toBeCloseTo(1.0); // 300/160 = 1.875× wanted: Kokoro stops at its cap, the browser stretches the rest
+    expect(r.gapMs).toBe(400);        // a sentence end (200 ms with smart pauses), doubled
+  });
+});
+
+describe('clarity data', () => {
+  it('ranks voices by measured clarity', async () => {
+    const { rankVoices, clarityAt, DEFAULT_KOKORO_VOICE } = await import('../src/clarity');
+    expect(rankVoices(600)[0].id).toBe(DEFAULT_KOKORO_VOICE);
+    expect(clarityAt('af_heart', 600)).toBeCloseTo(33.5);
+    expect(clarityAt('am_eric', 675)).toBeCloseTo((18.1 + 47.9) / 2);
+    expect(rankVoices(750, ['af_heart', 'af_river', 'xx'])).toEqual([{ id: 'af_river', wer: 52.1 }, { id: 'af_heart', wer: 70.7 }]);
+  });
 });

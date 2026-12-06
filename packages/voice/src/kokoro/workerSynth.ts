@@ -1,4 +1,5 @@
 /* Kokoro in the browser: the page side of the Kokoro worker. */
+import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import type { FromWorker, InitMsg, ToWorker } from './protocol';
 import { encodeWav, Listeners, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
 import { SAMPLE_RATE } from './timing';
@@ -18,7 +19,7 @@ export class WorkerSynth implements Synthesizer {
   readonly id: string;
   readonly label: string;
   private worker: Worker | null = null;
-  private state: SynthInfo = { status: 'idle', voices: [], defaultVoice: 'af_heart', device: '', rtf: 0 };
+  private state: SynthInfo = { status: 'idle', voices: [], defaultVoice: DEFAULT_KOKORO_VOICE, device: '', rtf: 0 };
   private listeners = new Listeners();
   private ready: Promise<void> | null = null;
   private pending = new Map<number, Pending>();

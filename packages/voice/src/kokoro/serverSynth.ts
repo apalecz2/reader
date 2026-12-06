@@ -3,13 +3,14 @@
  *   POST {base}/api/synth  ← { words, voice, speed, gap, sid, gen, prio }
  *        → WAV, with X-Starts / X-Speech-S / X-Audio-S / X-Synth-Ms / X-Rtf / X-Timing headers
  * 503 while the model loads; 409 when a newer request from the same session replaced it. */
+import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { isEnglishKokoroVoice } from './timing';
 import { Listeners, OfflineError, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
 
 export class ServerSynth implements Synthesizer {
   readonly id = 'kokoro-server';
   readonly label = 'Kokoro (voice server)';
-  private state: SynthInfo = { status: 'idle', voices: [], defaultVoice: 'af_heart', device: '', rtf: 0 };
+  private state: SynthInfo = { status: 'idle', voices: [], defaultVoice: DEFAULT_KOKORO_VOICE, device: '', rtf: 0 };
   private listeners = new Listeners();
   private poll: ReturnType<typeof setTimeout> | undefined;
   private checking: Promise<void> | null = null;
@@ -49,7 +50,7 @@ export class ServerSynth implements Synthesizer {
         const voices = (j.voices || []).filter(isEnglishKokoroVoice);
         this.set({
           status: j.status === 'ready' ? 'ready' : j.status === 'loading' ? 'loading' : 'error',
-          voices, defaultVoice: j.default && voices.includes(j.default) ? j.default : voices[0] || 'af_heart',
+          voices, defaultVoice: j.default && voices.includes(j.default) ? j.default : voices[0] || DEFAULT_KOKORO_VOICE,
           device: j.device ? `server · ${j.device}` : 'server', rtf: j.rtf || this.state.rtf, error: j.error || undefined,
         });
       } catch {

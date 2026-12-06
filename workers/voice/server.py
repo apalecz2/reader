@@ -66,7 +66,7 @@ def main() -> None:
     ap.add_argument("--provider", default="auto", choices=["auto", "cpu", "coreml", "cuda", "directml"])
     ap.add_argument("--threads", type=int, default=None)
     ap.add_argument("--rebench", action="store_true")
-    ap.add_argument("--voice", default="af_heart")
+    ap.add_argument("--voice", default="am_eric")
     ap.add_argument("--models", default=None)
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()

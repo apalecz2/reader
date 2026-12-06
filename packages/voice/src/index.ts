@@ -1,4 +1,5 @@
 export * from './engine';
+export * from './clarity';
 export { BrowserVoice } from './browser/browserVoice';
 export { KokoroVoice, type KokoroVoiceDeps } from './kokoro/kokoroVoice';
 export * from './kokoro/synth';
