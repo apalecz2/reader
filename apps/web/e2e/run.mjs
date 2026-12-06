@@ -67,7 +67,8 @@ try {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // a missing voice server is expected (it's optional): only other failures count
+  page.on('console', (m) => { if (m.type() === 'error' && !(m.location()?.url || '').includes('/voice-api/')) errors.push(m.text()); });
   const state = () => page.evaluate(() => { const s = window.__reader.reader.getState(); return { index: s.index, playing: s.playing, bookId: s.bookId, title: s.book?.title, words: s.book?.words.length, kind: s.book?.kind }; });
   const word = () => page.locator('.word').textContent();
 
@@ -156,7 +157,7 @@ try {
     const to = (await state()).index;
     await page.keyboard.press('v');
     check(name, ok && info.id === engineId && to > from + 5 && (!device || device.test(info.st?.device || '')),
-      `${(info.report.match(/ resume /g) || []).length} resumes · ${info.st?.device || '?'} · ${info.st?.rtf ? info.st.rtf.toFixed(1) + '× realtime · ' : ''}first words after ${firstMs} ms · ${from} → ${to}`);
+      `${(info.report.match(/ resume /g) || []).length} resumes · phonemes ${info.st?.exactPhonemes === false ? 'approximate' : 'exact'} · ${info.st?.device || '?'} · ${info.st?.rtf ? info.st.rtf.toFixed(1) + '× realtime · ' : ''}first words after ${firstMs} ms · ${from} → ${to}`);
     return info;
   };
   await natural('kokoro-web', 'natural voice in the browser (WebGPU) drives the words', 60000, /WebGPU/);

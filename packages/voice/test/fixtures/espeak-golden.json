@@ -1,0 +1,6632 @@
+[
+{
+"text": "\"1990\"),",
+"lang": "en-us",
+"out": "\"nˈaɪntiːnhˈʌndɹɪd nˈaɪnti\"),"
+},
+{
+"text": "\"Book",
+"lang": "en-us",
+"out": "\"bˈʊk"
+},
+{
+"text": "\"Next",
+"lang": "en-us",
+"out": "\"nˈɛkst"
+},
+{
+"text": "\"do",
+"lang": "en-us",
+"out": "\"dˈuː"
+},
+{
+"text": "\"gods\").",
+"lang": "en-us",
+"out": "\"ɡˈɑːdz\")."
+},
+{
+"text": "\"gods∗\"",
+"lang": "en-us",
+"out": "\"ɡˈɑːdz ˈæstɚɹˌɪsk\""
+},
+{
+"text": "\"i.e.\"",
+"lang": "en-us",
+"out": "\"ˈaɪ.ˈiː.\""
+},
+{
+"text": "\"that",
+"lang": "en-us",
+"out": "\"ðˈæt"
+},
+{
+"text": "(\"IV",
+"lang": "en-us",
+"out": "(\"ɹˌoʊmən fˈɔːɹ"
+},
+{
+"text": "(American",
+"lang": "en-us",
+"out": "(ɐmˈɛɹɪkən"
+},
+{
+"text": "(GPU),",
+"lang": "en-us",
+"out": "(dʒˌiːpˌiːjˈuː),"
+},
+{
+"text": "(Neural",
+"lang": "en-us",
+"out": "(nˈʊɹɹəl"
+},
+{
+"text": "(SMT",
+"lang": "en-us",
+"out": "(ˌɛsˌɛmtˈiː"
+},
+{
+"text": "(UI,",
+"lang": "en-us",
+"out": "(jˌuːˈaɪ,"
+},
+{
+"text": "(Whisper",
+"lang": "en-us",
+"out": "(wˈɪspɚ"
+},
+{
+"text": "(an",
+"lang": "en-us",
+"out": "(æn"
+},
+{
+"text": "(for",
+"lang": "en-us",
+"out": "(fɔːɹ"
+},
+{
+"text": "(headers,",
+"lang": "en-us",
+"out": "(hˈɛdɚz,"
+},
+{
+"text": "(it",
+"lang": "en-us",
+"out": "(ɪt"
+},
+{
+"text": "(macOS",
+"lang": "en-us",
+"out": "(mˈæk ˌoʊˈɛs"
+},
+{
+"text": "(natural",
+"lang": "en-us",
+"out": "(nˈætʃɚɹəl"
+},
+{
+"text": "(on",
+"lang": "en-us",
+"out": "(ˈɔn"
+},
+{
+"text": "(or",
+"lang": "en-us",
+"out": "(ɔːɹ"
+},
+{
+"text": "(see",
+"lang": "en-us",
+"out": "(sˈiː"
+},
+{
+"text": "(the",
+"lang": "en-us",
+"out": "(ðə"
+},
+{
+"text": "(time-stretching).",
+"lang": "en-us",
+"out": "(tˈaɪmstɹˈɛtʃɪŋ)."
+},
+{
+"text": "+17",
+"lang": "en-us",
+"out": "plˈʌs sˈɛvəntˌiːn"
+},
+{
+"text": ".txt/.md",
+"lang": "en-us",
+"out": ".tˌiːˌɛkstˈiː slˈæʃ.ˌɛmdˈiː"
+},
+{
+"text": "0",
+"lang": "en-us",
+"out": "zˈiəɹoʊ"
+},
+{
+"text": "1.",
+"lang": "en-us",
+"out": "wˈʌn."
+},
+{
+"text": "1.24,",
+"lang": "en-us",
+"out": "wˈʌn pɔɪnt tˈuː fˈɔːɹ,"
+},
+{
+"text": "1.24.",
+"lang": "en-us",
+"out": "wˈʌn pɔɪnt tˈuː fˈɔːɹ."
+},
+{
+"text": "1.3×",
+"lang": "en-us",
+"out": "wˈʌn pɔɪnt θɹˈiː tˈaɪmz"
+},
+{
+"text": "1.3×,",
+"lang": "en-us",
+"out": "wˈʌn pɔɪnt θɹˈiː tˈaɪmz,"
+},
+{
+"text": "1.5–1.8×",
+"lang": "en-us",
+"out": "wˈʌn pɔɪnt fˈaɪv wˈʌn pɔɪnt ˈeɪt tˈaɪmz"
+},
+{
+"text": "10%",
+"lang": "en-us",
+"out": "tˈɛn pɚsˈɛnt"
+},
+{
+"text": "100",
+"lang": "en-us",
+"out": "wˈʌnhˈʌndɹɪd"
+},
+{
+"text": "100%",
+"lang": "en-us",
+"out": "wˈʌnhˈʌndɹɪd pɚsˈɛnt"
+},
+{
+"text": "100k-word",
+"lang": "en-us",
+"out": "wˈʌnhˈʌndɹɪd kˈeɪwˈɜːd"
+},
+{
+"text": "120",
+"lang": "en-us",
+"out": "wˈʌnhˈʌndɹɪd twˈɛnti"
+},
+{
+"text": "13\"",
+"lang": "en-us",
+"out": "θˈɜːtiːn\""
+},
+{
+"text": "13\",",
+"lang": "en-us",
+"out": "θˈɜːtiːn\","
+},
+{
+"text": "18%",
+"lang": "en-us",
+"out": "ˈeɪtiːn pɚsˈɛnt"
+},
+{
+"text": "1800",
+"lang": "en-us",
+"out": "wˈʌn θˈaʊzənd ˈeɪthˈʌndɹɪd"
+},
+{
+"text": "1–2",
+"lang": "en-us",
+"out": "wˈʌn tˈuː"
+},
+{
+"text": "1–4×",
+"lang": "en-us",
+"out": "wˈʌn fˈɔːɹ tˈaɪmz"
+},
+{
+"text": "2",
+"lang": "en-us",
+"out": "tˈuː"
+},
+{
+"text": "2.",
+"lang": "en-us",
+"out": "tˈuː."
+},
+{
+"text": "2.4×.",
+"lang": "en-us",
+"out": "tˈuː pɔɪnt fˈɔːɹ tˈaɪmz."
+},
+{
+"text": "2.5",
+"lang": "en-us",
+"out": "tˈuː pɔɪnt fˈaɪv"
+},
+{
+"text": "2.5×",
+"lang": "en-us",
+"out": "tˈuː pɔɪnt fˈaɪv tˈaɪmz"
+},
+{
+"text": "2.5×.",
+"lang": "en-us",
+"out": "tˈuː pɔɪnt fˈaɪv tˈaɪmz."
+},
+{
+"text": "2/3,",
+"lang": "en-us",
+"out": "tˈuː slˈæʃ θɹˈiː,"
+},
+{
+"text": "200",
+"lang": "en-us",
+"out": "tˈuːhˈʌndɹɪd"
+},
+{
+"text": "21%",
+"lang": "en-us",
+"out": "twˈɛnti wˈʌn pɚsˈɛnt"
+},
+{
+"text": "216",
+"lang": "en-us",
+"out": "tˈuːhˈʌndɹɪd sˈɪkstiːn"
+},
+{
+"text": "22",
+"lang": "en-us",
+"out": "twˈɛnti tˈuː"
+},
+{
+"text": "24",
+"lang": "en-us",
+"out": "twˈɛnti fˈɔːɹ"
+},
+{
+"text": "25",
+"lang": "en-us",
+"out": "twˈɛnti fˈaɪv"
+},
+{
+"text": "28",
+"lang": "en-us",
+"out": "twˈɛnti ˈeɪt"
+},
+{
+"text": "28%",
+"lang": "en-us",
+"out": "twˈɛnti ˈeɪt pɚsˈɛnt"
+},
+{
+"text": "3.",
+"lang": "en-us",
+"out": "θɹˈiː."
+},
+{
+"text": "3.5×",
+"lang": "en-us",
+"out": "θɹˈiː pɔɪnt fˈaɪv tˈaɪmz"
+},
+{
+"text": "3.9×",
+"lang": "en-us",
+"out": "θɹˈiː pɔɪnt nˈaɪn tˈaɪmz"
+},
+{
+"text": "30",
+"lang": "en-us",
+"out": "θˈɜːɾi"
+},
+{
+"text": "310",
+"lang": "en-us",
+"out": "θɹˈiːhˈʌndɹɪd tˈɛn"
+},
+{
+"text": "34%",
+"lang": "en-us",
+"out": "θˈɜːɾi fˈɔːɹ pɚsˈɛnt"
+},
+{
+"text": "36",
+"lang": "en-us",
+"out": "θˈɜːɾi sˈɪks"
+},
+{
+"text": "38%",
+"lang": "en-us",
+"out": "θˈɜːɾi ˈeɪt pɚsˈɛnt"
+},
+{
+"text": "4",
+"lang": "en-us",
+"out": "fˈɔːɹ"
+},
+{
+"text": "4,",
+"lang": "en-us",
+"out": "fˈɔːɹ,"
+},
+{
+"text": "41%",
+"lang": "en-us",
+"out": "fˈɔːɹɾi wˈʌn pɚsˈɛnt"
+},
+{
+"text": "45",
+"lang": "en-us",
+"out": "fˈɔːɹɾi fˈaɪv"
+},
+{
+"text": "45%",
+"lang": "en-us",
+"out": "fˈɔːɹɾi fˈaɪv pɚsˈɛnt"
+},
+{
+"text": "450",
+"lang": "en-us",
+"out": "fˈɔːɹhˈʌndɹɪd fˈɪfti"
+},
+{
+"text": "450–750",
+"lang": "en-us",
+"out": "fˈɔːɹhˈʌndɹɪd fˈɪfti sˈɛvənhˈʌndɹɪd fˈɪfti"
+},
+{
+"text": "48%",
+"lang": "en-us",
+"out": "fˈɔːɹɾi ˈeɪt pɚsˈɛnt"
+},
+{
+"text": "500–900",
+"lang": "en-us",
+"out": "fˈaɪvhˈʌndɹɪd nˈaɪnhˈʌndɹɪd"
+},
+{
+"text": "540",
+"lang": "en-us",
+"out": "fˈaɪvhˈʌndɹɪd fˈɔːɹɾi"
+},
+{
+"text": "55",
+"lang": "en-us",
+"out": "fˈɪfti fˈaɪv"
+},
+{
+"text": "6+",
+"lang": "en-us",
+"out": "sˈɪks plˈʌs"
+},
+{
+"text": "60",
+"lang": "en-us",
+"out": "sˈɪksti"
+},
+{
+"text": "600",
+"lang": "en-us",
+"out": "sˈɪkshˈʌndɹɪd"
+},
+{
+"text": "62%",
+"lang": "en-us",
+"out": "sˈɪksti tˈuː pɚsˈɛnt"
+},
+{
+"text": "63%",
+"lang": "en-us",
+"out": "sˈɪksti θɹˈiː pɚsˈɛnt"
+},
+{
+"text": "71%.",
+"lang": "en-us",
+"out": "sˈɛvənti wˈʌn pɚsˈɛnt."
+},
+{
+"text": "73%",
+"lang": "en-us",
+"out": "sˈɛvənti θɹˈiː pɚsˈɛnt"
+},
+{
+"text": "750",
+"lang": "en-us",
+"out": "sˈɛvənhˈʌndɹɪd fˈɪfti"
+},
+{
+"text": "8",
+"lang": "en-us",
+"out": "ˈeɪt"
+},
+{
+"text": "8%",
+"lang": "en-us",
+"out": "ˈeɪt pɚsˈɛnt"
+},
+{
+"text": "8).",
+"lang": "en-us",
+"out": "ˈeɪt)."
+},
+{
+"text": "80%",
+"lang": "en-us",
+"out": "ˈeɪɾi pɚsˈɛnt"
+},
+{
+"text": "8765,",
+"lang": "en-us",
+"out": "ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪd sˈɪksti fˈaɪv,"
+},
+{
+"text": "8765.",
+"lang": "en-us",
+"out": "ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪd sˈɪksti fˈaɪv."
+},
+{
+"text": "8766.",
+"lang": "en-us",
+"out": "ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪd sˈɪksti sˈɪks."
+},
+{
+"text": "9%",
+"lang": "en-us",
+"out": "nˈaɪn pɚsˈɛnt"
+},
+{
+"text": "A",
+"lang": "en-us",
+"out": "ˈeɪ"
+},
+{
+"text": "AI",
+"lang": "en-us",
+"out": "ˌeɪˈaɪ"
+},
+{
+"text": "AI-assisted",
+"lang": "en-us",
+"out": "ˌeɪˈaɪɐsˈɪstᵻd"
+},
+{
+"text": "API",
+"lang": "en-us",
+"out": "ˌeɪpˌiːˈaɪ"
+},
+{
+"text": "APIs",
+"lang": "en-us",
+"out": "ˌeɪpˌiːˈaɪz"
+},
+{
+"text": "After",
+"lang": "en-us",
+"out": "ˈæftɚ"
+},
+{
+"text": "All",
+"lang": "en-us",
+"out": "ˈɔːl"
+},
+{
+"text": "American",
+"lang": "en-us",
+"out": "ɐmˈɛɹɪkən"
+},
+{
+"text": "Anthropic",
+"lang": "en-us",
+"out": "ænθɹˈɑːpɪk"
+},
+{
+"text": "Anything",
+"lang": "en-us",
+"out": "ˈɛnɪθˌɪŋ"
+},
+{
+"text": "Apple",
+"lang": "en-us",
+"out": "ˈæpəl"
+},
+{
+"text": "At",
+"lang": "en-us",
+"out": "æt"
+},
+{
+"text": "Audio",
+"lang": "en-us",
+"out": "ˈɔːdɪˌoʊ"
+},
+{
+"text": "Auto-match",
+"lang": "en-us",
+"out": "ˈɔːɾoʊmˈætʃ"
+},
+{
+"text": "Automatic",
+"lang": "en-us",
+"out": "ˌɔːɾəmˈæɾɪk"
+},
+{
+"text": "Avoid",
+"lang": "en-us",
+"out": "ɐvˈɔɪd"
+},
+{
+"text": "Base",
+"lang": "en-us",
+"out": "bˈeɪs"
+},
+{
+"text": "Before",
+"lang": "en-us",
+"out": "bᵻfˈɔːɹ"
+},
+{
+"text": "Beyond",
+"lang": "en-us",
+"out": "bᵻjˈɔnd"
+},
+{
+"text": "Bluetooth",
+"lang": "en-us",
+"out": "blˈuːtuːθ"
+},
+{
+"text": "Both",
+"lang": "en-us",
+"out": "bˈoʊθ"
+},
+{
+"text": "British",
+"lang": "en-us",
+"out": "bɹˈɪɾɪʃ"
+},
+{
+"text": "British).",
+"lang": "en-us",
+"out": "bɹˈɪɾɪʃ)."
+},
+{
+"text": "Broken",
+"lang": "en-us",
+"out": "bɹˈoʊkən"
+},
+{
+"text": "Browser",
+"lang": "en-us",
+"out": "bɹˈaʊzɚ"
+},
+{
+"text": "Buffering:",
+"lang": "en-us",
+"out": "bˈʌfɚɹɪŋ:"
+},
+{
+"text": "CLI",
+"lang": "en-us",
+"out": "klˈaɪ"
+},
+{
+"text": "CPU",
+"lang": "en-us",
+"out": "sˌiːpˌiːjˈuː"
+},
+{
+"text": "CPU,",
+"lang": "en-us",
+"out": "sˌiːpˌiːjˈuː,"
+},
+{
+"text": "CPUs.",
+"lang": "en-us",
+"out": "sˌiːpˌiːjˈuː."
+},
+{
+"text": "CUDA",
+"lang": "en-us",
+"out": "kjˈuːdə"
+},
+{
+"text": "CUDA,",
+"lang": "en-us",
+"out": "kjˈuːdə,"
+},
+{
+"text": "Centre,",
+"lang": "en-us",
+"out": "sˈɛntɚ,"
+},
+{
+"text": "Changing",
+"lang": "en-us",
+"out": "tʃˈeɪndʒɪŋ"
+},
+{
+"text": "Charts",
+"lang": "en-us",
+"out": "tʃˈɑːɹts"
+},
+{
+"text": "Choosing",
+"lang": "en-us",
+"out": "tʃˈuːzɪŋ"
+},
+{
+"text": "Chrome",
+"lang": "en-us",
+"out": "kɹˈoʊm"
+},
+{
+"text": "Chrome's",
+"lang": "en-us",
+"out": "kɹˈoʊmz"
+},
+{
+"text": "Clarity",
+"lang": "en-us",
+"out": "klˈæɹᵻɾi"
+},
+{
+"text": "Claude",
+"lang": "en-us",
+"out": "klˈɔːd"
+},
+{
+"text": "Control",
+"lang": "en-us",
+"out": "kəntɹˈoʊl"
+},
+{
+"text": "Controls:",
+"lang": "en-us",
+"out": "kəntɹˈoʊlz:"
+},
+{
+"text": "CoreML",
+"lang": "en-us",
+"out": "kˈɔːɹ ˌɛmˈɛl"
+},
+{
+"text": "CoreML,",
+"lang": "en-us",
+"out": "kˈɔːɹ ˌɛmˈɛl,"
+},
+{
+"text": "Correct",
+"lang": "en-us",
+"out": "kɚɹˈɛkt"
+},
+{
+"text": "Covers:",
+"lang": "en-us",
+"out": "kˈʌvɚz:"
+},
+{
+"text": "DLL",
+"lang": "en-us",
+"out": "dˌiːˌɛlˈɛl"
+},
+{
+"text": "DirectML",
+"lang": "en-us",
+"out": "dᵻɹˈɛkt ˌɛmˈɛl"
+},
+{
+"text": "DirectML,",
+"lang": "en-us",
+"out": "dᵻɹˈɛkt ˌɛmˈɛl,"
+},
+{
+"text": "Display",
+"lang": "en-us",
+"out": "dɪsplˈeɪ"
+},
+{
+"text": "Doesn't",
+"lang": "en-us",
+"out": "dˈʌzənt"
+},
+{
+"text": "Duplicates",
+"lang": "en-us",
+"out": "dˈuːplᵻkˌeɪts"
+},
+{
+"text": "EPUB",
+"lang": "en-us",
+"out": "ˈiːpʌb"
+},
+{
+"text": "EPUB,",
+"lang": "en-us",
+"out": "ˈiːpʌb,"
+},
+{
+"text": "EPUB.",
+"lang": "en-us",
+"out": "ˈiːpʌb."
+},
+{
+"text": "EPUB/PDF",
+"lang": "en-us",
+"out": "ˈiːpʌb slˈæʃ pˌiːdˌiːˈɛf"
+},
+{
+"text": "Each",
+"lang": "en-us",
+"out": "ˈiːtʃ"
+},
+{
+"text": "Efficiency",
+"lang": "en-us",
+"out": "ɪfˈɪʃənsi"
+},
+{
+"text": "Engine,",
+"lang": "en-us",
+"out": "ˈɛndʒɪn,"
+},
+{
+"text": "Engine/GPU),",
+"lang": "en-us",
+"out": "ˈɛndʒɪn slˈæʃ dʒˌiːpˌiːjˈuː),"
+},
+{
+"text": "English",
+"lang": "en-us",
+"out": "ˈɪŋɡlɪʃ"
+},
+{
+"text": "English.",
+"lang": "en-us",
+"out": "ˈɪŋɡlɪʃ."
+},
+{
+"text": "Everything",
+"lang": "en-us",
+"out": "ˈɛvɹɪθˌɪŋ"
+},
+{
+"text": "Exports:",
+"lang": "en-us",
+"out": "ˈɛkspɔːɹts:"
+},
+{
+"text": "Fallback:",
+"lang": "en-us",
+"out": "fˈɔːlbæk:"
+},
+{
+"text": "Falls",
+"lang": "en-us",
+"out": "fˈɔːlz"
+},
+{
+"text": "Fast",
+"lang": "en-us",
+"out": "fˈæst"
+},
+{
+"text": "Files",
+"lang": "en-us",
+"out": "fˈaɪlz"
+},
+{
+"text": "Focal",
+"lang": "en-us",
+"out": "fˈoʊkəl"
+},
+{
+"text": "For",
+"lang": "en-us",
+"out": "fɔːɹ"
+},
+{
+"text": "Formats:",
+"lang": "en-us",
+"out": "fˈɔːɹmæts:"
+},
+{
+"text": "From",
+"lang": "en-us",
+"out": "fɹʌm"
+},
+{
+"text": "GPU",
+"lang": "en-us",
+"out": "dʒˌiːpˌiːjˈuː"
+},
+{
+"text": "GPU),",
+"lang": "en-us",
+"out": "dʒˌiːpˌiːjˈuː),"
+},
+{
+"text": "GPUs",
+"lang": "en-us",
+"out": "dʒˌiːpˌiːjˈuː"
+},
+{
+"text": "Gemini,",
+"lang": "en-us",
+"out": "dʒˈɛmᵻnˌaɪ,"
+},
+{
+"text": "Grounding:",
+"lang": "en-us",
+"out": "ɡɹˈaʊndɪŋ:"
+},
+{
+"text": "HTML",
+"lang": "en-us",
+"out": "ˌeɪtʃtˌiːˌɛmˈɛl"
+},
+{
+"text": "HTML.",
+"lang": "en-us",
+"out": "ˌeɪtʃtˌiːˌɛmˈɛl."
+},
+{
+"text": "HTTP",
+"lang": "en-us",
+"out": "ˌeɪtʃtˌiːtˌiːpˈiː"
+},
+{
+"text": "Haiku",
+"lang": "en-us",
+"out": "hˈaɪkuː"
+},
+{
+"text": "Haiku)",
+"lang": "en-us",
+"out": "hˈaɪkuː)"
+},
+{
+"text": "Hardware",
+"lang": "en-us",
+"out": "hˈɑːɹdwɛɹ"
+},
+{
+"text": "Hardware:",
+"lang": "en-us",
+"out": "hˈɑːɹdwɛɹ:"
+},
+{
+"text": "Highlighting",
+"lang": "en-us",
+"out": "hˈaɪlaɪɾɪŋ"
+},
+{
+"text": "How",
+"lang": "en-us",
+"out": "hˈaʊ"
+},
+{
+"text": "Hz",
+"lang": "en-us",
+"out": "ˌeɪtʃzˈiː"
+},
+{
+"text": "If",
+"lang": "en-us",
+"out": "ɪf"
+},
+{
+"text": "In",
+"lang": "en-us",
+"out": "ˈɪn"
+},
+{
+"text": "IndexedDB,",
+"lang": "en-us",
+"out": "ˈɪndɛkst dˌiːbˈiː,"
+},
+{
+"text": "Input",
+"lang": "en-us",
+"out": "ˈɪnpʊt"
+},
+{
+"text": "Intel",
+"lang": "en-us",
+"out": "ˈɪntɛl"
+},
+{
+"text": "It",
+"lang": "en-us",
+"out": "ɪt"
+},
+{
+"text": "It's",
+"lang": "en-us",
+"out": "ɪts"
+},
+{
+"text": "Its",
+"lang": "en-us",
+"out": "ɪts"
+},
+{
+"text": "Keep",
+"lang": "en-us",
+"out": "kˈiːp"
+},
+{
+"text": "Kokoro",
+"lang": "en-us",
+"out": "kəkˈɔːɹoʊ"
+},
+{
+"text": "Kokoro's",
+"lang": "en-us",
+"out": "kəkˈɔːɹoʊz"
+},
+{
+"text": "Kokoro-82M",
+"lang": "en-us",
+"out": "kəkˈɔːɹoʊ ˈeɪɾi tˈuː ˈɛm"
+},
+{
+"text": "LRU",
+"lang": "en-us",
+"out": "ˌɛlˌɑːɹjˈuː"
+},
+{
+"text": "Last",
+"lang": "en-us",
+"out": "lˈæst"
+},
+{
+"text": "Later",
+"lang": "en-us",
+"out": "lˈeɪɾɚ"
+},
+{
+"text": "Leave",
+"lang": "en-us",
+"out": "lˈiːv"
+},
+{
+"text": "Library:",
+"lang": "en-us",
+"out": "lˈaɪbɹɛɹi:"
+},
+{
+"text": "Limits",
+"lang": "en-us",
+"out": "lˈɪmɪts"
+},
+{
+"text": "Limits:",
+"lang": "en-us",
+"out": "lˈɪmɪts:"
+},
+{
+"text": "Load",
+"lang": "en-us",
+"out": "lˈoʊd"
+},
+{
+"text": "M2",
+"lang": "en-us",
+"out": "ˈɛm tˈuː"
+},
+{
+"text": "M2:",
+"lang": "en-us",
+"out": "ˈɛm tˈuː:"
+},
+{
+"text": "MB",
+"lang": "en-us",
+"out": "ˌɛmbˈiː"
+},
+{
+"text": "Mac,",
+"lang": "en-us",
+"out": "mˈæk,"
+},
+{
+"text": "Machine",
+"lang": "en-us",
+"out": "məʃˈiːn"
+},
+{
+"text": "Markdown",
+"lang": "en-us",
+"out": "mˈɑːɹkdaʊn"
+},
+{
+"text": "Marks",
+"lang": "en-us",
+"out": "mˈɑːɹks"
+},
+{
+"text": "Marks:",
+"lang": "en-us",
+"out": "mˈɑːɹks:"
+},
+{
+"text": "Measured",
+"lang": "en-us",
+"out": "mˈɛʒɚd"
+},
+{
+"text": "Model",
+"lang": "en-us",
+"out": "mˈɑːdəl"
+},
+{
+"text": "Most",
+"lang": "en-us",
+"out": "mˈoʊst"
+},
+{
+"text": "NVIDIA",
+"lang": "en-us",
+"out": "ˈɛnvˈɪdiə"
+},
+{
+"text": "Natural",
+"lang": "en-us",
+"out": "nˈætʃɚɹəl"
+},
+{
+"text": "Navigation:",
+"lang": "en-us",
+"out": "nˌævɪɡˈeɪʃən:"
+},
+{
+"text": "Needs",
+"lang": "en-us",
+"out": "nˈiːdz"
+},
+{
+"text": "Next",
+"lang": "en-us",
+"out": "nˈɛkst"
+},
+{
+"text": "No",
+"lang": "en-us",
+"out": "nˈoʊ"
+},
+{
+"text": "Not",
+"lang": "en-us",
+"out": "nˈɑːt"
+},
+{
+"text": "Note",
+"lang": "en-us",
+"out": "nˈoʊt"
+},
+{
+"text": "Notes",
+"lang": "en-us",
+"out": "nˈoʊts"
+},
+{
+"text": "Now",
+"lang": "en-us",
+"out": "nˈaʊ"
+},
+{
+"text": "Numbered",
+"lang": "en-us",
+"out": "nˈʌmbɚd"
+},
+{
+"text": "OCR",
+"lang": "en-us",
+"out": "ˌoʊsˌiːˈɑːɹ"
+},
+{
+"text": "OCR,",
+"lang": "en-us",
+"out": "ˌoʊsˌiːˈɑːɹ,"
+},
+{
+"text": "OCR.",
+"lang": "en-us",
+"out": "ˌoʊsˌiːˈɑːɹ."
+},
+{
+"text": "ONNX",
+"lang": "en-us",
+"out": "ˈɑːŋŋks"
+},
+{
+"text": "Ollama",
+"lang": "en-us",
+"out": "ɑːlˈɑːmə"
+},
+{
+"text": "On",
+"lang": "en-us",
+"out": "ˈɔn"
+},
+{
+"text": "One",
+"lang": "en-us",
+"out": "wˌʌn"
+},
+{
+"text": "Online",
+"lang": "en-us",
+"out": "ˈɑːnlaɪn"
+},
+{
+"text": "Only",
+"lang": "en-us",
+"out": "ˈoʊnli"
+},
+{
+"text": "Open",
+"lang": "en-us",
+"out": "ˈoʊpən"
+},
+{
+"text": "OpenAI-compatible",
+"lang": "en-us",
+"out": "ˈoʊpən ˌeɪˈaɪkəmpˈæɾᵻbəl"
+},
+{
+"text": "Options:",
+"lang": "en-us",
+"out": "ˈɑːpʃənz:"
+},
+{
+"text": "Other",
+"lang": "en-us",
+"out": "ˈʌðɚ"
+},
+{
+"text": "Other:",
+"lang": "en-us",
+"out": "ˈʌðɚ:"
+},
+{
+"text": "PC",
+"lang": "en-us",
+"out": "pˌiːsˈiː"
+},
+{
+"text": "PDF",
+"lang": "en-us",
+"out": "pˌiːdˌiːˈɛf"
+},
+{
+"text": "PDF,",
+"lang": "en-us",
+"out": "pˌiːdˌiːˈɛf,"
+},
+{
+"text": "PDFs",
+"lang": "en-us",
+"out": "pˌiːdˌiːˈɛf"
+},
+{
+"text": "Page",
+"lang": "en-us",
+"out": "pˈeɪdʒ"
+},
+{
+"text": "Pasted",
+"lang": "en-us",
+"out": "pˈeɪstᵻd"
+},
+{
+"text": "Pausing",
+"lang": "en-us",
+"out": "pˈɔːzɪŋ"
+},
+{
+"text": "Penguin",
+"lang": "en-us",
+"out": "pˈɛŋɡwɪn"
+},
+{
+"text": "Per-sentence",
+"lang": "en-us",
+"out": "pɜːsˈɛntəns"
+},
+{
+"text": "Picks",
+"lang": "en-us",
+"out": "pˈɪks"
+},
+{
+"text": "Pipeline:",
+"lang": "en-us",
+"out": "pˈaɪplaɪn:"
+},
+{
+"text": "Pitch-preserving",
+"lang": "en-us",
+"out": "pˈɪtʃpɹɪzˈɜːvɪŋ"
+},
+{
+"text": "Plain",
+"lang": "en-us",
+"out": "plˈeɪn"
+},
+{
+"text": "Platform",
+"lang": "en-us",
+"out": "plˈætfɔːɹm"
+},
+{
+"text": "Play/pause",
+"lang": "en-us",
+"out": "plˈeɪ slˈæʃ pˈɔːz"
+},
+{
+"text": "Playing",
+"lang": "en-us",
+"out": "plˈeɪɪŋ"
+},
+{
+"text": "Playing.",
+"lang": "en-us",
+"out": "plˈeɪɪŋ."
+},
+{
+"text": "Press",
+"lang": "en-us",
+"out": "pɹˈɛs"
+},
+{
+"text": "Prototype",
+"lang": "en-us",
+"out": "pɹˈoʊɾoʊtˌaɪp"
+},
+{
+"text": "Prototypes",
+"lang": "en-us",
+"out": "pɹˈoʊɾoʊtˌaɪps"
+},
+{
+"text": "Provider",
+"lang": "en-us",
+"out": "pɹəvˈaɪdɚ"
+},
+{
+"text": "Python",
+"lang": "en-us",
+"out": "pˈaɪθən"
+},
+{
+"text": "RAM.",
+"lang": "en-us",
+"out": "ɹˈæm."
+},
+{
+"text": "README",
+"lang": "en-us",
+"out": "ɹˈiːdmiː"
+},
+{
+"text": "RSVP",
+"lang": "en-us",
+"out": "ˌɑːɹɹˌɛsvˌiːpˈiː"
+},
+{
+"text": "RSVP,",
+"lang": "en-us",
+"out": "ˌɑːɹɹˌɛsvˌiːpˈiː,"
+},
+{
+"text": "Read",
+"lang": "en-us",
+"out": "ɹˈiːd"
+},
+{
+"text": "Reading",
+"lang": "en-us",
+"out": "ɹˈiːdɪŋ"
+},
+{
+"text": "Reading:",
+"lang": "en-us",
+"out": "ɹˈiːdɪŋ:"
+},
+{
+"text": "Reads",
+"lang": "en-us",
+"out": "ɹˈiːdz"
+},
+{
+"text": "Real",
+"lang": "en-us",
+"out": "ɹˈiːəl"
+},
+{
+"text": "Removing",
+"lang": "en-us",
+"out": "ɹᵻmˈuːvɪŋ"
+},
+{
+"text": "Review:",
+"lang": "en-us",
+"out": "ɹᵻvjˈuː:"
+},
+{
+"text": "Rewordings",
+"lang": "en-us",
+"out": "ɹᵻwˈɜːdɪŋz"
+},
+{
+"text": "Run",
+"lang": "en-us",
+"out": "ɹˈʌn"
+},
+{
+"text": "Running",
+"lang": "en-us",
+"out": "ɹˈʌnɪŋ"
+},
+{
+"text": "Runs",
+"lang": "en-us",
+"out": "ɹˈʌnz"
+},
+{
+"text": "Runtime",
+"lang": "en-us",
+"out": "ɹˈʌntaɪm"
+},
+{
+"text": "Runtime.",
+"lang": "en-us",
+"out": "ɹˈʌntaɪm."
+},
+{
+"text": "SHA-256,",
+"lang": "en-us",
+"out": "ʃˈɑː tˈuːhˈʌndɹɪd fˈɪfti sˈɪks,"
+},
+{
+"text": "Safari's",
+"lang": "en-us",
+"out": "sɐfˈɑːɹɹiz"
+},
+{
+"text": "Same",
+"lang": "en-us",
+"out": "sˈeɪm"
+},
+{
+"text": "Saving:",
+"lang": "en-us",
+"out": "sˈeɪvɪŋ:"
+},
+{
+"text": "See",
+"lang": "en-us",
+"out": "sˈiː"
+},
+{
+"text": "Set",
+"lang": "en-us",
+"out": "sˈɛt"
+},
+{
+"text": "Settings",
+"lang": "en-us",
+"out": "sˈɛɾɪŋz"
+},
+{
+"text": "Settings,",
+"lang": "en-us",
+"out": "sˈɛɾɪŋz,"
+},
+{
+"text": "Silicon",
+"lang": "en-us",
+"out": "sˈɪlɪkən"
+},
+{
+"text": "Silicon:",
+"lang": "en-us",
+"out": "sˈɪlɪkən:"
+},
+{
+"text": "Smart",
+"lang": "en-us",
+"out": "smˈɑːɹt"
+},
+{
+"text": "So",
+"lang": "en-us",
+"out": "sˈoʊ"
+},
+{
+"text": "Some",
+"lang": "en-us",
+"out": "sˌʌm"
+},
+{
+"text": "Speak",
+"lang": "en-us",
+"out": "spˈiːk"
+},
+{
+"text": "Speed",
+"lang": "en-us",
+"out": "spˈiːd"
+},
+{
+"text": "Speed-up",
+"lang": "en-us",
+"out": "spˈiːdˈʌp"
+},
+{
+"text": "Speed:",
+"lang": "en-us",
+"out": "spˈiːd:"
+},
+{
+"text": "Standalone.",
+"lang": "en-us",
+"out": "stˈændɐlˌoʊn."
+},
+{
+"text": "Status",
+"lang": "en-us",
+"out": "stˈæɾəs"
+},
+{
+"text": "Superseded",
+"lang": "en-us",
+"out": "sˈuːpɚsˌiːdᵻd"
+},
+{
+"text": "TXT/MD",
+"lang": "en-us",
+"out": "tˌiːˌɛkstˈiː slˈæʃ ˌɛmdˈiː"
+},
+{
+"text": "TXT/MD,",
+"lang": "en-us",
+"out": "tˌiːˌɛkstˈiː slˈæʃ ˌɛmdˈiː,"
+},
+{
+"text": "Text",
+"lang": "en-us",
+"out": "tˈɛkst"
+},
+{
+"text": "The",
+"lang": "en-us",
+"out": "ðə"
+},
+{
+"text": "There",
+"lang": "en-us",
+"out": "ðˈɛɹ"
+},
+{
+"text": "They're",
+"lang": "en-us",
+"out": "ðeɪɚ"
+},
+{
+"text": "This",
+"lang": "en-us",
+"out": "ðˈɪs"
+},
+{
+"text": "Threads",
+"lang": "en-us",
+"out": "θɹˈɛdz"
+},
+{
+"text": "Time-stretching",
+"lang": "en-us",
+"out": "tˈaɪmstɹˈɛtʃɪŋ"
+},
+{
+"text": "To",
+"lang": "en-us",
+"out": "tuː"
+},
+{
+"text": "Tops",
+"lang": "en-us",
+"out": "tˈɑːps"
+},
+{
+"text": "Tried,",
+"lang": "en-us",
+"out": "tɹˈaɪd,"
+},
+{
+"text": "Tuning",
+"lang": "en-us",
+"out": "tˈuːnɪŋ"
+},
+{
+"text": "Tuning:",
+"lang": "en-us",
+"out": "tˈuːnɪŋ:"
+},
+{
+"text": "Untested",
+"lang": "en-us",
+"out": "ʌntˈɛstᵻd"
+},
+{
+"text": "Until",
+"lang": "en-us",
+"out": "ʌntˈɪl"
+},
+{
+"text": "Up",
+"lang": "en-us",
+"out": "ˈʌp"
+},
+{
+"text": "Use",
+"lang": "en-us",
+"out": "jˈuːs"
+},
+{
+"text": "Using",
+"lang": "en-us",
+"out": "jˈuːzɪŋ"
+},
+{
+"text": "V",
+"lang": "en-us",
+"out": "vˈiː"
+},
+{
+"text": "Voice",
+"lang": "en-us",
+"out": "vˈɔɪs"
+},
+{
+"text": "WAV",
+"lang": "en-us",
+"out": "wˈæv"
+},
+{
+"text": "What",
+"lang": "en-us",
+"out": "wˌʌt"
+},
+{
+"text": "When",
+"lang": "en-us",
+"out": "wˌɛn"
+},
+{
+"text": "Whisper",
+"lang": "en-us",
+"out": "wˈɪspɚ"
+},
+{
+"text": "Windows",
+"lang": "en-us",
+"out": "wˈɪndoʊz"
+},
+{
+"text": "Windows,",
+"lang": "en-us",
+"out": "wˈɪndoʊz,"
+},
+{
+"text": "Windows.",
+"lang": "en-us",
+"out": "wˈɪndoʊz."
+},
+{
+"text": "Windows/Linux",
+"lang": "en-us",
+"out": "wˈɪndoʊz slˈæʃ lˈɪnʌks"
+},
+{
+"text": "Word",
+"lang": "en-us",
+"out": "wˈɜːd"
+},
+{
+"text": "You",
+"lang": "en-us",
+"out": "juː"
+},
+{
+"text": "Your",
+"lang": "en-us",
+"out": "jʊɹ"
+},
+{
+"text": "[3])",
+"lang": "en-us",
+"out": "θɹˈiː)"
+},
+{
+"text": "[Clarity",
+"lang": "en-us",
+"out": "klˈæɹᵻɾi"
+},
+{
+"text": "[focal",
+"lang": "en-us",
+"out": "fˈoʊkəl"
+},
+{
+"text": "a",
+"lang": "en-us",
+"out": "ˈeɪ"
+},
+{
+"text": "about",
+"lang": "en-us",
+"out": "ɐbˈaʊt"
+},
+{
+"text": "about.",
+"lang": "en-us",
+"out": "ɐbˈaʊt."
+},
+{
+"text": "accelerator",
+"lang": "en-us",
+"out": "ɐksˈɛlɚɹˌeɪɾɚ"
+},
+{
+"text": "accept",
+"lang": "en-us",
+"out": "ɐksˈɛpt"
+},
+{
+"text": "accepted",
+"lang": "en-us",
+"out": "ɐksˈɛptᵻd"
+},
+{
+"text": "accurate.",
+"lang": "en-us",
+"out": "ˈækjʊɹət."
+},
+{
+"text": "adapts",
+"lang": "en-us",
+"out": "ɐdˈæpts"
+},
+{
+"text": "adds",
+"lang": "en-us",
+"out": "ˈædz"
+},
+{
+"text": "af_heart's",
+"lang": "en-us",
+"out": "ˈæf hˈɑːɹts"
+},
+{
+"text": "af_nicole,",
+"lang": "en-us",
+"out": "ˈæf nɪkˈoʊl,"
+},
+{
+"text": "af_nova.",
+"lang": "en-us",
+"out": "ˈæf nˈoʊvə."
+},
+{
+"text": "af_river",
+"lang": "en-us",
+"out": "ˈæf ɹˈɪvɚ"
+},
+{
+"text": "after",
+"lang": "en-us",
+"out": "ˈæftɚ"
+},
+{
+"text": "again",
+"lang": "en-us",
+"out": "ɐɡˈɛn"
+},
+{
+"text": "again,",
+"lang": "en-us",
+"out": "ɐɡˈɛn,"
+},
+{
+"text": "against",
+"lang": "en-us",
+"out": "ɐɡˈɛnst"
+},
+{
+"text": "ahead",
+"lang": "en-us",
+"out": "ɐhˈɛd"
+},
+{
+"text": "ahead,",
+"lang": "en-us",
+"out": "ɐhˈɛd,"
+},
+{
+"text": "algorithm",
+"lang": "en-us",
+"out": "ˈælɡɚɹˌɪθəm"
+},
+{
+"text": "aligned",
+"lang": "en-us",
+"out": "ɐlˈaɪnd"
+},
+{
+"text": "all",
+"lang": "en-us",
+"out": "ˈɔːl"
+},
+{
+"text": "almost",
+"lang": "en-us",
+"out": "ˈɔːlmoʊst"
+},
+{
+"text": "along",
+"lang": "en-us",
+"out": "ɐlˈɔŋ"
+},
+{
+"text": "alongside",
+"lang": "en-us",
+"out": "ɐlˈɔŋsaɪd"
+},
+{
+"text": "aloud",
+"lang": "en-us",
+"out": "ɐlˈaʊd"
+},
+{
+"text": "aloud:",
+"lang": "en-us",
+"out": "ɐlˈaʊd:"
+},
+{
+"text": "already",
+"lang": "en-us",
+"out": "ɔːlɹˈɛdi"
+},
+{
+"text": "also",
+"lang": "en-us",
+"out": "ˈɔːlsoʊ"
+},
+{
+"text": "always",
+"lang": "en-us",
+"out": "ˈɔːlweɪz"
+},
+{
+"text": "am_eric",
+"lang": "en-us",
+"out": "æm ˈɛɹɪk"
+},
+{
+"text": "an",
+"lang": "en-us",
+"out": "æn"
+},
+{
+"text": "and",
+"lang": "en-us",
+"out": "ænd"
+},
+{
+"text": "animation",
+"lang": "en-us",
+"out": "ˌænɪmˈeɪʃən"
+},
+{
+"text": "any",
+"lang": "en-us",
+"out": "ˌɛni"
+},
+{
+"text": "apart",
+"lang": "en-us",
+"out": "ɐpˈɑːɹt"
+},
+{
+"text": "app",
+"lang": "en-us",
+"out": "ˈæp"
+},
+{
+"text": "app:",
+"lang": "en-us",
+"out": "ˈæp:"
+},
+{
+"text": "appears",
+"lang": "en-us",
+"out": "ɐpˈɪɹz"
+},
+{
+"text": "are",
+"lang": "en-us",
+"out": "ɑːɹ"
+},
+{
+"text": "aren't",
+"lang": "en-us",
+"out": "ˈɑːɹnt"
+},
+{
+"text": "as",
+"lang": "en-us",
+"out": "æz"
+},
+{
+"text": "at",
+"lang": "en-us",
+"out": "æt"
+},
+{
+"text": "audio",
+"lang": "en-us",
+"out": "ˈɔːdɪˌoʊ"
+},
+{
+"text": "audio's",
+"lang": "en-us",
+"out": "ˈɔːdɪˌoʊz"
+},
+{
+"text": "audio,",
+"lang": "en-us",
+"out": "ˈɔːdɪˌoʊ,"
+},
+{
+"text": "auto-matched",
+"lang": "en-us",
+"out": "ˈɔːɾoʊmˈætʃt"
+},
+{
+"text": "autoplay",
+"lang": "en-us",
+"out": "ˌɔːɾoʊplˈeɪ"
+},
+{
+"text": "averages",
+"lang": "en-us",
+"out": "ˈævɹɪdʒᵻz"
+},
+{
+"text": "awake",
+"lang": "en-us",
+"out": "ɐwˈeɪk"
+},
+{
+"text": "away.",
+"lang": "en-us",
+"out": "ɐwˈeɪ."
+},
+{
+"text": "back",
+"lang": "en-us",
+"out": "bˈæk"
+},
+{
+"text": "back.",
+"lang": "en-us",
+"out": "bˈæk."
+},
+{
+"text": "back;",
+"lang": "en-us",
+"out": "bˈæk;"
+},
+{
+"text": "background",
+"lang": "en-us",
+"out": "bˈækɡɹaʊnd"
+},
+{
+"text": "background,",
+"lang": "en-us",
+"out": "bˈækɡɹaʊnd,"
+},
+{
+"text": "backwards",
+"lang": "en-us",
+"out": "bˈækwɚdz"
+},
+{
+"text": "base",
+"lang": "en-us",
+"out": "bˈeɪs"
+},
+{
+"text": "base)",
+"lang": "en-us",
+"out": "bˈeɪs)"
+},
+{
+"text": "be",
+"lang": "en-us",
+"out": "bˈiː"
+},
+{
+"text": "became",
+"lang": "en-us",
+"out": "bɪkˈeɪm"
+},
+{
+"text": "because",
+"lang": "en-us",
+"out": "bɪkˈʌz"
+},
+{
+"text": "been",
+"lang": "en-us",
+"out": "bˌɪn"
+},
+{
+"text": "before",
+"lang": "en-us",
+"out": "bᵻfˈɔːɹ"
+},
+{
+"text": "being",
+"lang": "en-us",
+"out": "bˈiːɪŋ"
+},
+{
+"text": "below",
+"lang": "en-us",
+"out": "bᵻlˈoʊ"
+},
+{
+"text": "below)",
+"lang": "en-us",
+"out": "bᵻlˈoʊ)"
+},
+{
+"text": "benchmark",
+"lang": "en-us",
+"out": "bˈɛntʃmɑːɹk"
+},
+{
+"text": "benchmarks",
+"lang": "en-us",
+"out": "bˈɛntʃmɑːɹks"
+},
+{
+"text": "best",
+"lang": "en-us",
+"out": "bˈɛst"
+},
+{
+"text": "better.",
+"lang": "en-us",
+"out": "bˈɛɾɚ."
+},
+{
+"text": "between",
+"lang": "en-us",
+"out": "bᵻtwˈiːn"
+},
+{
+"text": "beyond",
+"lang": "en-us",
+"out": "bᵻjˈɔnd"
+},
+{
+"text": "big",
+"lang": "en-us",
+"out": "bˈɪɡ"
+},
+{
+"text": "bit",
+"lang": "en-us",
+"out": "bˈɪt"
+},
+{
+"text": "block",
+"lang": "en-us",
+"out": "blˈɑːk"
+},
+{
+"text": "blocks",
+"lang": "en-us",
+"out": "blˈɑːks"
+},
+{
+"text": "book",
+"lang": "en-us",
+"out": "bˈʊk"
+},
+{
+"text": "book,",
+"lang": "en-us",
+"out": "bˈʊk,"
+},
+{
+"text": "books",
+"lang": "en-us",
+"out": "bˈʊks"
+},
+{
+"text": "books,",
+"lang": "en-us",
+"out": "bˈʊks,"
+},
+{
+"text": "bootstrap",
+"lang": "en-us",
+"out": "bˈuːtstɹæp"
+},
+{
+"text": "boundaries,",
+"lang": "en-us",
+"out": "bˈaʊndɚɹiz,"
+},
+{
+"text": "browser",
+"lang": "en-us",
+"out": "bɹˈaʊzɚ"
+},
+{
+"text": "browser's",
+"lang": "en-us",
+"out": "bɹˈaʊzɚz"
+},
+{
+"text": "browser,",
+"lang": "en-us",
+"out": "bɹˈaʊzɚ,"
+},
+{
+"text": "browser.",
+"lang": "en-us",
+"out": "bɹˈaʊzɚ."
+},
+{
+"text": "browser:",
+"lang": "en-us",
+"out": "bɹˈaʊzɚ:"
+},
+{
+"text": "buffer",
+"lang": "en-us",
+"out": "bˈʌfɚ"
+},
+{
+"text": "buffered",
+"lang": "en-us",
+"out": "bˈʌfɚd"
+},
+{
+"text": "buffering",
+"lang": "en-us",
+"out": "bˈʌfɚɹɪŋ"
+},
+{
+"text": "built",
+"lang": "en-us",
+"out": "bˈɪlt"
+},
+{
+"text": "built-in",
+"lang": "en-us",
+"out": "bˈɪltˈɪn"
+},
+{
+"text": "but",
+"lang": "en-us",
+"out": "bˌʌt"
+},
+{
+"text": "button)",
+"lang": "en-us",
+"out": "bˈʌʔn)"
+},
+{
+"text": "buttons).",
+"lang": "en-us",
+"out": "bˈʌʔnz)."
+},
+{
+"text": "by",
+"lang": "en-us",
+"out": "bˈaɪ"
+},
+{
+"text": "cache",
+"lang": "en-us",
+"out": "kˈæʃ"
+},
+{
+"text": "cache.",
+"lang": "en-us",
+"out": "kˈæʃ."
+},
+{
+"text": "cached",
+"lang": "en-us",
+"out": "kˈæʃt"
+},
+{
+"text": "cached.",
+"lang": "en-us",
+"out": "kˈæʃt."
+},
+{
+"text": "caches",
+"lang": "en-us",
+"out": "kˈæʃᵻz"
+},
+{
+"text": "call;",
+"lang": "en-us",
+"out": "kˈɔːl;"
+},
+{
+"text": "can",
+"lang": "en-us",
+"out": "kˈæn"
+},
+{
+"text": "can't",
+"lang": "en-us",
+"out": "kˈænt"
+},
+{
+"text": "candidate",
+"lang": "en-us",
+"out": "kˈændᵻdˌeɪt"
+},
+{
+"text": "candidates",
+"lang": "en-us",
+"out": "kˈændᵻdˌeɪts"
+},
+{
+"text": "captured",
+"lang": "en-us",
+"out": "kˈæptʃɚd"
+},
+{
+"text": "centred",
+"lang": "en-us",
+"out": "sˈɛntəd"
+},
+{
+"text": "change",
+"lang": "en-us",
+"out": "tʃˈeɪndʒ"
+},
+{
+"text": "change,",
+"lang": "en-us",
+"out": "tʃˈeɪndʒ,"
+},
+{
+"text": "changes",
+"lang": "en-us",
+"out": "tʃˈeɪndʒᵻz"
+},
+{
+"text": "changing",
+"lang": "en-us",
+"out": "tʃˈeɪndʒɪŋ"
+},
+{
+"text": "chapters",
+"lang": "en-us",
+"out": "tʃˈæptɚz"
+},
+{
+"text": "cheap",
+"lang": "en-us",
+"out": "tʃˈiːp"
+},
+{
+"text": "cheaper",
+"lang": "en-us",
+"out": "tʃˈiːpɚ"
+},
+{
+"text": "check",
+"lang": "en-us",
+"out": "tʃˈɛk"
+},
+{
+"text": "chip,",
+"lang": "en-us",
+"out": "tʃˈɪp,"
+},
+{
+"text": "choice,",
+"lang": "en-us",
+"out": "tʃˈɔɪs,"
+},
+{
+"text": "choose",
+"lang": "en-us",
+"out": "tʃˈuːz"
+},
+{
+"text": "chooses",
+"lang": "en-us",
+"out": "tʃˈuːzᵻz"
+},
+{
+"text": "chosen",
+"lang": "en-us",
+"out": "tʃˈoʊzən"
+},
+{
+"text": "chunking.",
+"lang": "en-us",
+"out": "tʃˈʌŋkɪŋ."
+},
+{
+"text": "clarity",
+"lang": "en-us",
+"out": "klˈæɹᵻɾi"
+},
+{
+"text": "clarity,",
+"lang": "en-us",
+"out": "klˈæɹᵻɾi,"
+},
+{
+"text": "clarity-at-high-speed)",
+"lang": "en-us",
+"out": "klˈæɹᵻɾiæthˈaɪspˈiːd)"
+},
+{
+"text": "clean",
+"lang": "en-us",
+"out": "klˈiːn"
+},
+{
+"text": "cleanup,",
+"lang": "en-us",
+"out": "klˈiːnʌp,"
+},
+{
+"text": "clearer.",
+"lang": "en-us",
+"out": "klˈɪɹɚ."
+},
+{
+"text": "clearly",
+"lang": "en-us",
+"out": "klˈɪɹli"
+},
+{
+"text": "clipped",
+"lang": "en-us",
+"out": "klˈɪpt"
+},
+{
+"text": "clock",
+"lang": "en-us",
+"out": "klˈɑːk"
+},
+{
+"text": "clock.",
+"lang": "en-us",
+"out": "klˈɑːk."
+},
+{
+"text": "code",
+"lang": "en-us",
+"out": "kˈoʊd"
+},
+{
+"text": "columns",
+"lang": "en-us",
+"out": "kˈɑːlʌmz"
+},
+{
+"text": "come",
+"lang": "en-us",
+"out": "kˈʌm"
+},
+{
+"text": "committed",
+"lang": "en-us",
+"out": "kəmˈɪɾᵻd"
+},
+{
+"text": "comparison,",
+"lang": "en-us",
+"out": "kəmpˈæɹɪsən,"
+},
+{
+"text": "compiled",
+"lang": "en-us",
+"out": "kəmpˈaɪld"
+},
+{
+"text": "complete",
+"lang": "en-us",
+"out": "kəmplˈiːt"
+},
+{
+"text": "computer,",
+"lang": "en-us",
+"out": "kəmpjˈuːɾɚ,"
+},
+{
+"text": "consonants,",
+"lang": "en-us",
+"out": "kˈɑːnsənənts,"
+},
+{
+"text": "control",
+"lang": "en-us",
+"out": "kəntɹˈoʊl"
+},
+{
+"text": "control.",
+"lang": "en-us",
+"out": "kəntɹˈoʊl."
+},
+{
+"text": "controls",
+"lang": "en-us",
+"out": "kəntɹˈoʊlz"
+},
+{
+"text": "copied",
+"lang": "en-us",
+"out": "kˈɑːpɪd"
+},
+{
+"text": "copy",
+"lang": "en-us",
+"out": "kˈɑːpi"
+},
+{
+"text": "cores",
+"lang": "en-us",
+"out": "kˈɔːɹz"
+},
+{
+"text": "cores.",
+"lang": "en-us",
+"out": "kˈɔːɹz."
+},
+{
+"text": "costs",
+"lang": "en-us",
+"out": "kˈɔsts"
+},
+{
+"text": "count,",
+"lang": "en-us",
+"out": "kˈaʊnt,"
+},
+{
+"text": "covers,",
+"lang": "en-us",
+"out": "kˈʌvɚz,"
+},
+{
+"text": "cuDNN",
+"lang": "en-us",
+"out": "kˈuː dˌiːˌɛnˈɛn"
+},
+{
+"text": "cumulatively,",
+"lang": "en-us",
+"out": "kjˈuːmjʊlətˌɪvli,"
+},
+{
+"text": "current",
+"lang": "en-us",
+"out": "kˈɜːɹənt"
+},
+{
+"text": "cut",
+"lang": "en-us",
+"out": "kˈʌt"
+},
+{
+"text": "cuts",
+"lang": "en-us",
+"out": "kˈʌts"
+},
+{
+"text": "data",
+"lang": "en-us",
+"out": "dˈeɪɾə"
+},
+{
+"text": "data:",
+"lang": "en-us",
+"out": "dˈeɪɾə:"
+},
+{
+"text": "decides",
+"lang": "en-us",
+"out": "dᵻsˈaɪdz"
+},
+{
+"text": "default",
+"lang": "en-us",
+"out": "dᵻfˈɔlt"
+},
+{
+"text": "defaults",
+"lang": "en-us",
+"out": "dᵻfˈɔlts"
+},
+{
+"text": "depends",
+"lang": "en-us",
+"out": "dᵻpˈɛndz"
+},
+{
+"text": "details.",
+"lang": "en-us",
+"out": "diːtˈeɪlz."
+},
+{
+"text": "detected.",
+"lang": "en-us",
+"out": "dɪtˈɛktᵻd."
+},
+{
+"text": "detection",
+"lang": "en-us",
+"out": "dɪtˈɛkʃən"
+},
+{
+"text": "detection,",
+"lang": "en-us",
+"out": "dɪtˈɛkʃən,"
+},
+{
+"text": "detects",
+"lang": "en-us",
+"out": "dɪtˈɛkts"
+},
+{
+"text": "device",
+"lang": "en-us",
+"out": "dɪvˈaɪs"
+},
+{
+"text": "devices",
+"lang": "en-us",
+"out": "dɪvˈaɪsᵻz"
+},
+{
+"text": "didn't",
+"lang": "en-us",
+"out": "dˈɪdnt"
+},
+{
+"text": "diff",
+"lang": "en-us",
+"out": "dˈɪf"
+},
+{
+"text": "different",
+"lang": "en-us",
+"out": "dˈɪfɹənt"
+},
+{
+"text": "differently",
+"lang": "en-us",
+"out": "dˈɪfɹəntli"
+},
+{
+"text": "differently,",
+"lang": "en-us",
+"out": "dˈɪfɹəntli,"
+},
+{
+"text": "differs.",
+"lang": "en-us",
+"out": "dˈɪfɚz."
+},
+{
+"text": "directory.",
+"lang": "en-us",
+"out": "dᵻɹˈɛktɚɹi."
+},
+{
+"text": "directory:",
+"lang": "en-us",
+"out": "dᵻɹˈɛktɚɹi:"
+},
+{
+"text": "discourse",
+"lang": "en-us",
+"out": "dˈɪskɔːɹs"
+},
+{
+"text": "disk",
+"lang": "en-us",
+"out": "dˈɪsk"
+},
+{
+"text": "disk:",
+"lang": "en-us",
+"out": "dˈɪsk:"
+},
+{
+"text": "display",
+"lang": "en-us",
+"out": "dɪsplˈeɪ"
+},
+{
+"text": "do",
+"lang": "en-us",
+"out": "dˈuː"
+},
+{
+"text": "document",
+"lang": "en-us",
+"out": "dˈɑːkjuːmənt"
+},
+{
+"text": "does",
+"lang": "en-us",
+"out": "dˈʌz"
+},
+{
+"text": "does,",
+"lang": "en-us",
+"out": "dˈʌz,"
+},
+{
+"text": "doesn't",
+"lang": "en-us",
+"out": "dˈʌzənt"
+},
+{
+"text": "doesn't.",
+"lang": "en-us",
+"out": "dˈʌzənt."
+},
+{
+"text": "don't",
+"lang": "en-us",
+"out": "dˈoʊnt"
+},
+{
+"text": "done.",
+"lang": "en-us",
+"out": "dˈʌn."
+},
+{
+"text": "down",
+"lang": "en-us",
+"out": "dˈaʊn"
+},
+{
+"text": "drift.",
+"lang": "en-us",
+"out": "dɹˈɪft."
+},
+{
+"text": "drivers.",
+"lang": "en-us",
+"out": "dɹˈaɪvɚz."
+},
+{
+"text": "dropped",
+"lang": "en-us",
+"out": "dɹˈɑːpt"
+},
+{
+"text": "drops",
+"lang": "en-us",
+"out": "dɹˈɑːps"
+},
+{
+"text": "durations",
+"lang": "en-us",
+"out": "dʊɹɹˈeɪʃənz"
+},
+{
+"text": "durations.",
+"lang": "en-us",
+"out": "dʊɹɹˈeɪʃənz."
+},
+{
+"text": "each",
+"lang": "en-us",
+"out": "ˈiːtʃ"
+},
+{
+"text": "earlier",
+"lang": "en-us",
+"out": "ˈɜːlɪɚ"
+},
+{
+"text": "earlier.",
+"lang": "en-us",
+"out": "ˈɜːlɪɚ."
+},
+{
+"text": "edition",
+"lang": "en-us",
+"out": "ᵻdˈɪʃən"
+},
+{
+"text": "effect",
+"lang": "en-us",
+"out": "ɪfˈɛkt"
+},
+{
+"text": "either",
+"lang": "en-us",
+"out": "ˈiːðɚ"
+},
+{
+"text": "elements.",
+"lang": "en-us",
+"out": "ˈɛlɪmənts."
+},
+{
+"text": "else",
+"lang": "en-us",
+"out": "ˈɛls"
+},
+{
+"text": "elsewhere",
+"lang": "en-us",
+"out": "ˈɛlswɛɹ"
+},
+{
+"text": "empty",
+"lang": "en-us",
+"out": "ˈɛmpti"
+},
+{
+"text": "ends.",
+"lang": "en-us",
+"out": "ˈɛndz."
+},
+{
+"text": "engine",
+"lang": "en-us",
+"out": "ˈɛndʒɪn"
+},
+{
+"text": "engine).",
+"lang": "en-us",
+"out": "ˈɛndʒɪn)."
+},
+{
+"text": "engine.",
+"lang": "en-us",
+"out": "ˈɛndʒɪn."
+},
+{
+"text": "error",
+"lang": "en-us",
+"out": "ˈɛɹɚ"
+},
+{
+"text": "errors",
+"lang": "en-us",
+"out": "ˈɛɹɚz"
+},
+{
+"text": "espeak",
+"lang": "en-us",
+"out": "ˈiːspiːk"
+},
+{
+"text": "estimated",
+"lang": "en-us",
+"out": "ˈɛstᵻmˌeɪɾᵻd"
+},
+{
+"text": "estimates",
+"lang": "en-us",
+"out": "ˈɛstᵻməts"
+},
+{
+"text": "estimates,",
+"lang": "en-us",
+"out": "ˈɛstᵻməts,"
+},
+{
+"text": "eval",
+"lang": "en-us",
+"out": "ɪvˈæl"
+},
+{
+"text": "evals.",
+"lang": "en-us",
+"out": "ɪvˈælz."
+},
+{
+"text": "evaluation",
+"lang": "en-us",
+"out": "ɪvˌæljuːˈeɪʃən"
+},
+{
+"text": "every",
+"lang": "en-us",
+"out": "ˈɛvɹi"
+},
+{
+"text": "everything",
+"lang": "en-us",
+"out": "ˈɛvɹɪθˌɪŋ"
+},
+{
+"text": "exact",
+"lang": "en-us",
+"out": "ɛɡzˈækt"
+},
+{
+"text": "exact.",
+"lang": "en-us",
+"out": "ɛɡzˈækt."
+},
+{
+"text": "exactly.",
+"lang": "en-us",
+"out": "ɛɡzˈæktli."
+},
+{
+"text": "example,",
+"lang": "en-us",
+"out": "ɛɡzˈæmpəl,"
+},
+{
+"text": "execution",
+"lang": "en-us",
+"out": "ˌɛksɪkjˈuːʃən"
+},
+{
+"text": "exhaustive",
+"lang": "en-us",
+"out": "ɛɡzˈɔːstɪv"
+},
+{
+"text": "expected",
+"lang": "en-us",
+"out": "ɛkspˈɛktᵻd"
+},
+{
+"text": "experiment",
+"lang": "en-us",
+"out": "ɛkspˈɛɹɪmənt"
+},
+{
+"text": "explains",
+"lang": "en-us",
+"out": "ɛksplˈeɪnz"
+},
+{
+"text": "extra",
+"lang": "en-us",
+"out": "ˈɛkstɹə"
+},
+{
+"text": "extrapolates",
+"lang": "en-us",
+"out": "ɛkstɹˈæpəlˌeɪts"
+},
+{
+"text": "fail",
+"lang": "en-us",
+"out": "fˈeɪl"
+},
+{
+"text": "failing,",
+"lang": "en-us",
+"out": "fˈeɪlɪŋ,"
+},
+{
+"text": "fails",
+"lang": "en-us",
+"out": "fˈeɪlz"
+},
+{
+"text": "failures",
+"lang": "en-us",
+"out": "fˈeɪlɪɹz"
+},
+{
+"text": "fall",
+"lang": "en-us",
+"out": "fˈɔːl"
+},
+{
+"text": "fallback,",
+"lang": "en-us",
+"out": "fˈɔːlbæk,"
+},
+{
+"text": "fallback.",
+"lang": "en-us",
+"out": "fˈɔːlbæk."
+},
+{
+"text": "falling",
+"lang": "en-us",
+"out": "fˈɔːlɪŋ"
+},
+{
+"text": "falls",
+"lang": "en-us",
+"out": "fˈɔːlz"
+},
+{
+"text": "fast",
+"lang": "en-us",
+"out": "fˈæst"
+},
+{
+"text": "fast,",
+"lang": "en-us",
+"out": "fˈæst,"
+},
+{
+"text": "fast.",
+"lang": "en-us",
+"out": "fˈæst."
+},
+{
+"text": "faster",
+"lang": "en-us",
+"out": "fˈæstɚ"
+},
+{
+"text": "faster,",
+"lang": "en-us",
+"out": "fˈæstɚ,"
+},
+{
+"text": "faster:",
+"lang": "en-us",
+"out": "fˈæstɚ:"
+},
+{
+"text": "fastest",
+"lang": "en-us",
+"out": "fˈæstɪst"
+},
+{
+"text": "fastest.",
+"lang": "en-us",
+"out": "fˈæstɪst."
+},
+{
+"text": "features",
+"lang": "en-us",
+"out": "fˈiːtʃɚz"
+},
+{
+"text": "female",
+"lang": "en-us",
+"out": "fˈiːmeɪl"
+},
+{
+"text": "fetches",
+"lang": "en-us",
+"out": "fˈɛtʃᵻz"
+},
+{
+"text": "few",
+"lang": "en-us",
+"out": "fjˈuː"
+},
+{
+"text": "file.",
+"lang": "en-us",
+"out": "fˈaɪl."
+},
+{
+"text": "files.",
+"lang": "en-us",
+"out": "fˈaɪlz."
+},
+{
+"text": "final",
+"lang": "en-us",
+"out": "fˈaɪnəl"
+},
+{
+"text": "finished",
+"lang": "en-us",
+"out": "fˈɪnɪʃt"
+},
+{
+"text": "first",
+"lang": "en-us",
+"out": "fˈɜːst"
+},
+{
+"text": "first,",
+"lang": "en-us",
+"out": "fˈɜːst,"
+},
+{
+"text": "fit",
+"lang": "en-us",
+"out": "fˈɪt"
+},
+{
+"text": "fix",
+"lang": "en-us",
+"out": "fˈɪks"
+},
+{
+"text": "fixed",
+"lang": "en-us",
+"out": "fˈɪkst"
+},
+{
+"text": "fixes",
+"lang": "en-us",
+"out": "fˈɪksᵻz"
+},
+{
+"text": "fixture.",
+"lang": "en-us",
+"out": "fˈɪkstʃɚ."
+},
+{
+"text": "flags",
+"lang": "en-us",
+"out": "flˈæɡz"
+},
+{
+"text": "focal",
+"lang": "en-us",
+"out": "fˈoʊkəl"
+},
+{
+"text": "Prototypes Each folder is a self-contained experiment toward one reader app: a speed reader for EPUB/PDF books that can read aloud with a natural voice, skip what shouldn't be read, and always show the real page.",
+"lang": "en-us",
+"out": "pɹˈoʊɾoʊtˌaɪps ˈiːtʃ fˈoʊldɚɹ ɪz ɐ sˈɛlfkəntˈeɪnd ɛkspˈɛɹɪmənt təwˈɔːɹd wˈʌn ɹˈiːdɚɹ ˈæp: ɐ spˈiːd ɹˈiːdɚ fɔːɹ ˈiːpʌb slˈæʃ pˌiːdˌiːˈɛf bˈʊks ðæt kæn ɹˈiːd ɐlˈaʊd wɪð ɐ nˈætʃɚɹəl vˈɔɪs, skˈɪp wʌt ʃˌʊdənt biː ɹˈɛd, ænd ˈɔːlweɪz ʃˈoʊ ðə ɹˈiːəl pˈeɪdʒ."
+},
+{
+"text": "Each one has its own README with the details.",
+"lang": "en-us",
+"out": "ˈiːtʃ wˈʌn hɐz ɪts ˈoʊn ɹˈiːdmiː wɪððə diːtˈeɪlz."
+},
+{
+"text": "This page records what each prototype covers, what it can't do yet, and how they relate.",
+"lang": "en-us",
+"out": "ðɪs pˈeɪdʒ ɹˈɛkɚdz wʌt ˈiːtʃ pɹˈoʊɾoʊtˌaɪp kˈʌvɚz, wˌʌt ɪt kˈænt dˈuː jˈɛt, ænd hˌaʊ ðeɪ ɹᵻlˈeɪt."
+},
+{
+"text": "Run everything from this directory.",
+"lang": "en-us",
+"out": "ɹˈʌn ˈɛvɹɪθˌɪŋ fɹʌm ðɪs dᵻɹˈɛktɚɹi."
+},
+{
+"text": "Prototypes don't import from each other: shared code is copied (for example, , and from ).",
+"lang": "en-us",
+"out": "pɹˈoʊɾoʊtˌaɪps dˈoʊnt ɪmpˈɔːɹt fɹʌm ˈiːtʃ ˈʌðɚ: ʃˈɛɹd kˈoʊd ɪz kˈɑːpɪd (fɔːɹ ɛɡzˈæmpəl, , ænd fɹʌm )."
+},
+{
+"text": "A fix to one copy has to be made in the others by hand.",
+"lang": "en-us",
+"out": "ɐ fˈɪks tə wˈʌn kˈɑːpi hɐz təbi mˌeɪd ɪnðɪ ˈʌðɚz baɪ hˈænd."
+},
+{
+"text": "At a glance Prototype What it proves Input Runs on Status --- --- --- --- --- [natural_voice](natural_voice/README.md) Kokoro-82M can read a document aloud faster than real time on a PC Pasted text, .txt/.md Python server, port 8765.",
+"lang": "en-us",
+"out": "æɾə ɡlˈæns pɹˈoʊɾoʊtˌaɪp wʌt ɪt pɹˈuːvz ˈɪnpʊt ɹˈʌnz ˌɔn stˈæɾəs nˈætʃɚɹəl vˈɔɪs(nˈætʃɚɹəl vˈɔɪs slˈæʃ ɹˈiːdmiː.ˌɛmdˈiː) kəkˈɔːɹoʊ ˈeɪɾi tˈuː ˈɛm kæn ɹˈiːd ɐ dˈɑːkjuːmənt ɐlˈaʊd fˈæstɚ ðɐn ɹˈiːəl tˈaɪm ˌɔn ɐ pˌiːsˈiː pˈeɪstᵻd tˈɛkst, .tˌiːˌɛkstˈiː slˈæʃ.ˌɛmdˈiː pˈaɪθən sˈɜːvɚ, pˈɔːɹt ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪd sˈɪksti fˈaɪv."
+},
+{
+"text": "CUDA or CPU Superseded by focal_voice.",
+"lang": "en-us",
+"out": "kjˈuːdə ɔːɹ sˌiːpˌiːjˈuː sˈuːpɚsˌiːdᵻd baɪ fˈoʊkəl vˈɔɪs."
+},
+{
+"text": "Doesn't start as committed (see below) [natural_voice_mac](natural_voice_mac/README.md) The same on Apple Silicon through CoreML Pasted text, .txt/.md Python server, port 8765.",
+"lang": "en-us",
+"out": "dˈʌzənt stˈɑːɹt æz kəmˈɪɾᵻd (sˈiː bᵻlˌoʊ) nˈætʃɚɹəl vˈɔɪs mˈæk(nˈætʃɚɹəl vˈɔɪs mˈæk slˈæʃ ɹˈiːdmiː.ˌɛmdˈiː) ðə sˈeɪm ˌɔn ˈæpəl sˈɪlɪkən θɹuː kˈɔːɹ ˌɛmˈɛl pˈeɪstᵻd tˈɛkst, .tˌiːˌɛkstˈiː slˈæʃ.ˌɛmdˈiː pˈaɪθən sˈɜːvɚ, pˈɔːɹt ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪd sˈɪksti fˈaɪv."
+},
+{
+"text": "Picks CoreML, CUDA, DirectML or CPU Most complete reader [skip_marker](skip_marker/README.md) AI-assisted marking of what not to read (headers, page numbers, notes, front matter…) and of what to say differently, reviewed like a diff on the real page EPUB, PDF Browser plus Python server, port 8766.",
+"lang": "en-us",
+"out": "pˈɪks kˈɔːɹ ˌɛmˈɛl, kjˈuːdə, dᵻɹˈɛkt ˌɛmˈɛl ɔːɹ sˌiːpˌiːjˈuː mˈoʊst kəmplˈiːt ɹˈiːdɚ skˈɪp mˈɑːɹkɚ(skˈɪp mˈɑːɹkɚ slˈæʃ ɹˈiːdmiː.ˌɛmdˈiː) ˌeɪˈaɪɐsˈɪstᵻd mˈɑːɹkɪŋ ʌv wʌt nˌɑːt tə ɹˈiːd (hˈɛdɚz, pˈeɪdʒ nˈʌmbɚz, nˈoʊts, fɹˈʌnt mˈæɾɚ…) ænd ʌv wʌt tə sˈeɪ dˈɪfɹəntli, ɹᵻvjˈuːd lˈaɪk ɐ dˈɪf ɔnðə ɹˈiːəl pˈeɪdʒ ˈiːpʌb, pˌiːdˌiːˈɛf bɹˈaʊzɚ plˈʌs pˈaɪθən sˈɜːvɚ, pˈɔːɹt ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪd sˈɪksti sˈɪks."
+},
+{
+"text": ", OpenAI-compatible APIs or the Anthropic API Standalone.",
+"lang": "en-us",
+"out": ", ˈoʊpən ˌeɪˈaɪkəmpˈæɾᵻbəl ˌeɪpˌiːˈaɪz ɔːɹ ðɪ ænθɹˈɑːpɪk ˌeɪpˌiːˈaɪ stˈændɐlˌoʊn."
+},
+{
+"text": "Not yet used by the reader How they fit together: 1.",
+"lang": "en-us",
+"out": "nˌɑːt jˈɛt jˈuːzd baɪ ðə ɹˈiːdɚ hˌaʊ ðeɪ fˈɪt təɡˈɛðɚ: wˈʌn."
+},
+{
+"text": "and led to the voice engine in .",
+"lang": "en-us",
+"out": "ænd lˈɛd tə ðə vˈɔɪs ˈɛndʒɪn ˈɪn ."
+},
+{
+"text": "makes skip maps that should load (see \"Next integration step\").",
+"lang": "en-us",
+"out": "mˌeɪks skˈɪp mˈæps ðæt ʃˌʊd lˈoʊd (sˈiː \"nˈɛkst ˌɪntᵻɡɹˈeɪʃən stˈɛp\")."
+},
+{
+"text": "natural_voice Covers: - Kokoro-82M on ONNX Runtime with a CUDA DLL bootstrap and CPU fallback.",
+"lang": "en-us",
+"out": "nˈætʃɚɹəl vˈɔɪs kˈʌvɚz: kəkˈɔːɹoʊ ˈeɪɾi tˈuː ˈɛm ˌɔn ˈɑːŋŋks ɹˈʌntaɪm wɪð ɐ kjˈuːdə dˌiːˌɛlˈɛl bˈuːtstɹæp ænd sˌiːpˌiːjˈuː fˈɔːlbæk."
+},
+{
+"text": "- Markdown cleanup, sentence splitting and chunking.",
+"lang": "en-us",
+"out": "mˈɑːɹkdaʊn klˈiːnʌp, sˈɛntəns splˈɪɾɪŋ ænd tʃˈʌŋkɪŋ."
+},
+{
+"text": "- Per-sentence WAV with timings.",
+"lang": "en-us",
+"out": "pɜːsˈɛntəns dˌʌbəljˌuːˌeɪvˈiː wɪð tˈaɪmɪŋz."
+},
+{
+"text": "- Pitch-preserving 1–4× playback in the browser.",
+"lang": "en-us",
+"out": "pˈɪtʃpɹɪzˈɜːvɪŋ wˈʌn fˈɔːɹ tˈaɪmz plˈeɪbæk ɪnðə bɹˈaʊzɚ."
+},
+{
+"text": "- A live display of synthesis speed and buffer status.",
+"lang": "en-us",
+"out": "ɐ lˈaɪv dɪsplˈeɪ ʌv sˈɪnθəsˌɪs spˈiːd ænd bˈʌfɚ stˈæɾəs."
+},
+{
+"text": "Limits: - Broken imports: the modules still import from (an earlier package name), so fails with .",
+"lang": "en-us",
+"out": "lˈɪmɪts: bɹˈoʊkən ɪmpˈɔːɹts: ðə mˈɑːdʒuːlz stˈɪl ɪmpˈɔːɹt fɹʌm (ɐn ˈɜːlɪɚ pˈækɪdʒ nˈeɪm), sˌoʊ fˈeɪlz wɪð ."
+},
+{
+"text": "Changing those imports to fixes it.",
+"lang": "en-us",
+"out": "tʃˈeɪndʒɪŋ ðoʊz ɪmpˈɔːɹts tə fˈɪksᵻz ɪt."
+},
+{
+"text": "- Plain text and markdown only: no EPUB, PDF, library or saved position.",
+"lang": "en-us",
+"out": "plˈeɪn tˈɛkst ænd mˈɑːɹkdaʊn ˈoʊnli: nˈoʊ ˈiːpʌb, pˌiːdˌiːˈɛf, lˈaɪbɹɛɹi ɔːɹ sˈeɪvd pəzˈɪʃən."
+},
+{
+"text": "- Highlighting is per sentence, not per word.",
+"lang": "en-us",
+"out": "hˈaɪlaɪɾɪŋ ɪz pɜː sˈɛntəns, nˌɑːt pɜː wˈɜːd."
+},
+{
+"text": "- English voices only.",
+"lang": "en-us",
+"out": "ˈɪŋɡlɪʃ vˈɔɪsᵻz ˈoʊnli."
+},
+{
+"text": "- Hardware is chosen with flags ( , ), not detected.",
+"lang": "en-us",
+"out": "hˈɑːɹdwɛɹ ɪz tʃˈoʊzən wɪð flˈæɡz ( , ), nˌɑːt dɪtˈɛktᵻd."
+},
+{
+"text": "natural_voice_mac Covers: the same app as natural_voice, tuned for Apple Silicon: - the CoreML execution provider (Neural Engine, then GPU), falling back to CPU per op; - a compiled model cached after the first run.",
+"lang": "en-us",
+"out": "nˈætʃɚɹəl vˈɔɪs mˈæk kˈʌvɚz: ðə sˈeɪm ˈæp æz nˈætʃɚɹəl vˈɔɪs, tˈuːnd fɔːɹ ˈæpəl sˈɪlɪkən: ðə kˈɔːɹ ˌɛmˈɛl ˌɛksɪkjˈuːʃən pɹəvˈaɪdɚ (nˈʊɹɹəl ˈɛndʒɪn, ðˈɛn dʒˌiːpˌiːjˈuː), fˈɔːlɪŋ bˈæk tə sˌiːpˌiːjˈuː pɜːɹ ˈɑːp; ɐ kəmpˈaɪld mˈɑːdəl kˈæʃt ˈæftɚ ðə fˈɜːst ɹˈʌn."
+},
+{
+"text": "Limits: - Same features as natural_voice: text and markdown only, per-sentence highlighting, English only.",
+"lang": "en-us",
+"out": "lˈɪmɪts: sˈeɪm fˈiːtʃɚz æz nˈætʃɚɹəl vˈɔɪs: tˈɛkst ænd mˈɑːɹkdaʊn ˈoʊnli, pɜːsˈɛntəns hˈaɪlaɪɾɪŋ, ˈɪŋɡlɪʃ ˈoʊnli."
+},
+{
+"text": "- The speed table in its README gives expected ranges per chip, not measurements.",
+"lang": "en-us",
+"out": "ðə spˈiːd tˈeɪbəl ɪn ɪts ɹˈiːdmiː ɡˈɪvz ɛkspˈɛktᵻd ɹˈeɪndʒᵻz pɜː tʃˈɪp, nˌɑːt mˈɛʒɚmənts."
+},
+{
+"text": "- Duplicates natural_voice almost line for line.",
+"lang": "en-us",
+"out": "dˈuːplᵻkˌeɪts nˈætʃɚɹəl vˈɔɪs ˈɔːlmoʊst lˈaɪn fɔːɹ lˈaɪn."
+},
+{
+"text": "- CoreML can fail on some Kokoro sentences with onnxruntime 1.24.",
+"lang": "en-us",
+"out": "kˈɔːɹ ˌɛmˈɛl kæn fˈeɪl ˌɔn sˌʌm kəkˈɔːɹoʊ sˈɛntənsᵻz wɪð ˈɑːŋŋksɹəntˌaɪm wˈʌn pɔɪnt tˈuː fˈɔːɹ."
+},
+{
+"text": "focal_voice detects this and falls back; this prototype doesn't.",
+"lang": "en-us",
+"out": "fˈoʊkəl vˈɔɪs dɪtˈɛkts ðɪs ænd fˈɔːlz bˈæk; ðɪs pɹˈoʊɾoʊtˌaɪp dˈʌzənt."
+},
+{
+"text": "focal_reader Covers: - Reading: RSVP, one word at a time, aligned on its focus letter, with smart pauses and a slow start.",
+"lang": "en-us",
+"out": "fˈoʊkəl ɹˈiːdɚ kˈʌvɚz: ɹˈiːdɪŋ: ˌɑːɹɹˌɛsvˌiːpˈiː, wˈʌn wˈɜːd æɾə tˈaɪm, ɐlˈaɪnd ˌɔn ɪts fˈoʊkəs lˈɛɾɚ, wɪð smˈɑːɹt pˈɔːzᵻz ænd ɐ slˈoʊ stˈɑːɹt."
+},
+{
+"text": "- Formats: EPUB 2/3, PDF with a text layer, TXT/MD and HTML.",
+"lang": "en-us",
+"out": "fˈɔːɹmæts: ˈiːpʌb tˈuː slˈæʃ θɹˈiː, pˌiːdˌiːˈɛf wɪð ɐ tˈɛkst lˈeɪɚ, tˌiːˌɛkstˈiː slˈæʃ ˌɛmdˈiː ænd ˌeɪtʃtˌiːˌɛmˈɛl."
+},
+{
+"text": "- Navigation: chapters from the EPUB nav/NCX or the PDF outline.",
+"lang": "en-us",
+"out": "nˌævɪɡˈeɪʃən: tʃˈæptɚz fɹʌmðɪ ˈiːpʌb nˈæv slˈæʃ ˌɛnsˌiːˈɛks ɔːɹ ðə pˌiːdˌiːˈɛf ˈaʊtlaɪn."
+},
+{
+"text": "- Library: books stored in IndexedDB, with progress and estimated time left.",
+"lang": "en-us",
+"out": "lˈaɪbɹɛɹi: bˈʊks stˈɔːɹd ɪn ˈɪndɛkst dˌiːbˈiː, wɪð pɹˈɑːɡɹɛs ænd ˈɛstᵻmˌeɪɾᵻd tˈaɪm lˈɛft."
+},
+{
+"text": "- Page view: the original book with the current word highlighted.",
+"lang": "en-us",
+"out": "pˈeɪdʒ vjˈuː: ðɪ ɚɹˈɪdʒɪnəl bˈʊk wɪððə kˈɜːɹənt wˈɜːd hˈaɪlaɪɾᵻd."
+},
+{
+"text": "EPUB in a sandboxed frame, PDF rendered by pdf.js.",
+"lang": "en-us",
+"out": "ˈiːpʌb ɪn ɐ sˈændbɑːkst fɹˈeɪm, pˌiːdˌiːˈɛf ɹˈɛndɚd baɪ pˌiːdˌiːˈɛf.dʒˌeɪˈɛs."
+},
+{
+"text": "- Note markers: footnote markers (¹, , [3]) are left out of the word stream.",
+"lang": "en-us",
+"out": "nˈoʊt mˈɑːɹkɚz: fˈʊtnoʊt mˈɑːɹkɚz (wˈʌn, , θɹˈiː) ɑːɹ lˈɛft ˌaʊɾəv ðə wˈɜːd stɹˈiːm."
+},
+{
+"text": "- Read aloud: browser voices with auto-matched pace, voice-max detection and stall recovery.",
+"lang": "en-us",
+"out": "ɹˈiːd ɐlˈaʊd: bɹˈaʊzɚ vˈɔɪsᵻz wɪð ˈɔːɾoʊmˈætʃt pˈeɪs, vˈɔɪsmˈæks dɪtˈɛkʃən ænd stˈɔːl ɹᵻkˈʌvɚɹi."
+},
+{
+"text": "- Other: keeps the screen awake while playing; full keyboard control.",
+"lang": "en-us",
+"out": "ˈʌðɚ: kˈiːps ðə skɹˈiːn ɐwˈeɪk wˌaɪl plˈeɪɪŋ; fˈʊl kˈiːbɔːɹd kəntɹˈoʊl."
+},
+{
+"text": "Limits: - No OCR, so scanned PDFs can't be read.",
+"lang": "en-us",
+"out": "lˈɪmɪts: nˈoʊ ˌoʊsˌiːˈɑːɹ, sˌoʊ skˈænd pˌiːdˌiːˈɛfs kˈænt biː ɹˈɛd."
+},
+{
+"text": "- PDFs with columns or rotated text may come out in the wrong word order.",
+"lang": "en-us",
+"out": "pˌiːdˌiːˈɛfs wɪð kˈɑːlʌmz ɔːɹ ɹoʊtˈeɪɾᵻd tˈɛkst mˈeɪ kˈʌm ˈaʊt ɪnðə ɹˈɔŋ wˈɜːd ˈɔːɹdɚ."
+},
+{
+"text": "- Browser voices vary.",
+"lang": "en-us",
+"out": "bɹˈaʊzɚ vˈɔɪsᵻz vˈɛɹi."
+},
+{
+"text": "Online voices may not report word boundaries, and then the display can't follow them.",
+"lang": "en-us",
+"out": "ˈɑːnlaɪn vˈɔɪsᵻz mˈeɪ nˌɑːt ɹᵻpˈɔːɹt wˈɜːd bˈaʊndɚɹiz, ænd ðˈɛn ðə dɪsplˈeɪ kˈænt fˈɑːloʊ ðˌɛm."
+},
+{
+"text": "- Reads every word apart from note markers.",
+"lang": "en-us",
+"out": "ɹˈiːdz ˈɛvɹi wˈɜːd ɐpˈɑːɹt fɹʌm nˈoʊt mˈɑːɹkɚz."
+},
+{
+"text": "Running headers, page numbers and front matter are all read; see skip_marker.",
+"lang": "en-us",
+"out": "ɹˈʌnɪŋ hˈɛdɚz, pˈeɪdʒ nˈʌmbɚz ænd fɹˈʌnt mˈæɾɚɹ ɑːɹ ˈɔːl ɹˈɛd; sˈiː skˈɪp mˈɑːɹkɚ."
+},
+{
+"text": "focal_voice Covers: everything focal_reader does, plus Kokoro as the read-aloud engine.",
+"lang": "en-us",
+"out": "fˈoʊkəl vˈɔɪs kˈʌvɚz: ˈɛvɹɪθˌɪŋ fˈoʊkəl ɹˈiːdɚ dˈʌz, plˈʌs kəkˈɔːɹoʊ æz ðə ɹˈiːdɐlˈaʊd ˈɛndʒɪn."
+},
+{
+"text": "- Hardware: detects the platform, benchmarks once and keeps the fastest provider.",
+"lang": "en-us",
+"out": "hˈɑːɹdwɛɹ: dɪtˈɛkts ðə plˈætfɔːɹm, bˈɛntʃmɑːɹks wˈʌns ænd kˈiːps ðə fˈæstɪst pɹəvˈaɪdɚ."
+},
+{
+"text": "Falls back to CPU at run time.",
+"lang": "en-us",
+"out": "fˈɔːlz bˈæk tə sˌiːpˌiːjˈuː æt ɹˈʌn tˈaɪm."
+},
+{
+"text": "- Word timing: exact per-word timings from a model copy that reports phoneme durations.",
+"lang": "en-us",
+"out": "wˈɜːd tˈaɪmɪŋ: ɛɡzˈækt pɜːwˈɜːd tˈaɪmɪŋz fɹʌm ɐ mˈɑːdəl kˈɑːpi ðæt ɹᵻpˈɔːɹts fˈoʊniːm dʊɹɹˈeɪʃənz."
+},
+{
+"text": "- Display sync: frame-accurate, a median of 1–2 ms off in testing.",
+"lang": "en-us",
+"out": "dɪsplˈeɪ sˈɪŋk: fɹˈeɪmˈækjʊɹət, ɐ mˈiːdiːən ʌv wˈʌn tˈuː ˌɛmˈɛs ˈɔf ɪn tˈɛstɪŋ."
+},
+{
+"text": "- Speed: Kokoro speaks up to 1.3×, then the browser time-stretches up to about 2.4×.",
+"lang": "en-us",
+"out": "spˈiːd: kəkˈɔːɹoʊ spˈiːks ˌʌp tə wˈʌn pɔɪnt θɹˈiː tˈaɪmz, ðˈɛn ðə bɹˈaʊzɚ tˈaɪmstɹˈɛtʃᵻz ˌʌp tʊ ɐbˌaʊt tˈuː pɔɪnt fˈɔːɹ tˈaɪmz."
+},
+{
+"text": "The split was chosen from Whisper word-error tests, and the voice list is ranked for clarity at speed.",
+"lang": "en-us",
+"out": "ðə splˈɪt wʌz tʃˈoʊzən fɹʌm wˈɪspɚ wˈɜːdˈɛɹɚ tˈɛsts, ænd ðə vˈɔɪs lˈɪst ɪz ɹˈæŋkt fɔːɹ klˈæɹᵻɾi æt spˈiːd."
+},
+{
+"text": "- Buffering: adapts to synthesis speed, with a fast start.",
+"lang": "en-us",
+"out": "bˈʌfɚɹɪŋ: ɐdˈæpts tə sˈɪnθəsˌɪs spˈiːd, wɪð ɐ fˈæst stˈɑːɹt."
+},
+{
+"text": "- Controls: media keys and Now Playing.",
+"lang": "en-us",
+"out": "kəntɹˈoʊlz: mˈiːdiːə kˈiːz ænd nˈaʊ plˈeɪɪŋ."
+},
+{
+"text": "- Fallback: if the server is missing or failing, read aloud uses browser voices.",
+"lang": "en-us",
+"out": "fˈɔːlbæk: ɪf ðə sˈɜːvɚɹ ɪz mˈɪsɪŋ ɔːɹ fˈeɪlɪŋ, ɹˈiːd ɐlˈaʊd jˈuːsᵻz bɹˈaʊzɚ vˈɔɪsᵻz."
+},
+{
+"text": "Limits: - The natural voice is English only (American and British).",
+"lang": "en-us",
+"out": "lˈɪmɪts: ðə nˈætʃɚɹəl vˈɔɪs ɪz ˈɪŋɡlɪʃ ˈoʊnli (ɐmˈɛɹɪkən ænd bɹˈɪɾɪʃ)."
+},
+{
+"text": "Other languages need a browser voice.",
+"lang": "en-us",
+"out": "ˈʌðɚ lˈæŋɡwɪdʒᵻz nˈiːd ɐ bɹˈaʊzɚ vˈɔɪs."
+},
+{
+"text": "- Tops out near 1800 wpm.",
+"lang": "en-us",
+"out": "tˈɑːps ˈaʊt nˌɪɹ wˈʌn θˈaʊzənd ˈeɪthˈʌndɹɪd dˌʌbəljˌuːpˌiːˈɛm."
+},
+{
+"text": "Clarity drops well before that: about 34% word error at 600 wpm with the default voice.",
+"lang": "en-us",
+"out": "klˈæɹᵻɾi dɹˈɑːps wˈɛl bᵻfˌɔːɹ ðˈæt: ɐbˌaʊt θˈɜːɾi fˈɔːɹ pɚsˈɛnt wˈɜːd ˈɛɹɚɹ æt sˈɪkshˈʌndɹɪd dˌʌbəljˌuːpˌiːˈɛm wɪððə dᵻfˈɔlt vˈɔɪs."
+},
+{
+"text": "In 1990, Dr. Smith paid $3.50 for 12 apples at 4:30 p.m. on Main St., i.e. a bargain.",
+"lang": "en-us",
+"out": "ɪn nˈaɪntiːnhˈʌndɹɪd nˈaɪnti, dˈɑːktɚ. smˈɪθ pˈeɪd dˈɑːlɚ θɹˈiː pɔɪnt fˈaɪv zˈiəɹoʊ fɔːɹ twˈɛlv ˈæpəlz æt fˈɔːɹ:θˈɜːɾi pˈiː.ˈɛm. ˌɔn mˈeɪnstɹˌiːt., ˈaɪ.ˈiː. ɐ bˈɑːɹɡɪn."
+},
+{
+"text": "\"Hello,\" she said (quietly) — and left…",
+"lang": "en-us",
+"out": "\"həlˈoʊ,\" ʃiː sˈɛd (kwˈaɪətli) — ænd lˈɛft…"
+},
+{
+"text": "It’s the 21st of March; don't panic!",
+"lang": "en-us",
+"out": "ɪts ðə twˈɛnti fˈɜːst ʌv mˈɑːɹtʃ; dˈoʊnt pˈænɪk!"
+},
+{
+"text": "\"1990\"),",
+"lang": "en-gb",
+"out": "\"nˈaɪntiːnhˈʌndɹɪdən nˈaɪnti\"),"
+},
+{
+"text": "\"Book",
+"lang": "en-gb",
+"out": "\"bˈʊk"
+},
+{
+"text": "\"Next",
+"lang": "en-gb",
+"out": "\"nˈɛkst"
+},
+{
+"text": "\"do",
+"lang": "en-gb",
+"out": "\"dˈuː"
+},
+{
+"text": "\"gods\").",
+"lang": "en-gb",
+"out": "\"ɡˈɒdz\")."
+},
+{
+"text": "\"gods∗\"",
+"lang": "en-gb",
+"out": "\"ɡˈɒdz ˈastəɹˌɪsk\""
+},
+{
+"text": "\"i.e.\"",
+"lang": "en-gb",
+"out": "\"ˈaɪ.ˈiː.\""
+},
+{
+"text": "\"that",
+"lang": "en-gb",
+"out": "\"ðˈat"
+},
+{
+"text": "(\"IV",
+"lang": "en-gb",
+"out": "(\"ɹˌəʊmən fˈɔː"
+},
+{
+"text": "(American",
+"lang": "en-gb",
+"out": "(ɐmˈɛɹɪkən"
+},
+{
+"text": "(GPU),",
+"lang": "en-gb",
+"out": "(dʒˌiːpˌiːjˈuː),"
+},
+{
+"text": "(Neural",
+"lang": "en-gb",
+"out": "(njˈuːɹəl"
+},
+{
+"text": "(SMT",
+"lang": "en-gb",
+"out": "(ˌɛsˌɛmtˈiː"
+},
+{
+"text": "(UI,",
+"lang": "en-gb",
+"out": "(jˌuːˈaɪ,"
+},
+{
+"text": "(Whisper",
+"lang": "en-gb",
+"out": "(wˈɪspə"
+},
+{
+"text": "(an",
+"lang": "en-gb",
+"out": "(an"
+},
+{
+"text": "(for",
+"lang": "en-gb",
+"out": "(fɔː"
+},
+{
+"text": "(headers,",
+"lang": "en-gb",
+"out": "(hˈɛdəz,"
+},
+{
+"text": "(it",
+"lang": "en-gb",
+"out": "(ɪt"
+},
+{
+"text": "(macOS",
+"lang": "en-gb",
+"out": "(mˈak ˌəʊˈɛs"
+},
+{
+"text": "(natural",
+"lang": "en-gb",
+"out": "(nˈatʃəɹəl"
+},
+{
+"text": "(on",
+"lang": "en-gb",
+"out": "(ˈɒn"
+},
+{
+"text": "(or",
+"lang": "en-gb",
+"out": "(ɔː"
+},
+{
+"text": "(see",
+"lang": "en-gb",
+"out": "(sˈiː"
+},
+{
+"text": "(the",
+"lang": "en-gb",
+"out": "(ðə"
+},
+{
+"text": "(time-stretching).",
+"lang": "en-gb",
+"out": "(tˈaɪmstɹˈɛtʃɪŋ)."
+},
+{
+"text": "+17",
+"lang": "en-gb",
+"out": "plˈʌs sˈɛvəntˌiːn"
+},
+{
+"text": ".txt/.md",
+"lang": "en-gb",
+"out": ".tˌiːˌɛkstˈiː slˈaʃ.ˌɛmdˈiː"
+},
+{
+"text": "0",
+"lang": "en-gb",
+"out": "zˈiəɹəʊ"
+},
+{
+"text": "1.",
+"lang": "en-gb",
+"out": "wˈɒn."
+},
+{
+"text": "1.24,",
+"lang": "en-gb",
+"out": "wˈɒn pɔɪnt tˈuː fˈɔː,"
+},
+{
+"text": "1.24.",
+"lang": "en-gb",
+"out": "wˈɒn pɔɪnt tˈuː fˈɔː."
+},
+{
+"text": "1.3×",
+"lang": "en-gb",
+"out": "wˈɒn pɔɪnt θɹˈiː tˈaɪmz"
+},
+{
+"text": "1.3×,",
+"lang": "en-gb",
+"out": "wˈɒn pɔɪnt θɹˈiː tˈaɪmz,"
+},
+{
+"text": "1.5–1.8×",
+"lang": "en-gb",
+"out": "wˈɒn pɔɪnt fˈaɪv wˈɒn pɔɪnt ˈeɪt tˈaɪmz"
+},
+{
+"text": "10%",
+"lang": "en-gb",
+"out": "tˈɛn pəsˈɛnt"
+},
+{
+"text": "100",
+"lang": "en-gb",
+"out": "wˈɒnhˈʌndɹɪd"
+},
+{
+"text": "100%",
+"lang": "en-gb",
+"out": "wˈɒnhˈʌndɹɪd pəsˈɛnt"
+},
+{
+"text": "100k-word",
+"lang": "en-gb",
+"out": "wˈɒnhˈʌndɹɪd kˈeɪwˈɜːd"
+},
+{
+"text": "120",
+"lang": "en-gb",
+"out": "wˈɒnhˈʌndɹɪdən twˈɛnti"
+},
+{
+"text": "13\"",
+"lang": "en-gb",
+"out": "θˈɜːtiːn\""
+},
+{
+"text": "13\",",
+"lang": "en-gb",
+"out": "θˈɜːtiːn\","
+},
+{
+"text": "18%",
+"lang": "en-gb",
+"out": "ˈeɪtiːn pəsˈɛnt"
+},
+{
+"text": "1800",
+"lang": "en-gb",
+"out": "wˈɒn θˈaʊzənd ˈeɪthˈʌndɹɪd"
+},
+{
+"text": "1–2",
+"lang": "en-gb",
+"out": "wˈɒn tˈuː"
+},
+{
+"text": "1–4×",
+"lang": "en-gb",
+"out": "wˈɒn fˈɔː tˈaɪmz"
+},
+{
+"text": "2",
+"lang": "en-gb",
+"out": "tˈuː"
+},
+{
+"text": "2.",
+"lang": "en-gb",
+"out": "tˈuː."
+},
+{
+"text": "2.4×.",
+"lang": "en-gb",
+"out": "tˈuː pɔɪnt fˈɔː tˈaɪmz."
+},
+{
+"text": "2.5",
+"lang": "en-gb",
+"out": "tˈuː pɔɪnt fˈaɪv"
+},
+{
+"text": "2.5×",
+"lang": "en-gb",
+"out": "tˈuː pɔɪnt fˈaɪv tˈaɪmz"
+},
+{
+"text": "2.5×.",
+"lang": "en-gb",
+"out": "tˈuː pɔɪnt fˈaɪv tˈaɪmz."
+},
+{
+"text": "2/3,",
+"lang": "en-gb",
+"out": "tˈuː slˈaʃ θɹˈiː,"
+},
+{
+"text": "200",
+"lang": "en-gb",
+"out": "tˈuːhˈʌndɹɪd"
+},
+{
+"text": "21%",
+"lang": "en-gb",
+"out": "twˈɛnti wˈɒn pəsˈɛnt"
+},
+{
+"text": "216",
+"lang": "en-gb",
+"out": "tˈuːhˈʌndɹɪdən sˈɪkstiːn"
+},
+{
+"text": "22",
+"lang": "en-gb",
+"out": "twˈɛnti tˈuː"
+},
+{
+"text": "24",
+"lang": "en-gb",
+"out": "twˈɛnti fˈɔː"
+},
+{
+"text": "25",
+"lang": "en-gb",
+"out": "twˈɛnti fˈaɪv"
+},
+{
+"text": "28",
+"lang": "en-gb",
+"out": "twˈɛnti ˈeɪt"
+},
+{
+"text": "28%",
+"lang": "en-gb",
+"out": "twˈɛnti ˈeɪt pəsˈɛnt"
+},
+{
+"text": "3.",
+"lang": "en-gb",
+"out": "θɹˈiː."
+},
+{
+"text": "3.5×",
+"lang": "en-gb",
+"out": "θɹˈiː pɔɪnt fˈaɪv tˈaɪmz"
+},
+{
+"text": "3.9×",
+"lang": "en-gb",
+"out": "θɹˈiː pɔɪnt nˈaɪn tˈaɪmz"
+},
+{
+"text": "30",
+"lang": "en-gb",
+"out": "θˈɜːti"
+},
+{
+"text": "310",
+"lang": "en-gb",
+"out": "θɹˈiːhˈʌndɹɪdən tˈɛn"
+},
+{
+"text": "34%",
+"lang": "en-gb",
+"out": "θˈɜːti fˈɔː pəsˈɛnt"
+},
+{
+"text": "36",
+"lang": "en-gb",
+"out": "θˈɜːti sˈɪks"
+},
+{
+"text": "38%",
+"lang": "en-gb",
+"out": "θˈɜːti ˈeɪt pəsˈɛnt"
+},
+{
+"text": "4",
+"lang": "en-gb",
+"out": "fˈɔː"
+},
+{
+"text": "4,",
+"lang": "en-gb",
+"out": "fˈɔː,"
+},
+{
+"text": "41%",
+"lang": "en-gb",
+"out": "fˈɔːti wˈɒn pəsˈɛnt"
+},
+{
+"text": "45",
+"lang": "en-gb",
+"out": "fˈɔːti fˈaɪv"
+},
+{
+"text": "45%",
+"lang": "en-gb",
+"out": "fˈɔːti fˈaɪv pəsˈɛnt"
+},
+{
+"text": "450",
+"lang": "en-gb",
+"out": "fˈɔːhˈʌndɹɪdən fˈɪfti"
+},
+{
+"text": "450–750",
+"lang": "en-gb",
+"out": "fˈɔːhˈʌndɹɪdən fˈɪfti sˈɛvənhˈʌndɹɪdən fˈɪfti"
+},
+{
+"text": "48%",
+"lang": "en-gb",
+"out": "fˈɔːti ˈeɪt pəsˈɛnt"
+},
+{
+"text": "500–900",
+"lang": "en-gb",
+"out": "fˈaɪvhˈʌndɹɪd nˈaɪnhˈʌndɹɪd"
+},
+{
+"text": "540",
+"lang": "en-gb",
+"out": "fˈaɪvhˈʌndɹɪdən fˈɔːti"
+},
+{
+"text": "55",
+"lang": "en-gb",
+"out": "fˈɪfti fˈaɪv"
+},
+{
+"text": "6+",
+"lang": "en-gb",
+"out": "sˈɪks plˈʌs"
+},
+{
+"text": "60",
+"lang": "en-gb",
+"out": "sˈɪksti"
+},
+{
+"text": "600",
+"lang": "en-gb",
+"out": "sˈɪkshˈʌndɹɪd"
+},
+{
+"text": "62%",
+"lang": "en-gb",
+"out": "sˈɪksti tˈuː pəsˈɛnt"
+},
+{
+"text": "63%",
+"lang": "en-gb",
+"out": "sˈɪksti θɹˈiː pəsˈɛnt"
+},
+{
+"text": "71%.",
+"lang": "en-gb",
+"out": "sˈɛvənti wˈɒn pəsˈɛnt."
+},
+{
+"text": "73%",
+"lang": "en-gb",
+"out": "sˈɛvənti θɹˈiː pəsˈɛnt"
+},
+{
+"text": "750",
+"lang": "en-gb",
+"out": "sˈɛvənhˈʌndɹɪdən fˈɪfti"
+},
+{
+"text": "8",
+"lang": "en-gb",
+"out": "ˈeɪt"
+},
+{
+"text": "8%",
+"lang": "en-gb",
+"out": "ˈeɪt pəsˈɛnt"
+},
+{
+"text": "8).",
+"lang": "en-gb",
+"out": "ˈeɪt)."
+},
+{
+"text": "80%",
+"lang": "en-gb",
+"out": "ˈeɪti pəsˈɛnt"
+},
+{
+"text": "8765,",
+"lang": "en-gb",
+"out": "ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪdən sˈɪksti fˈaɪv,"
+},
+{
+"text": "8765.",
+"lang": "en-gb",
+"out": "ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪdən sˈɪksti fˈaɪv."
+},
+{
+"text": "8766.",
+"lang": "en-gb",
+"out": "ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪdən sˈɪksti sˈɪks."
+},
+{
+"text": "9%",
+"lang": "en-gb",
+"out": "nˈaɪn pəsˈɛnt"
+},
+{
+"text": "A",
+"lang": "en-gb",
+"out": "ˈeɪ"
+},
+{
+"text": "AI",
+"lang": "en-gb",
+"out": "ˌeɪˈaɪ"
+},
+{
+"text": "AI-assisted",
+"lang": "en-gb",
+"out": "ˌeɪˈaɪɐsˈɪstɪd"
+},
+{
+"text": "API",
+"lang": "en-gb",
+"out": "ˌeɪpˌiːˈaɪ"
+},
+{
+"text": "APIs",
+"lang": "en-gb",
+"out": "ˌeɪpˌiːˈaɪz"
+},
+{
+"text": "After",
+"lang": "en-gb",
+"out": "ˈaftə"
+},
+{
+"text": "All",
+"lang": "en-gb",
+"out": "ˈɔːl"
+},
+{
+"text": "American",
+"lang": "en-gb",
+"out": "ɐmˈɛɹɪkən"
+},
+{
+"text": "Anthropic",
+"lang": "en-gb",
+"out": "anθɹˈɒpɪk"
+},
+{
+"text": "Anything",
+"lang": "en-gb",
+"out": "ˈɛnɪθˌɪŋ"
+},
+{
+"text": "Apple",
+"lang": "en-gb",
+"out": "ˈapəl"
+},
+{
+"text": "At",
+"lang": "en-gb",
+"out": "at"
+},
+{
+"text": "Audio",
+"lang": "en-gb",
+"out": "ˈɔːdɪˌəʊ"
+},
+{
+"text": "Auto-match",
+"lang": "en-gb",
+"out": "ˈɔːtəʊmˈatʃ"
+},
+{
+"text": "Automatic",
+"lang": "en-gb",
+"out": "ˌɔːtəmˈatɪk"
+},
+{
+"text": "Avoid",
+"lang": "en-gb",
+"out": "ɐvˈɔɪd"
+},
+{
+"text": "Base",
+"lang": "en-gb",
+"out": "bˈeɪs"
+},
+{
+"text": "Before",
+"lang": "en-gb",
+"out": "bɪfˈɔː"
+},
+{
+"text": "Beyond",
+"lang": "en-gb",
+"out": "bɪjˈɒnd"
+},
+{
+"text": "Bluetooth",
+"lang": "en-gb",
+"out": "blˈuːtuːθ"
+},
+{
+"text": "Both",
+"lang": "en-gb",
+"out": "bˈəʊθ"
+},
+{
+"text": "British",
+"lang": "en-gb",
+"out": "bɹˈɪtɪʃ"
+},
+{
+"text": "British).",
+"lang": "en-gb",
+"out": "bɹˈɪtɪʃ)."
+},
+{
+"text": "Broken",
+"lang": "en-gb",
+"out": "bɹˈəʊkən"
+},
+{
+"text": "Browser",
+"lang": "en-gb",
+"out": "bɹˈaʊzə"
+},
+{
+"text": "Buffering:",
+"lang": "en-gb",
+"out": "bˈʌfəɹɪŋ:"
+},
+{
+"text": "CLI",
+"lang": "en-gb",
+"out": "klˈaɪ"
+},
+{
+"text": "CPU",
+"lang": "en-gb",
+"out": "sˌiːpˌiːjˈuː"
+},
+{
+"text": "CPU,",
+"lang": "en-gb",
+"out": "sˌiːpˌiːjˈuː,"
+},
+{
+"text": "CPUs.",
+"lang": "en-gb",
+"out": "sˌiːpˌiːjˈuː."
+},
+{
+"text": "CUDA",
+"lang": "en-gb",
+"out": "kjˈuːdə"
+},
+{
+"text": "CUDA,",
+"lang": "en-gb",
+"out": "kjˈuːdə,"
+},
+{
+"text": "Centre,",
+"lang": "en-gb",
+"out": "sˈɛntə,"
+},
+{
+"text": "Changing",
+"lang": "en-gb",
+"out": "tʃˈeɪndʒɪŋ"
+},
+{
+"text": "Charts",
+"lang": "en-gb",
+"out": "tʃˈɑːts"
+},
+{
+"text": "Choosing",
+"lang": "en-gb",
+"out": "tʃˈuːzɪŋ"
+},
+{
+"text": "Chrome",
+"lang": "en-gb",
+"out": "kɹˈəʊm"
+},
+{
+"text": "Chrome's",
+"lang": "en-gb",
+"out": "kɹˈəʊmz"
+},
+{
+"text": "Clarity",
+"lang": "en-gb",
+"out": "klˈaɹɪti"
+},
+{
+"text": "Claude",
+"lang": "en-gb",
+"out": "klˈɔːd"
+},
+{
+"text": "Control",
+"lang": "en-gb",
+"out": "kəntɹˈəʊl"
+},
+{
+"text": "Controls:",
+"lang": "en-gb",
+"out": "kəntɹˈəʊlz:"
+},
+{
+"text": "CoreML",
+"lang": "en-gb",
+"out": "kˈɔːɹ ˌɛmˈɛl"
+},
+{
+"text": "CoreML,",
+"lang": "en-gb",
+"out": "kˈɔːɹ ˌɛmˈɛl,"
+},
+{
+"text": "Correct",
+"lang": "en-gb",
+"out": "kəɹˈɛkt"
+},
+{
+"text": "Covers:",
+"lang": "en-gb",
+"out": "kˈʌvəz:"
+},
+{
+"text": "DLL",
+"lang": "en-gb",
+"out": "dˌiːˌɛlˈɛl"
+},
+{
+"text": "DirectML",
+"lang": "en-gb",
+"out": "daɪɹˈɛkt ˌɛmˈɛl"
+},
+{
+"text": "DirectML,",
+"lang": "en-gb",
+"out": "daɪɹˈɛkt ˌɛmˈɛl,"
+},
+{
+"text": "Display",
+"lang": "en-gb",
+"out": "dɪsplˈeɪ"
+},
+{
+"text": "Doesn't",
+"lang": "en-gb",
+"out": "dˈʌzənt"
+},
+{
+"text": "Duplicates",
+"lang": "en-gb",
+"out": "djˈuːplɪkˌeɪts"
+},
+{
+"text": "EPUB",
+"lang": "en-gb",
+"out": "ˈiːpʌb"
+},
+{
+"text": "EPUB,",
+"lang": "en-gb",
+"out": "ˈiːpʌb,"
+},
+{
+"text": "EPUB.",
+"lang": "en-gb",
+"out": "ˈiːpʌb."
+},
+{
+"text": "EPUB/PDF",
+"lang": "en-gb",
+"out": "ˈiːpʌb slˈaʃ pˌiːdˌiːˈɛf"
+},
+{
+"text": "Each",
+"lang": "en-gb",
+"out": "ˈiːtʃ"
+},
+{
+"text": "Efficiency",
+"lang": "en-gb",
+"out": "ɪfˈɪʃənsi"
+},
+{
+"text": "Engine,",
+"lang": "en-gb",
+"out": "ˈɛndʒɪn,"
+},
+{
+"text": "Engine/GPU),",
+"lang": "en-gb",
+"out": "ˈɛndʒɪn slˈaʃ dʒˌiːpˌiːjˈuː),"
+},
+{
+"text": "English",
+"lang": "en-gb",
+"out": "ˈɪŋɡlɪʃ"
+},
+{
+"text": "English.",
+"lang": "en-gb",
+"out": "ˈɪŋɡlɪʃ."
+},
+{
+"text": "Everything",
+"lang": "en-gb",
+"out": "ˈɛvɹɪθˌɪŋ"
+},
+{
+"text": "Exports:",
+"lang": "en-gb",
+"out": "ˈɛkspɔːts:"
+},
+{
+"text": "Fallback:",
+"lang": "en-gb",
+"out": "fˈɔːlbak:"
+},
+{
+"text": "Falls",
+"lang": "en-gb",
+"out": "fˈɔːlz"
+},
+{
+"text": "Fast",
+"lang": "en-gb",
+"out": "fˈast"
+},
+{
+"text": "Files",
+"lang": "en-gb",
+"out": "fˈaɪlz"
+},
+{
+"text": "Focal",
+"lang": "en-gb",
+"out": "fˈəʊkəl"
+},
+{
+"text": "For",
+"lang": "en-gb",
+"out": "fɔː"
+},
+{
+"text": "Formats:",
+"lang": "en-gb",
+"out": "fˈɔːmats:"
+},
+{
+"text": "From",
+"lang": "en-gb",
+"out": "fɹɒm"
+},
+{
+"text": "GPU",
+"lang": "en-gb",
+"out": "dʒˌiːpˌiːjˈuː"
+},
+{
+"text": "GPU),",
+"lang": "en-gb",
+"out": "dʒˌiːpˌiːjˈuː),"
+},
+{
+"text": "GPUs",
+"lang": "en-gb",
+"out": "dʒˌiːpˌiːjˈuː"
+},
+{
+"text": "Gemini,",
+"lang": "en-gb",
+"out": "dʒˈɛmɪnˌaɪ,"
+},
+{
+"text": "Grounding:",
+"lang": "en-gb",
+"out": "ɡɹˈaʊndɪŋ:"
+},
+{
+"text": "HTML",
+"lang": "en-gb",
+"out": "ˌeɪtʃtˌiːˌɛmˈɛl"
+},
+{
+"text": "HTML.",
+"lang": "en-gb",
+"out": "ˌeɪtʃtˌiːˌɛmˈɛl."
+},
+{
+"text": "HTTP",
+"lang": "en-gb",
+"out": "ˌeɪtʃtˌiːtˌiːpˈiː"
+},
+{
+"text": "Haiku",
+"lang": "en-gb",
+"out": "hˈaɪkuː"
+},
+{
+"text": "Haiku)",
+"lang": "en-gb",
+"out": "hˈaɪkuː)"
+},
+{
+"text": "Hardware",
+"lang": "en-gb",
+"out": "hˈɑːdweə"
+},
+{
+"text": "Hardware:",
+"lang": "en-gb",
+"out": "hˈɑːdweə:"
+},
+{
+"text": "Highlighting",
+"lang": "en-gb",
+"out": "hˈaɪlaɪtɪŋ"
+},
+{
+"text": "How",
+"lang": "en-gb",
+"out": "hˈaʊ"
+},
+{
+"text": "Hz",
+"lang": "en-gb",
+"out": "ˌeɪtʃzˈɛd"
+},
+{
+"text": "If",
+"lang": "en-gb",
+"out": "ɪf"
+},
+{
+"text": "In",
+"lang": "en-gb",
+"out": "ˈɪn"
+},
+{
+"text": "IndexedDB,",
+"lang": "en-gb",
+"out": "ˈɪndɛkst dˌiːbˈiː,"
+},
+{
+"text": "Input",
+"lang": "en-gb",
+"out": "ˈɪnpʊt"
+},
+{
+"text": "Intel",
+"lang": "en-gb",
+"out": "ˈɪntɛl"
+},
+{
+"text": "It",
+"lang": "en-gb",
+"out": "ɪt"
+},
+{
+"text": "It's",
+"lang": "en-gb",
+"out": "ɪts"
+},
+{
+"text": "Its",
+"lang": "en-gb",
+"out": "ɪts"
+},
+{
+"text": "Keep",
+"lang": "en-gb",
+"out": "kˈiːp"
+},
+{
+"text": "Kokoro",
+"lang": "en-gb",
+"out": "kəkˈɔːɹəʊ"
+},
+{
+"text": "Kokoro's",
+"lang": "en-gb",
+"out": "kəkˈɔːɹəʊz"
+},
+{
+"text": "Kokoro-82M",
+"lang": "en-gb",
+"out": "kəkˈɔːɹəʊ ˈeɪti tˈuː ˈɛm"
+},
+{
+"text": "LRU",
+"lang": "en-gb",
+"out": "ˌɛlˌɑːjˈuː"
+},
+{
+"text": "Last",
+"lang": "en-gb",
+"out": "lˈast"
+},
+{
+"text": "Later",
+"lang": "en-gb",
+"out": "lˈeɪtə"
+},
+{
+"text": "Leave",
+"lang": "en-gb",
+"out": "lˈiːv"
+},
+{
+"text": "Library:",
+"lang": "en-gb",
+"out": "lˈaɪbɹəɹi:"
+},
+{
+"text": "Limits",
+"lang": "en-gb",
+"out": "lˈɪmɪts"
+},
+{
+"text": "Limits:",
+"lang": "en-gb",
+"out": "lˈɪmɪts:"
+},
+{
+"text": "Load",
+"lang": "en-gb",
+"out": "lˈəʊd"
+},
+{
+"text": "M2",
+"lang": "en-gb",
+"out": "ˈɛm tˈuː"
+},
+{
+"text": "M2:",
+"lang": "en-gb",
+"out": "ˈɛm tˈuː:"
+},
+{
+"text": "MB",
+"lang": "en-gb",
+"out": "ˌɛmbˈiː"
+},
+{
+"text": "Mac,",
+"lang": "en-gb",
+"out": "mˈak,"
+},
+{
+"text": "Machine",
+"lang": "en-gb",
+"out": "məʃˈiːn"
+},
+{
+"text": "Markdown",
+"lang": "en-gb",
+"out": "mˈɑːkdaʊn"
+},
+{
+"text": "Marks",
+"lang": "en-gb",
+"out": "mˈɑːks"
+},
+{
+"text": "Marks:",
+"lang": "en-gb",
+"out": "mˈɑːks:"
+},
+{
+"text": "Measured",
+"lang": "en-gb",
+"out": "mˈɛʒəd"
+},
+{
+"text": "Model",
+"lang": "en-gb",
+"out": "mˈɒdəl"
+},
+{
+"text": "Most",
+"lang": "en-gb",
+"out": "mˈəʊst"
+},
+{
+"text": "NVIDIA",
+"lang": "en-gb",
+"out": "ˈɛnvˈɪdiə"
+},
+{
+"text": "Natural",
+"lang": "en-gb",
+"out": "nˈatʃəɹəl"
+},
+{
+"text": "Navigation:",
+"lang": "en-gb",
+"out": "nˌavɪɡˈeɪʃən:"
+},
+{
+"text": "Needs",
+"lang": "en-gb",
+"out": "nˈiːdz"
+},
+{
+"text": "Next",
+"lang": "en-gb",
+"out": "nˈɛkst"
+},
+{
+"text": "No",
+"lang": "en-gb",
+"out": "nˈəʊ"
+},
+{
+"text": "Not",
+"lang": "en-gb",
+"out": "nˈɒt"
+},
+{
+"text": "Note",
+"lang": "en-gb",
+"out": "nˈəʊt"
+},
+{
+"text": "Notes",
+"lang": "en-gb",
+"out": "nˈəʊts"
+},
+{
+"text": "Now",
+"lang": "en-gb",
+"out": "nˈaʊ"
+},
+{
+"text": "Numbered",
+"lang": "en-gb",
+"out": "nˈʌmbəd"
+},
+{
+"text": "OCR",
+"lang": "en-gb",
+"out": "ˌəʊsˌiːˈɑː"
+},
+{
+"text": "OCR,",
+"lang": "en-gb",
+"out": "ˌəʊsˌiːˈɑː,"
+},
+{
+"text": "OCR.",
+"lang": "en-gb",
+"out": "ˌəʊsˌiːˈɑː."
+},
+{
+"text": "ONNX",
+"lang": "en-gb",
+"out": "ˈɒŋŋks"
+},
+{
+"text": "Ollama",
+"lang": "en-gb",
+"out": "ɒlˈɑːmə"
+},
+{
+"text": "On",
+"lang": "en-gb",
+"out": "ˈɒn"
+},
+{
+"text": "One",
+"lang": "en-gb",
+"out": "wˌɒn"
+},
+{
+"text": "Online",
+"lang": "en-gb",
+"out": "ˈɒnlaɪn"
+},
+{
+"text": "Only",
+"lang": "en-gb",
+"out": "ˈəʊnli"
+},
+{
+"text": "Open",
+"lang": "en-gb",
+"out": "ˈəʊpən"
+},
+{
+"text": "OpenAI-compatible",
+"lang": "en-gb",
+"out": "ˈəʊpən ˌeɪˈaɪkəmpˈatɪbəl"
+},
+{
+"text": "Options:",
+"lang": "en-gb",
+"out": "ˈɒpʃənz:"
+},
+{
+"text": "Other",
+"lang": "en-gb",
+"out": "ˈʌðə"
+},
+{
+"text": "Other:",
+"lang": "en-gb",
+"out": "ˈʌðə:"
+},
+{
+"text": "PC",
+"lang": "en-gb",
+"out": "pˌiːsˈiː"
+},
+{
+"text": "PDF",
+"lang": "en-gb",
+"out": "pˌiːdˌiːˈɛf"
+},
+{
+"text": "PDF,",
+"lang": "en-gb",
+"out": "pˌiːdˌiːˈɛf,"
+},
+{
+"text": "PDFs",
+"lang": "en-gb",
+"out": "pˌiːdˌiːˈɛf"
+},
+{
+"text": "Page",
+"lang": "en-gb",
+"out": "pˈeɪdʒ"
+},
+{
+"text": "Pasted",
+"lang": "en-gb",
+"out": "pˈeɪstɪd"
+},
+{
+"text": "Pausing",
+"lang": "en-gb",
+"out": "pˈɔːzɪŋ"
+},
+{
+"text": "Penguin",
+"lang": "en-gb",
+"out": "pˈɛŋɡwɪn"
+},
+{
+"text": "Per-sentence",
+"lang": "en-gb",
+"out": "pɜːsˈɛntəns"
+},
+{
+"text": "Picks",
+"lang": "en-gb",
+"out": "pˈɪks"
+},
+{
+"text": "Pipeline:",
+"lang": "en-gb",
+"out": "pˈaɪplaɪn:"
+},
+{
+"text": "Pitch-preserving",
+"lang": "en-gb",
+"out": "pˈɪtʃpɹɪzˈɜːvɪŋ"
+},
+{
+"text": "Plain",
+"lang": "en-gb",
+"out": "plˈeɪn"
+},
+{
+"text": "Platform",
+"lang": "en-gb",
+"out": "plˈatfɔːm"
+},
+{
+"text": "Play/pause",
+"lang": "en-gb",
+"out": "plˈeɪ slˈaʃ pˈɔːz"
+},
+{
+"text": "Playing",
+"lang": "en-gb",
+"out": "plˈeɪɪŋ"
+},
+{
+"text": "Playing.",
+"lang": "en-gb",
+"out": "plˈeɪɪŋ."
+},
+{
+"text": "Press",
+"lang": "en-gb",
+"out": "pɹˈɛs"
+},
+{
+"text": "Prototype",
+"lang": "en-gb",
+"out": "pɹˈəʊtəʊtˌaɪp"
+},
+{
+"text": "Prototypes",
+"lang": "en-gb",
+"out": "pɹˈəʊtəʊtˌaɪps"
+},
+{
+"text": "Provider",
+"lang": "en-gb",
+"out": "pɹəvˈaɪdə"
+},
+{
+"text": "Python",
+"lang": "en-gb",
+"out": "pˈaɪθən"
+},
+{
+"text": "RAM.",
+"lang": "en-gb",
+"out": "ɹˈam."
+},
+{
+"text": "README",
+"lang": "en-gb",
+"out": "ɹˈiːdmiː"
+},
+{
+"text": "RSVP",
+"lang": "en-gb",
+"out": "ˌɑːɹˌɛsvˌiːpˈiː"
+},
+{
+"text": "RSVP,",
+"lang": "en-gb",
+"out": "ˌɑːɹˌɛsvˌiːpˈiː,"
+},
+{
+"text": "Read",
+"lang": "en-gb",
+"out": "ɹˈiːd"
+},
+{
+"text": "Reading",
+"lang": "en-gb",
+"out": "ɹˈiːdɪŋ"
+},
+{
+"text": "Reading:",
+"lang": "en-gb",
+"out": "ɹˈiːdɪŋ:"
+},
+{
+"text": "Reads",
+"lang": "en-gb",
+"out": "ɹˈiːdz"
+},
+{
+"text": "Real",
+"lang": "en-gb",
+"out": "ɹˈiəl"
+},
+{
+"text": "Removing",
+"lang": "en-gb",
+"out": "ɹɪmˈuːvɪŋ"
+},
+{
+"text": "Review:",
+"lang": "en-gb",
+"out": "ɹɪvjˈuː:"
+},
+{
+"text": "Rewordings",
+"lang": "en-gb",
+"out": "ɹɪwˈɜːdɪŋz"
+},
+{
+"text": "Run",
+"lang": "en-gb",
+"out": "ɹˈʌn"
+},
+{
+"text": "Running",
+"lang": "en-gb",
+"out": "ɹˈʌnɪŋ"
+},
+{
+"text": "Runs",
+"lang": "en-gb",
+"out": "ɹˈʌnz"
+},
+{
+"text": "Runtime",
+"lang": "en-gb",
+"out": "ɹˈʌntaɪm"
+},
+{
+"text": "Runtime.",
+"lang": "en-gb",
+"out": "ɹˈʌntaɪm."
+},
+{
+"text": "SHA-256,",
+"lang": "en-gb",
+"out": "ʃˈɑː tˈuːhˈʌndɹɪdən fˈɪfti sˈɪks,"
+},
+{
+"text": "Safari's",
+"lang": "en-gb",
+"out": "sɐfˈɑːɹiz"
+},
+{
+"text": "Same",
+"lang": "en-gb",
+"out": "sˈeɪm"
+},
+{
+"text": "Saving:",
+"lang": "en-gb",
+"out": "sˈeɪvɪŋ:"
+},
+{
+"text": "See",
+"lang": "en-gb",
+"out": "sˈiː"
+},
+{
+"text": "Set",
+"lang": "en-gb",
+"out": "sˈɛt"
+},
+{
+"text": "Settings",
+"lang": "en-gb",
+"out": "sˈɛtɪŋz"
+},
+{
+"text": "Settings,",
+"lang": "en-gb",
+"out": "sˈɛtɪŋz,"
+},
+{
+"text": "Silicon",
+"lang": "en-gb",
+"out": "sˈɪlɪkən"
+},
+{
+"text": "Silicon:",
+"lang": "en-gb",
+"out": "sˈɪlɪkən:"
+},
+{
+"text": "Smart",
+"lang": "en-gb",
+"out": "smˈɑːt"
+},
+{
+"text": "So",
+"lang": "en-gb",
+"out": "sˈəʊ"
+},
+{
+"text": "Some",
+"lang": "en-gb",
+"out": "sˌʌm"
+},
+{
+"text": "Speak",
+"lang": "en-gb",
+"out": "spˈiːk"
+},
+{
+"text": "Speed",
+"lang": "en-gb",
+"out": "spˈiːd"
+},
+{
+"text": "Speed-up",
+"lang": "en-gb",
+"out": "spˈiːdˈʌp"
+},
+{
+"text": "Speed:",
+"lang": "en-gb",
+"out": "spˈiːd:"
+},
+{
+"text": "Standalone.",
+"lang": "en-gb",
+"out": "stˈandɐlˌəʊn."
+},
+{
+"text": "Status",
+"lang": "en-gb",
+"out": "stˈeɪtəs"
+},
+{
+"text": "Superseded",
+"lang": "en-gb",
+"out": "sˈuːpəsˌiːdɪd"
+},
+{
+"text": "TXT/MD",
+"lang": "en-gb",
+"out": "tˌiːˌɛkstˈiː slˈaʃ ˌɛmdˈiː"
+},
+{
+"text": "TXT/MD,",
+"lang": "en-gb",
+"out": "tˌiːˌɛkstˈiː slˈaʃ ˌɛmdˈiː,"
+},
+{
+"text": "Text",
+"lang": "en-gb",
+"out": "tˈɛkst"
+},
+{
+"text": "The",
+"lang": "en-gb",
+"out": "ðə"
+},
+{
+"text": "There",
+"lang": "en-gb",
+"out": "ðˈeə"
+},
+{
+"text": "They're",
+"lang": "en-gb",
+"out": "ðeɪə"
+},
+{
+"text": "This",
+"lang": "en-gb",
+"out": "ðˈɪs"
+},
+{
+"text": "Threads",
+"lang": "en-gb",
+"out": "θɹˈɛdz"
+},
+{
+"text": "Time-stretching",
+"lang": "en-gb",
+"out": "tˈaɪmstɹˈɛtʃɪŋ"
+},
+{
+"text": "To",
+"lang": "en-gb",
+"out": "tuː"
+},
+{
+"text": "Tops",
+"lang": "en-gb",
+"out": "tˈɒps"
+},
+{
+"text": "Tried,",
+"lang": "en-gb",
+"out": "tɹˈaɪd,"
+},
+{
+"text": "Tuning",
+"lang": "en-gb",
+"out": "tjˈuːnɪŋ"
+},
+{
+"text": "Tuning:",
+"lang": "en-gb",
+"out": "tjˈuːnɪŋ:"
+},
+{
+"text": "Untested",
+"lang": "en-gb",
+"out": "ʌntˈɛstɪd"
+},
+{
+"text": "Until",
+"lang": "en-gb",
+"out": "ʌntˈɪl"
+},
+{
+"text": "Up",
+"lang": "en-gb",
+"out": "ˈʌp"
+},
+{
+"text": "Use",
+"lang": "en-gb",
+"out": "jˈuːs"
+},
+{
+"text": "Using",
+"lang": "en-gb",
+"out": "jˈuːzɪŋ"
+},
+{
+"text": "V",
+"lang": "en-gb",
+"out": "vˈiː"
+},
+{
+"text": "Voice",
+"lang": "en-gb",
+"out": "vˈɔɪs"
+},
+{
+"text": "WAV",
+"lang": "en-gb",
+"out": "wˈav"
+},
+{
+"text": "What",
+"lang": "en-gb",
+"out": "wˌɒt"
+},
+{
+"text": "When",
+"lang": "en-gb",
+"out": "wˌɛn"
+},
+{
+"text": "Whisper",
+"lang": "en-gb",
+"out": "wˈɪspə"
+},
+{
+"text": "Windows",
+"lang": "en-gb",
+"out": "wˈɪndəʊz"
+},
+{
+"text": "Windows,",
+"lang": "en-gb",
+"out": "wˈɪndəʊz,"
+},
+{
+"text": "Windows.",
+"lang": "en-gb",
+"out": "wˈɪndəʊz."
+},
+{
+"text": "Windows/Linux",
+"lang": "en-gb",
+"out": "wˈɪndəʊz slˈaʃ lˈɪnʌks"
+},
+{
+"text": "Word",
+"lang": "en-gb",
+"out": "wˈɜːd"
+},
+{
+"text": "You",
+"lang": "en-gb",
+"out": "juː"
+},
+{
+"text": "Your",
+"lang": "en-gb",
+"out": "jɔː"
+},
+{
+"text": "[3])",
+"lang": "en-gb",
+"out": "θɹˈiː)"
+},
+{
+"text": "[Clarity",
+"lang": "en-gb",
+"out": "klˈaɹɪti"
+},
+{
+"text": "[focal",
+"lang": "en-gb",
+"out": "fˈəʊkəl"
+},
+{
+"text": "a",
+"lang": "en-gb",
+"out": "ˈeɪ"
+},
+{
+"text": "about",
+"lang": "en-gb",
+"out": "ɐbˈaʊt"
+},
+{
+"text": "about.",
+"lang": "en-gb",
+"out": "ɐbˈaʊt."
+},
+{
+"text": "accelerator",
+"lang": "en-gb",
+"out": "ɐksˈɛləɹˌeɪtə"
+},
+{
+"text": "accept",
+"lang": "en-gb",
+"out": "ɐksˈɛpt"
+},
+{
+"text": "accepted",
+"lang": "en-gb",
+"out": "ɐksˈɛptɪd"
+},
+{
+"text": "accurate.",
+"lang": "en-gb",
+"out": "ˈakjʊɹət."
+},
+{
+"text": "adapts",
+"lang": "en-gb",
+"out": "ɐdˈapts"
+},
+{
+"text": "adds",
+"lang": "en-gb",
+"out": "ˈadz"
+},
+{
+"text": "af_heart's",
+"lang": "en-gb",
+"out": "ˈaf hˈɑːts"
+},
+{
+"text": "af_nicole,",
+"lang": "en-gb",
+"out": "ˈaf nɪkˈəʊl,"
+},
+{
+"text": "af_nova.",
+"lang": "en-gb",
+"out": "ˈaf nˈəʊvə."
+},
+{
+"text": "af_river",
+"lang": "en-gb",
+"out": "ˈaf ɹˈɪvə"
+},
+{
+"text": "after",
+"lang": "en-gb",
+"out": "ˈaftə"
+},
+{
+"text": "again",
+"lang": "en-gb",
+"out": "ɐɡˈɛn"
+},
+{
+"text": "again,",
+"lang": "en-gb",
+"out": "ɐɡˈɛn,"
+},
+{
+"text": "against",
+"lang": "en-gb",
+"out": "ɐɡˈɛnst"
+},
+{
+"text": "ahead",
+"lang": "en-gb",
+"out": "ɐhˈɛd"
+},
+{
+"text": "ahead,",
+"lang": "en-gb",
+"out": "ɐhˈɛd,"
+},
+{
+"text": "algorithm",
+"lang": "en-gb",
+"out": "ˈalɡəɹˌɪθəm"
+},
+{
+"text": "aligned",
+"lang": "en-gb",
+"out": "ɐlˈaɪnd"
+},
+{
+"text": "all",
+"lang": "en-gb",
+"out": "ˈɔːl"
+},
+{
+"text": "almost",
+"lang": "en-gb",
+"out": "ˈɔːlməʊst"
+},
+{
+"text": "along",
+"lang": "en-gb",
+"out": "ɐlˈɒŋ"
+},
+{
+"text": "alongside",
+"lang": "en-gb",
+"out": "ɐlˈɒŋsaɪd"
+},
+{
+"text": "aloud",
+"lang": "en-gb",
+"out": "ɐlˈaʊd"
+},
+{
+"text": "aloud:",
+"lang": "en-gb",
+"out": "ɐlˈaʊd:"
+},
+{
+"text": "already",
+"lang": "en-gb",
+"out": "ɔːlɹˈɛdi"
+},
+{
+"text": "also",
+"lang": "en-gb",
+"out": "ˈɔːlsəʊ"
+},
+{
+"text": "always",
+"lang": "en-gb",
+"out": "ˈɔːlweɪz"
+},
+{
+"text": "am_eric",
+"lang": "en-gb",
+"out": "am ˈɛɹɪk"
+},
+{
+"text": "an",
+"lang": "en-gb",
+"out": "an"
+},
+{
+"text": "and",
+"lang": "en-gb",
+"out": "and"
+},
+{
+"text": "animation",
+"lang": "en-gb",
+"out": "ˌanɪmˈeɪʃən"
+},
+{
+"text": "any",
+"lang": "en-gb",
+"out": "ˌɛni"
+},
+{
+"text": "apart",
+"lang": "en-gb",
+"out": "ɐpˈɑːt"
+},
+{
+"text": "app",
+"lang": "en-gb",
+"out": "ˈap"
+},
+{
+"text": "app:",
+"lang": "en-gb",
+"out": "ˈap:"
+},
+{
+"text": "appears",
+"lang": "en-gb",
+"out": "ɐpˈiəz"
+},
+{
+"text": "are",
+"lang": "en-gb",
+"out": "ɑː"
+},
+{
+"text": "aren't",
+"lang": "en-gb",
+"out": "ˈɑːnt"
+},
+{
+"text": "as",
+"lang": "en-gb",
+"out": "az"
+},
+{
+"text": "at",
+"lang": "en-gb",
+"out": "at"
+},
+{
+"text": "audio",
+"lang": "en-gb",
+"out": "ˈɔːdɪˌəʊ"
+},
+{
+"text": "audio's",
+"lang": "en-gb",
+"out": "ˈɔːdɪˌəʊz"
+},
+{
+"text": "audio,",
+"lang": "en-gb",
+"out": "ˈɔːdɪˌəʊ,"
+},
+{
+"text": "auto-matched",
+"lang": "en-gb",
+"out": "ˈɔːtəʊmˈatʃt"
+},
+{
+"text": "autoplay",
+"lang": "en-gb",
+"out": "ˌɔːtəʊplˈeɪ"
+},
+{
+"text": "averages",
+"lang": "en-gb",
+"out": "ˈavɹɪdʒɪz"
+},
+{
+"text": "awake",
+"lang": "en-gb",
+"out": "ɐwˈeɪk"
+},
+{
+"text": "away.",
+"lang": "en-gb",
+"out": "ɐwˈeɪ."
+},
+{
+"text": "back",
+"lang": "en-gb",
+"out": "bˈak"
+},
+{
+"text": "back.",
+"lang": "en-gb",
+"out": "bˈak."
+},
+{
+"text": "back;",
+"lang": "en-gb",
+"out": "bˈak;"
+},
+{
+"text": "background",
+"lang": "en-gb",
+"out": "bˈakɡɹaʊnd"
+},
+{
+"text": "background,",
+"lang": "en-gb",
+"out": "bˈakɡɹaʊnd,"
+},
+{
+"text": "backwards",
+"lang": "en-gb",
+"out": "bˈakwədz"
+},
+{
+"text": "base",
+"lang": "en-gb",
+"out": "bˈeɪs"
+},
+{
+"text": "base)",
+"lang": "en-gb",
+"out": "bˈeɪs)"
+},
+{
+"text": "be",
+"lang": "en-gb",
+"out": "bˈiː"
+},
+{
+"text": "became",
+"lang": "en-gb",
+"out": "bɪkˈeɪm"
+},
+{
+"text": "because",
+"lang": "en-gb",
+"out": "bɪkˈɒz"
+},
+{
+"text": "been",
+"lang": "en-gb",
+"out": "bˌiːn"
+},
+{
+"text": "before",
+"lang": "en-gb",
+"out": "bɪfˈɔː"
+},
+{
+"text": "being",
+"lang": "en-gb",
+"out": "bˈiːɪŋ"
+},
+{
+"text": "below",
+"lang": "en-gb",
+"out": "bɪlˈəʊ"
+},
+{
+"text": "below)",
+"lang": "en-gb",
+"out": "bɪlˈəʊ)"
+},
+{
+"text": "benchmark",
+"lang": "en-gb",
+"out": "bˈɛntʃmɑːk"
+},
+{
+"text": "benchmarks",
+"lang": "en-gb",
+"out": "bˈɛntʃmɑːks"
+},
+{
+"text": "best",
+"lang": "en-gb",
+"out": "bˈɛst"
+},
+{
+"text": "better.",
+"lang": "en-gb",
+"out": "bˈɛtə."
+},
+{
+"text": "between",
+"lang": "en-gb",
+"out": "bɪtwˈiːn"
+},
+{
+"text": "beyond",
+"lang": "en-gb",
+"out": "bɪjˈɒnd"
+},
+{
+"text": "big",
+"lang": "en-gb",
+"out": "bˈɪɡ"
+},
+{
+"text": "bit",
+"lang": "en-gb",
+"out": "bˈɪt"
+},
+{
+"text": "block",
+"lang": "en-gb",
+"out": "blˈɒk"
+},
+{
+"text": "blocks",
+"lang": "en-gb",
+"out": "blˈɒks"
+},
+{
+"text": "book",
+"lang": "en-gb",
+"out": "bˈʊk"
+},
+{
+"text": "book,",
+"lang": "en-gb",
+"out": "bˈʊk,"
+},
+{
+"text": "books",
+"lang": "en-gb",
+"out": "bˈʊks"
+},
+{
+"text": "books,",
+"lang": "en-gb",
+"out": "bˈʊks,"
+},
+{
+"text": "bootstrap",
+"lang": "en-gb",
+"out": "bˈuːtstɹap"
+},
+{
+"text": "boundaries,",
+"lang": "en-gb",
+"out": "bˈaʊndəɹiz,"
+},
+{
+"text": "browser",
+"lang": "en-gb",
+"out": "bɹˈaʊzə"
+},
+{
+"text": "browser's",
+"lang": "en-gb",
+"out": "bɹˈaʊzəz"
+},
+{
+"text": "browser,",
+"lang": "en-gb",
+"out": "bɹˈaʊzə,"
+},
+{
+"text": "browser.",
+"lang": "en-gb",
+"out": "bɹˈaʊzə."
+},
+{
+"text": "browser:",
+"lang": "en-gb",
+"out": "bɹˈaʊzə:"
+},
+{
+"text": "buffer",
+"lang": "en-gb",
+"out": "bˈʌfə"
+},
+{
+"text": "buffered",
+"lang": "en-gb",
+"out": "bˈʌfəd"
+},
+{
+"text": "buffering",
+"lang": "en-gb",
+"out": "bˈʌfəɹɪŋ"
+},
+{
+"text": "built",
+"lang": "en-gb",
+"out": "bˈɪlt"
+},
+{
+"text": "built-in",
+"lang": "en-gb",
+"out": "bˈɪltˈɪn"
+},
+{
+"text": "but",
+"lang": "en-gb",
+"out": "bˌʌt"
+},
+{
+"text": "button)",
+"lang": "en-gb",
+"out": "bˈʌtən)"
+},
+{
+"text": "buttons).",
+"lang": "en-gb",
+"out": "bˈʌtənz)."
+},
+{
+"text": "by",
+"lang": "en-gb",
+"out": "bˈaɪ"
+},
+{
+"text": "cache",
+"lang": "en-gb",
+"out": "kˈaʃ"
+},
+{
+"text": "cache.",
+"lang": "en-gb",
+"out": "kˈaʃ."
+},
+{
+"text": "cached",
+"lang": "en-gb",
+"out": "kˈaʃt"
+},
+{
+"text": "cached.",
+"lang": "en-gb",
+"out": "kˈaʃt."
+},
+{
+"text": "caches",
+"lang": "en-gb",
+"out": "kˈaʃɪz"
+},
+{
+"text": "call;",
+"lang": "en-gb",
+"out": "kˈɔːl;"
+},
+{
+"text": "can",
+"lang": "en-gb",
+"out": "kˈan"
+},
+{
+"text": "can't",
+"lang": "en-gb",
+"out": "kˈɑːnt"
+},
+{
+"text": "candidate",
+"lang": "en-gb",
+"out": "kˈandɪdˌeɪt"
+},
+{
+"text": "candidates",
+"lang": "en-gb",
+"out": "kˈandɪdˌeɪts"
+},
+{
+"text": "captured",
+"lang": "en-gb",
+"out": "kˈaptʃəd"
+},
+{
+"text": "centred",
+"lang": "en-gb",
+"out": "sˈɛntəd"
+},
+{
+"text": "change",
+"lang": "en-gb",
+"out": "tʃˈeɪndʒ"
+},
+{
+"text": "change,",
+"lang": "en-gb",
+"out": "tʃˈeɪndʒ,"
+},
+{
+"text": "changes",
+"lang": "en-gb",
+"out": "tʃˈeɪndʒɪz"
+},
+{
+"text": "changing",
+"lang": "en-gb",
+"out": "tʃˈeɪndʒɪŋ"
+},
+{
+"text": "chapters",
+"lang": "en-gb",
+"out": "tʃˈaptəz"
+},
+{
+"text": "cheap",
+"lang": "en-gb",
+"out": "tʃˈiːp"
+},
+{
+"text": "cheaper",
+"lang": "en-gb",
+"out": "tʃˈiːpə"
+},
+{
+"text": "check",
+"lang": "en-gb",
+"out": "tʃˈɛk"
+},
+{
+"text": "chip,",
+"lang": "en-gb",
+"out": "tʃˈɪp,"
+},
+{
+"text": "choice,",
+"lang": "en-gb",
+"out": "tʃˈɔɪs,"
+},
+{
+"text": "choose",
+"lang": "en-gb",
+"out": "tʃˈuːz"
+},
+{
+"text": "chooses",
+"lang": "en-gb",
+"out": "tʃˈuːzɪz"
+},
+{
+"text": "chosen",
+"lang": "en-gb",
+"out": "tʃˈəʊzən"
+},
+{
+"text": "chunking.",
+"lang": "en-gb",
+"out": "tʃˈʌŋkɪŋ."
+},
+{
+"text": "clarity",
+"lang": "en-gb",
+"out": "klˈaɹɪti"
+},
+{
+"text": "clarity,",
+"lang": "en-gb",
+"out": "klˈaɹɪti,"
+},
+{
+"text": "clarity-at-high-speed)",
+"lang": "en-gb",
+"out": "klˈaɹɪtiathˈaɪspˈiːd)"
+},
+{
+"text": "clean",
+"lang": "en-gb",
+"out": "klˈiːn"
+},
+{
+"text": "cleanup,",
+"lang": "en-gb",
+"out": "klˈiːnʌp,"
+},
+{
+"text": "clearer.",
+"lang": "en-gb",
+"out": "klˈiəɹə."
+},
+{
+"text": "clearly",
+"lang": "en-gb",
+"out": "klˈiəli"
+},
+{
+"text": "clipped",
+"lang": "en-gb",
+"out": "klˈɪpt"
+},
+{
+"text": "clock",
+"lang": "en-gb",
+"out": "klˈɒk"
+},
+{
+"text": "clock.",
+"lang": "en-gb",
+"out": "klˈɒk."
+},
+{
+"text": "code",
+"lang": "en-gb",
+"out": "kˈəʊd"
+},
+{
+"text": "columns",
+"lang": "en-gb",
+"out": "kˈɒlʌmz"
+},
+{
+"text": "come",
+"lang": "en-gb",
+"out": "kˈʌm"
+},
+{
+"text": "committed",
+"lang": "en-gb",
+"out": "kəmˈɪtɪd"
+},
+{
+"text": "comparison,",
+"lang": "en-gb",
+"out": "kəmpˈaɹɪsən,"
+},
+{
+"text": "compiled",
+"lang": "en-gb",
+"out": "kəmpˈaɪld"
+},
+{
+"text": "complete",
+"lang": "en-gb",
+"out": "kəmplˈiːt"
+},
+{
+"text": "computer,",
+"lang": "en-gb",
+"out": "kəmpjˈuːtə,"
+},
+{
+"text": "consonants,",
+"lang": "en-gb",
+"out": "kˈɒnsənənts,"
+},
+{
+"text": "control",
+"lang": "en-gb",
+"out": "kəntɹˈəʊl"
+},
+{
+"text": "control.",
+"lang": "en-gb",
+"out": "kəntɹˈəʊl."
+},
+{
+"text": "controls",
+"lang": "en-gb",
+"out": "kəntɹˈəʊlz"
+},
+{
+"text": "copied",
+"lang": "en-gb",
+"out": "kˈɒpɪd"
+},
+{
+"text": "copy",
+"lang": "en-gb",
+"out": "kˈɒpɪ"
+},
+{
+"text": "cores",
+"lang": "en-gb",
+"out": "kˈɔːz"
+},
+{
+"text": "cores.",
+"lang": "en-gb",
+"out": "kˈɔːz."
+},
+{
+"text": "costs",
+"lang": "en-gb",
+"out": "kˈɒsts"
+},
+{
+"text": "count,",
+"lang": "en-gb",
+"out": "kˈaʊnt,"
+},
+{
+"text": "covers,",
+"lang": "en-gb",
+"out": "kˈʌvəz,"
+},
+{
+"text": "cuDNN",
+"lang": "en-gb",
+"out": "kˈuː dˌiːˌɛnˈɛn"
+},
+{
+"text": "cumulatively,",
+"lang": "en-gb",
+"out": "kjˈuːmjʊlətˌɪvli,"
+},
+{
+"text": "current",
+"lang": "en-gb",
+"out": "kˈʌɹənt"
+},
+{
+"text": "cut",
+"lang": "en-gb",
+"out": "kˈʌt"
+},
+{
+"text": "cuts",
+"lang": "en-gb",
+"out": "kˈʌts"
+},
+{
+"text": "data",
+"lang": "en-gb",
+"out": "dˈeɪtə"
+},
+{
+"text": "data:",
+"lang": "en-gb",
+"out": "dˈeɪtə:"
+},
+{
+"text": "decides",
+"lang": "en-gb",
+"out": "dɪsˈaɪdz"
+},
+{
+"text": "default",
+"lang": "en-gb",
+"out": "dɪfˈɒlt"
+},
+{
+"text": "defaults",
+"lang": "en-gb",
+"out": "dɪfˈɒlts"
+},
+{
+"text": "depends",
+"lang": "en-gb",
+"out": "dɪpˈɛndz"
+},
+{
+"text": "details.",
+"lang": "en-gb",
+"out": "dˈiːteɪlz."
+},
+{
+"text": "detected.",
+"lang": "en-gb",
+"out": "dɪtˈɛktɪd."
+},
+{
+"text": "detection",
+"lang": "en-gb",
+"out": "dɪtˈɛkʃən"
+},
+{
+"text": "detection,",
+"lang": "en-gb",
+"out": "dɪtˈɛkʃən,"
+},
+{
+"text": "detects",
+"lang": "en-gb",
+"out": "dɪtˈɛkts"
+},
+{
+"text": "device",
+"lang": "en-gb",
+"out": "dɪvˈaɪs"
+},
+{
+"text": "devices",
+"lang": "en-gb",
+"out": "dɪvˈaɪsɪz"
+},
+{
+"text": "didn't",
+"lang": "en-gb",
+"out": "dˈɪdnt"
+},
+{
+"text": "diff",
+"lang": "en-gb",
+"out": "dˈɪf"
+},
+{
+"text": "different",
+"lang": "en-gb",
+"out": "dˈɪfɹənt"
+},
+{
+"text": "differently",
+"lang": "en-gb",
+"out": "dˈɪfɹəntli"
+},
+{
+"text": "differently,",
+"lang": "en-gb",
+"out": "dˈɪfɹəntli,"
+},
+{
+"text": "differs.",
+"lang": "en-gb",
+"out": "dˈɪfəz."
+},
+{
+"text": "directory.",
+"lang": "en-gb",
+"out": "daɪɹˈɛktəɹi."
+},
+{
+"text": "directory:",
+"lang": "en-gb",
+"out": "daɪɹˈɛktəɹi:"
+},
+{
+"text": "discourse",
+"lang": "en-gb",
+"out": "dˈɪskɔːs"
+},
+{
+"text": "disk",
+"lang": "en-gb",
+"out": "dˈɪsk"
+},
+{
+"text": "disk:",
+"lang": "en-gb",
+"out": "dˈɪsk:"
+},
+{
+"text": "display",
+"lang": "en-gb",
+"out": "dɪsplˈeɪ"
+},
+{
+"text": "do",
+"lang": "en-gb",
+"out": "dˈuː"
+},
+{
+"text": "document",
+"lang": "en-gb",
+"out": "dˈɒkjuːmənt"
+},
+{
+"text": "does",
+"lang": "en-gb",
+"out": "dˈʌz"
+},
+{
+"text": "does,",
+"lang": "en-gb",
+"out": "dˈʌz,"
+},
+{
+"text": "doesn't",
+"lang": "en-gb",
+"out": "dˈʌzənt"
+},
+{
+"text": "doesn't.",
+"lang": "en-gb",
+"out": "dˈʌzənt."
+},
+{
+"text": "don't",
+"lang": "en-gb",
+"out": "dˈəʊnt"
+},
+{
+"text": "done.",
+"lang": "en-gb",
+"out": "dˈʌn."
+},
+{
+"text": "down",
+"lang": "en-gb",
+"out": "dˈaʊn"
+},
+{
+"text": "drift.",
+"lang": "en-gb",
+"out": "dɹˈɪft."
+},
+{
+"text": "drivers.",
+"lang": "en-gb",
+"out": "dɹˈaɪvəz."
+},
+{
+"text": "dropped",
+"lang": "en-gb",
+"out": "dɹˈɒpt"
+},
+{
+"text": "drops",
+"lang": "en-gb",
+"out": "dɹˈɒps"
+},
+{
+"text": "durations",
+"lang": "en-gb",
+"out": "djʊəɹˈeɪʃənz"
+},
+{
+"text": "durations.",
+"lang": "en-gb",
+"out": "djʊəɹˈeɪʃənz."
+},
+{
+"text": "each",
+"lang": "en-gb",
+"out": "ˈiːtʃ"
+},
+{
+"text": "earlier",
+"lang": "en-gb",
+"out": "ˈɜːlɪə"
+},
+{
+"text": "earlier.",
+"lang": "en-gb",
+"out": "ˈɜːlɪə."
+},
+{
+"text": "edition",
+"lang": "en-gb",
+"out": "ɪdˈɪʃən"
+},
+{
+"text": "effect",
+"lang": "en-gb",
+"out": "ɪfˈɛkt"
+},
+{
+"text": "either",
+"lang": "en-gb",
+"out": "ˈaɪðə"
+},
+{
+"text": "elements.",
+"lang": "en-gb",
+"out": "ˈɛlɪmənts."
+},
+{
+"text": "else",
+"lang": "en-gb",
+"out": "ˈɛls"
+},
+{
+"text": "elsewhere",
+"lang": "en-gb",
+"out": "ˈɛlsweə"
+},
+{
+"text": "empty",
+"lang": "en-gb",
+"out": "ˈɛmpti"
+},
+{
+"text": "ends.",
+"lang": "en-gb",
+"out": "ˈɛndz."
+},
+{
+"text": "engine",
+"lang": "en-gb",
+"out": "ˈɛndʒɪn"
+},
+{
+"text": "engine).",
+"lang": "en-gb",
+"out": "ˈɛndʒɪn)."
+},
+{
+"text": "engine.",
+"lang": "en-gb",
+"out": "ˈɛndʒɪn."
+},
+{
+"text": "error",
+"lang": "en-gb",
+"out": "ˈɛɹə"
+},
+{
+"text": "errors",
+"lang": "en-gb",
+"out": "ˈɛɹəz"
+},
+{
+"text": "espeak",
+"lang": "en-gb",
+"out": "ˈiːspiːk"
+},
+{
+"text": "estimated",
+"lang": "en-gb",
+"out": "ˈɛstɪmˌeɪtɪd"
+},
+{
+"text": "estimates",
+"lang": "en-gb",
+"out": "ˈɛstɪməts"
+},
+{
+"text": "estimates,",
+"lang": "en-gb",
+"out": "ˈɛstɪməts,"
+},
+{
+"text": "eval",
+"lang": "en-gb",
+"out": "ɪvˈal"
+},
+{
+"text": "evals.",
+"lang": "en-gb",
+"out": "ɪvˈalz."
+},
+{
+"text": "evaluation",
+"lang": "en-gb",
+"out": "ɪvˌaljuːˈeɪʃən"
+},
+{
+"text": "every",
+"lang": "en-gb",
+"out": "ˈɛvɹɪ"
+},
+{
+"text": "everything",
+"lang": "en-gb",
+"out": "ˈɛvɹɪθˌɪŋ"
+},
+{
+"text": "exact",
+"lang": "en-gb",
+"out": "ɛɡzˈakt"
+},
+{
+"text": "exact.",
+"lang": "en-gb",
+"out": "ɛɡzˈakt."
+},
+{
+"text": "exactly.",
+"lang": "en-gb",
+"out": "ɛɡzˈaktli."
+},
+{
+"text": "example,",
+"lang": "en-gb",
+"out": "ɛɡzˈampəl,"
+},
+{
+"text": "execution",
+"lang": "en-gb",
+"out": "ˌɛksɪkjˈuːʃən"
+},
+{
+"text": "exhaustive",
+"lang": "en-gb",
+"out": "ɛɡzˈɔːstɪv"
+},
+{
+"text": "expected",
+"lang": "en-gb",
+"out": "ɛkspˈɛktɪd"
+},
+{
+"text": "experiment",
+"lang": "en-gb",
+"out": "ɛkspˈɛɹɪmənt"
+},
+{
+"text": "explains",
+"lang": "en-gb",
+"out": "ɛksplˈeɪnz"
+},
+{
+"text": "extra",
+"lang": "en-gb",
+"out": "ˈɛkstɹə"
+},
+{
+"text": "extrapolates",
+"lang": "en-gb",
+"out": "ɛkstɹˈapəlˌeɪts"
+},
+{
+"text": "fail",
+"lang": "en-gb",
+"out": "fˈeɪl"
+},
+{
+"text": "failing,",
+"lang": "en-gb",
+"out": "fˈeɪlɪŋ,"
+},
+{
+"text": "fails",
+"lang": "en-gb",
+"out": "fˈeɪlz"
+},
+{
+"text": "failures",
+"lang": "en-gb",
+"out": "fˈeɪliəz"
+},
+{
+"text": "fall",
+"lang": "en-gb",
+"out": "fˈɔːl"
+},
+{
+"text": "fallback,",
+"lang": "en-gb",
+"out": "fˈɔːlbak,"
+},
+{
+"text": "fallback.",
+"lang": "en-gb",
+"out": "fˈɔːlbak."
+},
+{
+"text": "falling",
+"lang": "en-gb",
+"out": "fˈɔːlɪŋ"
+},
+{
+"text": "falls",
+"lang": "en-gb",
+"out": "fˈɔːlz"
+},
+{
+"text": "fast",
+"lang": "en-gb",
+"out": "fˈast"
+},
+{
+"text": "fast,",
+"lang": "en-gb",
+"out": "fˈast,"
+},
+{
+"text": "fast.",
+"lang": "en-gb",
+"out": "fˈast."
+},
+{
+"text": "faster",
+"lang": "en-gb",
+"out": "fˈastə"
+},
+{
+"text": "faster,",
+"lang": "en-gb",
+"out": "fˈastə,"
+},
+{
+"text": "faster:",
+"lang": "en-gb",
+"out": "fˈastə:"
+},
+{
+"text": "fastest",
+"lang": "en-gb",
+"out": "fˈastɪst"
+},
+{
+"text": "fastest.",
+"lang": "en-gb",
+"out": "fˈastɪst."
+},
+{
+"text": "features",
+"lang": "en-gb",
+"out": "fˈiːtʃəz"
+},
+{
+"text": "female",
+"lang": "en-gb",
+"out": "fˈiːmeɪl"
+},
+{
+"text": "fetches",
+"lang": "en-gb",
+"out": "fˈɛtʃɪz"
+},
+{
+"text": "few",
+"lang": "en-gb",
+"out": "fjˈuː"
+},
+{
+"text": "file.",
+"lang": "en-gb",
+"out": "fˈaɪl."
+},
+{
+"text": "files.",
+"lang": "en-gb",
+"out": "fˈaɪlz."
+},
+{
+"text": "final",
+"lang": "en-gb",
+"out": "fˈaɪnəl"
+},
+{
+"text": "finished",
+"lang": "en-gb",
+"out": "fˈɪnɪʃt"
+},
+{
+"text": "first",
+"lang": "en-gb",
+"out": "fˈɜːst"
+},
+{
+"text": "first,",
+"lang": "en-gb",
+"out": "fˈɜːst,"
+},
+{
+"text": "fit",
+"lang": "en-gb",
+"out": "fˈɪt"
+},
+{
+"text": "fix",
+"lang": "en-gb",
+"out": "fˈɪks"
+},
+{
+"text": "fixed",
+"lang": "en-gb",
+"out": "fˈɪkst"
+},
+{
+"text": "fixes",
+"lang": "en-gb",
+"out": "fˈɪksɪz"
+},
+{
+"text": "fixture.",
+"lang": "en-gb",
+"out": "fˈɪkstʃə."
+},
+{
+"text": "flags",
+"lang": "en-gb",
+"out": "flˈaɡz"
+},
+{
+"text": "focal",
+"lang": "en-gb",
+"out": "fˈəʊkəl"
+},
+{
+"text": "Prototypes Each folder is a self-contained experiment toward one reader app: a speed reader for EPUB/PDF books that can read aloud with a natural voice, skip what shouldn't be read, and always show the real page.",
+"lang": "en-gb",
+"out": "pɹˈəʊtəʊtˌaɪps ˈiːtʃ fˈəʊldəɹ ɪz ɐ sˈɛlfkəntˈeɪnd ɛkspˈɛɹɪmənt təwˈɔːd wˈɒn ɹˈiːdəɹ ˈap: ɐ spˈiːd ɹˈiːdə fɔːɹ ˈiːpʌb slˈaʃ pˌiːdˌiːˈɛf bˈʊks ðat kan ɹˈiːd ɐlˈaʊd wɪð ɐ nˈatʃəɹəl vˈɔɪs, skˈɪp wɒt ʃˌʊdənt biː ɹˈɛd, and ˈɔːlweɪz ʃˈəʊ ðə ɹˈiəl pˈeɪdʒ."
+},
+{
+"text": "Each one has its own README with the details.",
+"lang": "en-gb",
+"out": "ˈiːtʃ wˈɒn hɐz ɪts ˈəʊn ɹˈiːdmiː wɪððə dˈiːteɪlz."
+},
+{
+"text": "This page records what each prototype covers, what it can't do yet, and how they relate.",
+"lang": "en-gb",
+"out": "ðɪs pˈeɪdʒ ɹˈɛkɔːdz wɒt ˈiːtʃ pɹˈəʊtəʊtˌaɪp kˈʌvəz, wˌɒt ɪt kˈɑːnt dˈuː jˈɛt, and hˌaʊ ðeɪ ɹɪlˈeɪt."
+},
+{
+"text": "Run everything from this directory.",
+"lang": "en-gb",
+"out": "ɹˈʌn ˈɛvɹɪθˌɪŋ fɹɒm ðɪs daɪɹˈɛktəɹi."
+},
+{
+"text": "Prototypes don't import from each other: shared code is copied (for example, , and from ).",
+"lang": "en-gb",
+"out": "pɹˈəʊtəʊtˌaɪps dˈəʊnt ɪmpˈɔːt fɹɒm ˈiːtʃ ˈʌðə: ʃˈeəd kˈəʊd ɪz kˈɒpɪd (fɔːɹ ɛɡzˈampəl, , and fɹɒm )."
+},
+{
+"text": "A fix to one copy has to be made in the others by hand.",
+"lang": "en-gb",
+"out": "ɐ fˈɪks tə wˈɒn kˈɒpɪ hɐz təbi mˌeɪd ɪnðɪ ˈʌðəz baɪ hˈand."
+},
+{
+"text": "At a glance Prototype What it proves Input Runs on Status --- --- --- --- --- [natural_voice](natural_voice/README.md) Kokoro-82M can read a document aloud faster than real time on a PC Pasted text, .txt/.md Python server, port 8765.",
+"lang": "en-gb",
+"out": "atə ɡlˈans pɹˈəʊtəʊtˌaɪp wɒt ɪt pɹˈuːvz ˈɪnpʊt ɹˈʌnz ˌɒn stˈeɪtəs nˈatʃəɹəl vˈɔɪs(nˈatʃəɹəl vˈɔɪs slˈaʃ ɹˈiːdmiː.ˌɛmdˈiː) kəkˈɔːɹəʊ ˈeɪti tˈuː ˈɛm kan ɹˈiːd ɐ dˈɒkjuːmənt ɐlˈaʊd fˈastə ðɐn ɹˈiəl tˈaɪm ˌɒn ɐ pˌiːsˈiː pˈeɪstɪd tˈɛkst, .tˌiːˌɛkstˈiː slˈaʃ.ˌɛmdˈiː pˈaɪθən sˈɜːvə, pˈɔːt ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪdən sˈɪksti fˈaɪv."
+},
+{
+"text": "CUDA or CPU Superseded by focal_voice.",
+"lang": "en-gb",
+"out": "kjˈuːdəɹ ɔː sˌiːpˌiːjˈuː sˈuːpəsˌiːdɪd baɪ fˈəʊkəl vˈɔɪs."
+},
+{
+"text": "Doesn't start as committed (see below) [natural_voice_mac](natural_voice_mac/README.md) The same on Apple Silicon through CoreML Pasted text, .txt/.md Python server, port 8765.",
+"lang": "en-gb",
+"out": "dˈʌzənt stˈɑːt az kəmˈɪtɪd (sˈiː bɪlˌəʊ) nˈatʃəɹəl vˈɔɪs mˈak(nˈatʃəɹəl vˈɔɪs mˈak slˈaʃ ɹˈiːdmiː.ˌɛmdˈiː) ðə sˈeɪm ˌɒn ˈapəl sˈɪlɪkən θɹuː kˈɔːɹ ˌɛmˈɛl pˈeɪstɪd tˈɛkst, .tˌiːˌɛkstˈiː slˈaʃ.ˌɛmdˈiː pˈaɪθən sˈɜːvə, pˈɔːt ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪdən sˈɪksti fˈaɪv."
+},
+{
+"text": "Picks CoreML, CUDA, DirectML or CPU Most complete reader [skip_marker](skip_marker/README.md) AI-assisted marking of what not to read (headers, page numbers, notes, front matter…) and of what to say differently, reviewed like a diff on the real page EPUB, PDF Browser plus Python server, port 8766.",
+"lang": "en-gb",
+"out": "pˈɪks kˈɔːɹ ˌɛmˈɛl, kjˈuːdə, daɪɹˈɛkt ˌɛmˈɛl ɔː sˌiːpˌiːjˈuː mˈəʊst kəmplˈiːt ɹˈiːdə skˈɪp mˈɑːkə(skˈɪp mˈɑːkə slˈaʃ ɹˈiːdmiː.ˌɛmdˈiː) ˌeɪˈaɪɐsˈɪstɪd mˈɑːkɪŋ ɒv wɒt nˌɒt tə ɹˈiːd (hˈɛdəz, pˈeɪdʒ nˈʌmbəz, nˈəʊts, fɹˈʌnt mˈatə…) and ɒv wɒt tə sˈeɪ dˈɪfɹəntli, ɹɪvjˈuːd lˈaɪk ɐ dˈɪf ɒnðə ɹˈiəl pˈeɪdʒ ˈiːpʌb, pˌiːdˌiːˈɛf bɹˈaʊzə plˈʌs pˈaɪθən sˈɜːvə, pˈɔːt ˈeɪt θˈaʊzənd sˈɛvənhˈʌndɹɪdən sˈɪksti sˈɪks."
+},
+{
+"text": ", OpenAI-compatible APIs or the Anthropic API Standalone.",
+"lang": "en-gb",
+"out": ", ˈəʊpən ˌeɪˈaɪkəmpˈatɪbəl ˌeɪpˌiːˈaɪz ɔː ðɪ anθɹˈɒpɪk ˌeɪpˌiːˈaɪ stˈandɐlˌəʊn."
+},
+{
+"text": "Not yet used by the reader How they fit together: 1.",
+"lang": "en-gb",
+"out": "nˌɒt jˈɛt jˈuːzd baɪ ðə ɹˈiːdə hˌaʊ ðeɪ fˈɪt təɡˈɛðə: wˈɒn."
+},
+{
+"text": "and led to the voice engine in .",
+"lang": "en-gb",
+"out": "and lˈɛd tə ðə vˈɔɪs ˈɛndʒɪn ˈɪn ."
+},
+{
+"text": "makes skip maps that should load (see \"Next integration step\").",
+"lang": "en-gb",
+"out": "mˌeɪks skˈɪp mˈaps ðat ʃˌʊd lˈəʊd (sˈiː \"nˈɛkst ˌɪntɪɡɹˈeɪʃən stˈɛp\")."
+},
+{
+"text": "natural_voice Covers: - Kokoro-82M on ONNX Runtime with a CUDA DLL bootstrap and CPU fallback.",
+"lang": "en-gb",
+"out": "nˈatʃəɹəl vˈɔɪs kˈʌvəz: kəkˈɔːɹəʊ ˈeɪti tˈuː ˈɛm ˌɒn ˈɒŋŋks ɹˈʌntaɪm wɪð ɐ kjˈuːdə dˌiːˌɛlˈɛl bˈuːtstɹap and sˌiːpˌiːjˈuː fˈɔːlbak."
+},
+{
+"text": "- Markdown cleanup, sentence splitting and chunking.",
+"lang": "en-gb",
+"out": "mˈɑːkdaʊn klˈiːnʌp, sˈɛntəns splˈɪtɪŋ and tʃˈʌŋkɪŋ."
+},
+{
+"text": "- Per-sentence WAV with timings.",
+"lang": "en-gb",
+"out": "pɜːsˈɛntəns dˌʌbəljˌuːˌeɪvˈiː wɪð tˈaɪmɪŋz."
+},
+{
+"text": "- Pitch-preserving 1–4× playback in the browser.",
+"lang": "en-gb",
+"out": "pˈɪtʃpɹɪzˈɜːvɪŋ wˈɒn fˈɔː tˈaɪmz plˈeɪbak ɪnðə bɹˈaʊzə."
+},
+{
+"text": "- A live display of synthesis speed and buffer status.",
+"lang": "en-gb",
+"out": "ɐ lˈaɪv dɪsplˈeɪ ɒv sˈɪnθəsˌɪs spˈiːd and bˈʌfə stˈeɪtəs."
+},
+{
+"text": "Limits: - Broken imports: the modules still import from (an earlier package name), so fails with .",
+"lang": "en-gb",
+"out": "lˈɪmɪts: bɹˈəʊkən ɪmpˈɔːts: ðə mˈɒdjuːlz stˈɪl ɪmpˈɔːt fɹɒm (ɐn ˈɜːlɪə pˈakɪdʒ nˈeɪm), sˌəʊ fˈeɪlz wɪð ."
+},
+{
+"text": "Changing those imports to fixes it.",
+"lang": "en-gb",
+"out": "tʃˈeɪndʒɪŋ ðəʊz ɪmpˈɔːts tə fˈɪksɪz ɪt."
+},
+{
+"text": "- Plain text and markdown only: no EPUB, PDF, library or saved position.",
+"lang": "en-gb",
+"out": "plˈeɪn tˈɛkst and mˈɑːkdaʊn ˈəʊnli: nˈəʊ ˈiːpʌb, pˌiːdˌiːˈɛf, lˈaɪbɹəɹi ɔː sˈeɪvd pəzˈɪʃən."
+},
+{
+"text": "- Highlighting is per sentence, not per word.",
+"lang": "en-gb",
+"out": "hˈaɪlaɪtɪŋ ɪz pɜː sˈɛntəns, nˌɒt pɜː wˈɜːd."
+},
+{
+"text": "- English voices only.",
+"lang": "en-gb",
+"out": "ˈɪŋɡlɪʃ vˈɔɪsɪz ˈəʊnli."
+},
+{
+"text": "- Hardware is chosen with flags ( , ), not detected.",
+"lang": "en-gb",
+"out": "hˈɑːdweəɹ ɪz tʃˈəʊzən wɪð flˈaɡz ( , ), nˌɒt dɪtˈɛktɪd."
+},
+{
+"text": "natural_voice_mac Covers: the same app as natural_voice, tuned for Apple Silicon: - the CoreML execution provider (Neural Engine, then GPU), falling back to CPU per op; - a compiled model cached after the first run.",
+"lang": "en-gb",
+"out": "nˈatʃəɹəl vˈɔɪs mˈak kˈʌvəz: ðə sˈeɪm ˈap az nˈatʃəɹəl vˈɔɪs, tjˈuːnd fɔːɹ ˈapəl sˈɪlɪkən: ðə kˈɔːɹ ˌɛmˈɛl ˌɛksɪkjˈuːʃən pɹəvˈaɪdə (njˈuːɹəl ˈɛndʒɪn, ðˈɛn dʒˌiːpˌiːjˈuː), fˈɔːlɪŋ bˈak tə sˌiːpˌiːjˈuː pɜːɹ ˈɒp; ɐ kəmpˈaɪld mˈɒdəl kˈaʃt ˈaftə ðə fˈɜːst ɹˈʌn."
+},
+{
+"text": "Limits: - Same features as natural_voice: text and markdown only, per-sentence highlighting, English only.",
+"lang": "en-gb",
+"out": "lˈɪmɪts: sˈeɪm fˈiːtʃəz az nˈatʃəɹəl vˈɔɪs: tˈɛkst and mˈɑːkdaʊn ˈəʊnli, pɜːsˈɛntəns hˈaɪlaɪtɪŋ, ˈɪŋɡlɪʃ ˈəʊnli."
+},
+{
+"text": "- The speed table in its README gives expected ranges per chip, not measurements.",
+"lang": "en-gb",
+"out": "ðə spˈiːd tˈeɪbəl ɪn ɪts ɹˈiːdmiː ɡˈɪvz ɛkspˈɛktɪd ɹˈeɪndʒɪz pɜː tʃˈɪp, nˌɒt mˈɛʒəmənts."
+},
+{
+"text": "- Duplicates natural_voice almost line for line.",
+"lang": "en-gb",
+"out": "djˈuːplɪkˌeɪts nˈatʃəɹəl vˈɔɪs ˈɔːlməʊst lˈaɪn fɔː lˈaɪn."
+},
+{
+"text": "- CoreML can fail on some Kokoro sentences with onnxruntime 1.24.",
+"lang": "en-gb",
+"out": "kˈɔːɹ ˌɛmˈɛl kan fˈeɪl ˌɒn sˌʌm kəkˈɔːɹəʊ sˈɛntənsɪz wɪð ˈɒŋŋksɹəntˌaɪm wˈɒn pɔɪnt tˈuː fˈɔː."
+},
+{
+"text": "focal_voice detects this and falls back; this prototype doesn't.",
+"lang": "en-gb",
+"out": "fˈəʊkəl vˈɔɪs dɪtˈɛkts ðɪs and fˈɔːlz bˈak; ðɪs pɹˈəʊtəʊtˌaɪp dˈʌzənt."
+},
+{
+"text": "focal_reader Covers: - Reading: RSVP, one word at a time, aligned on its focus letter, with smart pauses and a slow start.",
+"lang": "en-gb",
+"out": "fˈəʊkəl ɹˈiːdə kˈʌvəz: ɹˈiːdɪŋ: ˌɑːɹˌɛsvˌiːpˈiː, wˈɒn wˈɜːd atə tˈaɪm, ɐlˈaɪnd ˌɒn ɪts fˈəʊkəs lˈɛtə, wɪð smˈɑːt pˈɔːzɪz and ɐ slˈəʊ stˈɑːt."
+},
+{
+"text": "- Formats: EPUB 2/3, PDF with a text layer, TXT/MD and HTML.",
+"lang": "en-gb",
+"out": "fˈɔːmats: ˈiːpʌb tˈuː slˈaʃ θɹˈiː, pˌiːdˌiːˈɛf wɪð ɐ tˈɛkst lˈeɪə, tˌiːˌɛkstˈiː slˈaʃ ˌɛmdˈiː and ˌeɪtʃtˌiːˌɛmˈɛl."
+},
+{
+"text": "- Navigation: chapters from the EPUB nav/NCX or the PDF outline.",
+"lang": "en-gb",
+"out": "nˌavɪɡˈeɪʃən: tʃˈaptəz fɹʌmðɪ ˈiːpʌb nˈav slˈaʃ ˌɛnsˌiːˈɛks ɔː ðə pˌiːdˌiːˈɛf ˈaʊtlaɪn."
+},
+{
+"text": "- Library: books stored in IndexedDB, with progress and estimated time left.",
+"lang": "en-gb",
+"out": "lˈaɪbɹəɹi: bˈʊks stˈɔːd ɪn ˈɪndɛkst dˌiːbˈiː, wɪð pɹˈəʊɡɹɛs and ˈɛstɪmˌeɪtɪd tˈaɪm lˈɛft."
+},
+{
+"text": "- Page view: the original book with the current word highlighted.",
+"lang": "en-gb",
+"out": "pˈeɪdʒ vjˈuː: ðɪ əɹˈɪdʒɪnəl bˈʊk wɪððə kˈʌɹənt wˈɜːd hˈaɪlaɪtɪd."
+},
+{
+"text": "EPUB in a sandboxed frame, PDF rendered by pdf.js.",
+"lang": "en-gb",
+"out": "ˈiːpʌb ɪn ɐ sˈandbɒkst fɹˈeɪm, pˌiːdˌiːˈɛf ɹˈɛndəd baɪ pˌiːdˌiːˈɛf.dʒˌeɪˈɛs."
+},
+{
+"text": "- Note markers: footnote markers (¹, , [3]) are left out of the word stream.",
+"lang": "en-gb",
+"out": "nˈəʊt mˈɑːkəz: fˈʊtnəʊt mˈɑːkəz (wˈɒn, , θɹˈiː) ɑː lˈɛft ˌaʊtəv ðə wˈɜːd stɹˈiːm."
+},
+{
+"text": "- Read aloud: browser voices with auto-matched pace, voice-max detection and stall recovery.",
+"lang": "en-gb",
+"out": "ɹˈiːd ɐlˈaʊd: bɹˈaʊzə vˈɔɪsɪz wɪð ˈɔːtəʊmˈatʃt pˈeɪs, vˈɔɪsmˈaks dɪtˈɛkʃən and stˈɔːl ɹɪkˈʌvəɹi."
+},
+{
+"text": "- Other: keeps the screen awake while playing; full keyboard control.",
+"lang": "en-gb",
+"out": "ˈʌðə: kˈiːps ðə skɹˈiːn ɐwˈeɪk wˌaɪl plˈeɪɪŋ; fˈʊl kˈiːbɔːd kəntɹˈəʊl."
+},
+{
+"text": "Limits: - No OCR, so scanned PDFs can't be read.",
+"lang": "en-gb",
+"out": "lˈɪmɪts: nˈəʊ ˌəʊsˌiːˈɑː, sˌəʊ skˈand pˌiːdˌiːˈɛfs kˈɑːnt biː ɹˈɛd."
+},
+{
+"text": "- PDFs with columns or rotated text may come out in the wrong word order.",
+"lang": "en-gb",
+"out": "pˌiːdˌiːˈɛfs wɪð kˈɒlʌmz ɔː ɹəʊtˈeɪtɪd tˈɛkst mˈeɪ kˈʌm ˈaʊt ɪnðə ɹˈɒŋ wˈɜːd ˈɔːdə."
+},
+{
+"text": "- Browser voices vary.",
+"lang": "en-gb",
+"out": "bɹˈaʊzə vˈɔɪsɪz vˈeəɹi."
+},
+{
+"text": "Online voices may not report word boundaries, and then the display can't follow them.",
+"lang": "en-gb",
+"out": "ˈɒnlaɪn vˈɔɪsɪz mˈeɪ nˌɒt ɹɪpˈɔːt wˈɜːd bˈaʊndəɹiz, and ðˈɛn ðə dɪsplˈeɪ kˈɑːnt fˈɒləʊ ðˌɛm."
+},
+{
+"text": "- Reads every word apart from note markers.",
+"lang": "en-gb",
+"out": "ɹˈiːdz ˈɛvɹɪ wˈɜːd ɐpˈɑːt fɹɒm nˈəʊt mˈɑːkəz."
+},
+{
+"text": "Running headers, page numbers and front matter are all read; see skip_marker.",
+"lang": "en-gb",
+"out": "ɹˈʌnɪŋ hˈɛdəz, pˈeɪdʒ nˈʌmbəz and fɹˈʌnt mˈatəɹ ɑːɹ ˈɔːl ɹˈɛd; sˈiː skˈɪp mˈɑːkə."
+},
+{
+"text": "focal_voice Covers: everything focal_reader does, plus Kokoro as the read-aloud engine.",
+"lang": "en-gb",
+"out": "fˈəʊkəl vˈɔɪs kˈʌvəz: ˈɛvɹɪθˌɪŋ fˈəʊkəl ɹˈiːdə dˈʌz, plˈʌs kəkˈɔːɹəʊ az ðə ɹˈiːdɐlˈaʊd ˈɛndʒɪn."
+},
+{
+"text": "- Hardware: detects the platform, benchmarks once and keeps the fastest provider.",
+"lang": "en-gb",
+"out": "hˈɑːdweə: dɪtˈɛkts ðə plˈatfɔːm, bˈɛntʃmɑːks wˈʌns and kˈiːps ðə fˈastɪst pɹəvˈaɪdə."
+},
+{
+"text": "Falls back to CPU at run time.",
+"lang": "en-gb",
+"out": "fˈɔːlz bˈak tə sˌiːpˌiːjˈuː at ɹˈʌn tˈaɪm."
+},
+{
+"text": "- Word timing: exact per-word timings from a model copy that reports phoneme durations.",
+"lang": "en-gb",
+"out": "wˈɜːd tˈaɪmɪŋ: ɛɡzˈakt pɜːwˈɜːd tˈaɪmɪŋz fɹɒm ɐ mˈɒdəl kˈɒpɪ ðat ɹɪpˈɔːts fˈəʊniːm djʊəɹˈeɪʃənz."
+},
+{
+"text": "- Display sync: frame-accurate, a median of 1–2 ms off in testing.",
+"lang": "en-gb",
+"out": "dɪsplˈeɪ sˈɪŋk: fɹˈeɪmˈakjʊɹət, ɐ mˈiːdiːən ɒv wˈɒn tˈuː ˌɛmˈɛs ˈɒf ɪn tˈɛstɪŋ."
+},
+{
+"text": "- Speed: Kokoro speaks up to 1.3×, then the browser time-stretches up to about 2.4×.",
+"lang": "en-gb",
+"out": "spˈiːd: kəkˈɔːɹəʊ spˈiːks ˌʌp tə wˈɒn pɔɪnt θɹˈiː tˈaɪmz, ðˈɛn ðə bɹˈaʊzə tˈaɪmstɹˈɛtʃɪz ˌʌp tʊ ɐbˌaʊt tˈuː pɔɪnt fˈɔː tˈaɪmz."
+},
+{
+"text": "The split was chosen from Whisper word-error tests, and the voice list is ranked for clarity at speed.",
+"lang": "en-gb",
+"out": "ðə splˈɪt wɒz tʃˈəʊzən fɹɒm wˈɪspə wˈɜːdˈɛɹə tˈɛsts, and ðə vˈɔɪs lˈɪst ɪz ɹˈaŋkt fɔː klˈaɹɪti at spˈiːd."
+},
+{
+"text": "- Buffering: adapts to synthesis speed, with a fast start.",
+"lang": "en-gb",
+"out": "bˈʌfəɹɪŋ: ɐdˈapts tə sˈɪnθəsˌɪs spˈiːd, wɪð ɐ fˈast stˈɑːt."
+},
+{
+"text": "- Controls: media keys and Now Playing.",
+"lang": "en-gb",
+"out": "kəntɹˈəʊlz: mˈiːdiːə kˈiːz and nˈaʊ plˈeɪɪŋ."
+},
+{
+"text": "- Fallback: if the server is missing or failing, read aloud uses browser voices.",
+"lang": "en-gb",
+"out": "fˈɔːlbak: ɪf ðə sˈɜːvəɹ ɪz mˈɪsɪŋ ɔː fˈeɪlɪŋ, ɹˈiːd ɐlˈaʊd jˈuːsɪz bɹˈaʊzə vˈɔɪsɪz."
+},
+{
+"text": "Limits: - The natural voice is English only (American and British).",
+"lang": "en-gb",
+"out": "lˈɪmɪts: ðə nˈatʃəɹəl vˈɔɪs ɪz ˈɪŋɡlɪʃ ˈəʊnli (ɐmˈɛɹɪkən and bɹˈɪtɪʃ)."
+},
+{
+"text": "Other languages need a browser voice.",
+"lang": "en-gb",
+"out": "ˈʌðə lˈaŋɡwɪdʒɪz nˈiːd ɐ bɹˈaʊzə vˈɔɪs."
+},
+{
+"text": "- Tops out near 1800 wpm.",
+"lang": "en-gb",
+"out": "tˈɒps ˈaʊt nˌiə wˈɒn θˈaʊzənd ˈeɪthˈʌndɹɪd dˌʌbəljˌuːpˌiːˈɛm."
+},
+{
+"text": "Clarity drops well before that: about 34% word error at 600 wpm with the default voice.",
+"lang": "en-gb",
+"out": "klˈaɹɪti dɹˈɒps wˈɛl bɪfˌɔː ðˈat: ɐbˌaʊt θˈɜːti fˈɔː pəsˈɛnt wˈɜːd ˈɛɹəɹ at sˈɪkshˈʌndɹɪd dˌʌbəljˌuːpˌiːˈɛm wɪððə dɪfˈɒlt vˈɔɪs."
+},
+{
+"text": "In 1990, Dr. Smith paid $3.50 for 12 apples at 4:30 p.m. on Main St., i.e. a bargain.",
+"lang": "en-gb",
+"out": "ɪn nˈaɪntiːnhˈʌndɹɪdən nˈaɪnti, dˈɒktə. smˈɪθ pˈeɪd dˈɒlə θɹˈiː pɔɪnt fˈaɪv zˈiəɹəʊ fɔː twˈɛlv ˈapəlz at fˈɔː:θˈɜːti pˈiː.ˈɛm. ˌɒn mˈeɪnstɹˌiːt., ˈaɪ.ˈiː. ɐ bˈɑːɡɪn."
+},
+{
+"text": "\"Hello,\" she said (quietly) — and left…",
+"lang": "en-gb",
+"out": "\"həlˈəʊ,\" ʃiː sˈɛd (kwˈaɪətli) — and lˈɛft…"
+},
+{
+"text": "It’s the 21st of March; don't panic!",
+"lang": "en-gb",
+"out": "ɪts ðə twˈɛnti fˈɜːst ɒv mˈɑːtʃ; dˈəʊnt pˈanɪk!"
+}
+]

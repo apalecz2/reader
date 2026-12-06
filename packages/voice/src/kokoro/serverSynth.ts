@@ -13,6 +13,7 @@ export class ServerSynth implements Synthesizer {
   private listeners = new Listeners();
   private poll: ReturnType<typeof setTimeout> | undefined;
   private checking: Promise<void> | null = null;
+  private offlineChecks = 0;
 
   constructor(private base: string, private fetchImpl: typeof fetch = (...a) => fetch(...a)) {}
 
@@ -58,7 +59,11 @@ export class ServerSynth implements Synthesizer {
         this.checking = null;
       }
       const s = this.state.status;
-      this.poll = setTimeout(() => void this.refresh(), s === 'loading' ? 1000 : s === 'ready' ? 30000 : 15000);
+      // While unreachable, check less and less often (15 s doubling to 5 min): most
+      // deployments have no voice server, and each failed check logs a console error.
+      this.offlineChecks = s === 'offline' ? this.offlineChecks + 1 : 0;
+      const offlineMs = Math.min(300000, 15000 * 2 ** Math.max(0, this.offlineChecks - 1));
+      this.poll = setTimeout(() => void this.refresh(), s === 'loading' ? 1000 : s === 'ready' ? 30000 : offlineMs);
     })();
     return this.checking;
   }

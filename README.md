@@ -51,10 +51,11 @@ The browser engine downloads the 325 MB model once into Cache Storage. In produc
 `tools/voice-assets/out` anywhere and set `VITE_VOICE_MODELS_URL`; run the voice server with
 `--allow-origin <app origin>` if the app is served from another origin.
 
-Known gap: phonemes in the browser come from the npm `phonemizer` package (espeak's synthesis
-path), which stresses some isolated words differently from Python's `espeak_TextToPhonemes`.
-The pipeline around it is an exact port (golden tests); swapping in an espeak-ng build that
-exposes `espeak_TextToPhonemes` is one `EspeakBackend` in `packages/voice/src/kokoro/worker.ts`.
+Phonemes in the browser come from espeak-ng compiled to WASM (`@echogarden/espeak-ng-emscripten`),
+through the same `espeak_TextToPhonemes` call the Python prototype makes, so they match it exactly
+(golden test: `packages/voice/test/espeak.test.ts`). Only the English data is shipped
+(`packages/voice/assets/espeak-en.bin`, 0.9 MB); regenerate it with
+`node packages/voice/scripts/make-espeak-en.mjs` after upgrading the package. espeak-ng is GPL-3.
 
 ### Voice spike
 

@@ -1,13 +1,14 @@
 /* The Kokoro worker: onnxruntime-web on WebGPU (or WASM), the phonemizer and
  * KokoroCore, off the main thread. The app's worker entry just calls
- * serveKokoroWorker(self).
+ * serveKokoroWorker(self). Phonemes come from espeak-ng in WASM, the same call the Python
+ * prototype makes (see espeakBackend.ts).
  *
  * The model (325 MB) is downloaded once into Cache Storage, with progress. Requests
  * run one at a time; a cancelled request that hasn't started is dropped. */
 import * as ort from 'onnxruntime-web/all';
-import { phonemize as npmPhonemize } from 'phonemizer';
 import { KokoroCore, type ModelRunner, type StyleSource } from './core';
-import { KokoroPhonemizer, type EspeakBackend } from './phonemize';
+import { createEspeakBackend } from './espeakBackend';
+import { KokoroPhonemizer } from './phonemize';
 import type { FromWorker, InitMsg, SynthMsg, ToWorker } from './protocol';
 import { DURATION_OUTPUT, isEnglishKokoroVoice } from './timing';
 import { KOKORO_VOCAB } from './vocab';
@@ -19,12 +20,8 @@ interface Scope {
   addEventListener(type: 'message', fn: (e: MessageEvent<ToWorker>) => void): void;
 }
 
-/** espeak through the npm `phonemizer` package (espeak's synthesis path: see phonemize.ts). */
-const npmBackend: EspeakBackend = {
-  id: 'phonemizer-npm',
-  exact: false,
-  textToPhonemes: async (text, lang) => (await npmPhonemize(text, lang)).join(' '),
-};
+/** espeak-ng's English data (see scripts/make-espeak-en.mjs); bundlers emit it as an asset. */
+const ESPEAK_DATA = new URL('../../assets/espeak-en.bin', import.meta.url);
 
 async function fetchCached(url: string, onProgress?: (loaded: number, total: number) => void): Promise<ArrayBuffer> {
   const cache = typeof caches !== 'undefined' ? await caches.open(CACHE).catch(() => null) : null;
@@ -118,12 +115,13 @@ export function serveKokoroWorker(scope: Scope): void {
     }
     if (ep === 'wasm') device = `WASM · ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads === 1 ? '' : 's'}`;
 
-    const [model, voiceList] = await Promise.all([
+    const [model, voiceList, espeak] = await Promise.all([
       fetchCached(msg.modelUrl, (loaded, total) => post({ type: 'progress', loaded, total, stage: 'download' })),
       fetch(new URL('voices.json', base(msg.voicesUrl)).href).then((r) => {
         if (!r.ok) throw new Error(`voices.json: HTTP ${r.status}`);
         return r.json() as Promise<{ voices: string[]; default?: string }>;
       }),
+      fetchCached(ESPEAK_DATA.href).then(createEspeakBackend),
     ]);
     post({ type: 'progress', loaded: 1, total: 1, stage: 'compile' });
     const create = (e: 'webgpu' | 'wasm') => ort.InferenceSession.create(model, { executionProviders: [e], graphOptimizationLevel: 'all', logSeverityLevel: 3 });
@@ -152,7 +150,7 @@ export function serveKokoroWorker(scope: Scope): void {
         return t;
       },
     };
-    const phonemizer = new KokoroPhonemizer(npmBackend, Object.keys(KOKORO_VOCAB));
+    const phonemizer = new KokoroPhonemizer(espeak, Object.keys(KOKORO_VOCAB));
     core = new KokoroCore(phonemizer, runner, styles, KOKORO_VOCAB);
     // Warm up: the first runs compile shaders and allocate; do it before the reader waits on it.
     const voices = voiceList.voices.filter(isEnglishKokoroVoice);

@@ -10,8 +10,8 @@
     "./kokoro-worker": "./src/kokoro/worker.ts"
   },
   "dependencies": {
+    "@echogarden/espeak-ng-emscripten": "^0.3.5",
     "@reader/core": "*",
-    "onnxruntime-web": "^1.24.0",
-    "phonemizer": "^1.2.1"
+    "onnxruntime-web": "^1.24.0"
   }
 }
