@@ -18,3 +18,13 @@ prototypes/skip_marker/providers.json
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# Node / build
+node_modules/
+dist/
+*.tsbuildinfo
+# Voice spike: model copies and results
+tools/voice-spike/public/models/
+tools/voice-spike/results/*.raw.json
+tools/voice-spike/public/ort/
+tools/voice-spike/public/ref/

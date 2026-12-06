@@ -1,0 +1,214 @@
+
+=== phonemes
+  phonemes: sentences 7/8, words 126/197 identical (400 ms)
+  done
+  Failed to load resource: the server responded with a status of 404 (Not Found)
+
+=== webgpu-fp32
+  phonemes: sentences 7/8, words 126/197 identical (445 ms)
+  [0;93m2026-12-05 21:33:35.443539 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.[m
+  [0;93m2026-12-05 21:33:35.445609 [W:onnxruntime:, session_state.cc:1600 VerifyEachNodeIsAssignedToAnEp] Rerunning with verbose output on a non-minimal build will show node assignments.[m
+  session webgpu/fp32: 1390 ms (download 470 ms, 325.5 MB)
+  af_heart x1   2w: 337 ms (2.16x rt, native 2.04x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1   9w: 597 ms (4.31x rt, native 3.6x) frames 55/55 start err med 0 ms max 0.1 ms
+  af_heart x1  14w: 1011 ms (4.91x rt, native 3.91x) frames 101/101 start err med 0 ms max 0 ms
+  af_heart x1  28w: 1647 ms (5.29x rt, native 4.16x) frames 166/166 start err med 0.1 ms max 0.1 ms
+  af_heart x1  18w: 1752 ms (5.27x rt, native 4.2x) frames 171/171 start err med 0 ms max 0 ms
+  af_heart x1  48w: 5571 ms (2.46x rt, native 4.3x) frames 240/240 start err med 0 ms max 0 ms
+  af_heart x1  40w: 4761 ms (2.72x rt, native 4.28x) frames 233/233 start err med 0.1 ms max 0.1 ms
+  af_heart x1  38w: 5059 ms (2.89x rt, native 4.28x) frames 260/260 start err med 0 ms max 0 ms
+  af_heart x1.3   2w: 2530 ms (0.22x rt, native 2.15x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1.3   9w: 874 ms (2.52x rt, native 3.64x) frames 55/55 start err med 0 ms max 0 ms
+  af_heart x1.3  14w: 1085 ms (4.02x rt, native 4x) frames 101/101 start err med 0.2 ms max 0.2 ms
+  af_heart x1.3  28w: 2641 ms (2.78x rt, native 4.13x) frames 166/166 start err med 0.1 ms max 0.1 ms
+  af_heart x1.3  18w: 1439 ms (5.38x rt, native 3.96x) frames 171/171 start err med 0 ms max 0 ms
+  af_heart x1.3  48w: 1989 ms (5.49x rt, native 4.13x) frames 240/240 start err med 8.5 ms max 8.5 ms
+  af_heart x1.3  40w: 1962 ms (5.56x rt, native 4.01x) frames 233/233 start err med 0.4 ms max 0.4 ms
+  af_heart x1.3  38w: 2322 ms (5.09x rt, native 4.2x) frames 260/260 start err med 0 ms max 0 ms
+  am_eric x1   2w: 277 ms (2.81x rt, native 2.75x) frames 15/15 start err med 0 ms max 0 ms
+  am_eric x1   9w: 591 ms (4.28x rt, native 3.46x) frames 55/55 start err med 0 ms max 0 ms
+  am_eric x1  14w: 951 ms (4.83x rt, native 3.76x) frames 101/101 start err med 0 ms max 0 ms
+  am_eric x1  28w: 1414 ms (5.22x rt, native 3.99x) frames 166/166 start err med 0 ms max 0 ms
+  am_eric x1  18w: 1445 ms (5.25x rt, native 3.99x) frames 171/171 start err med 0 ms max 0 ms
+  am_eric x1  48w: 2071 ms (5.53x rt, native 4.15x) frames 240/240 start err med 0.3 ms max 0.3 ms
+  am_eric x1  40w: 2046 ms (5.49x rt, native 4.12x) frames 233/233 start err med 0 ms max 0 ms
+  am_eric x1  38w: 2260 ms (5.44x rt, native 4.1x) frames 260/260 start err med 0 ms max 0 ms
+  am_eric x1.3   2w: 247 ms (2.65x rt, native 2.7x) frames 15/15 start err med 0 ms max 0 ms
+  am_eric x1.3   9w: 505 ms (4.27x rt, native 3.48x) frames 55/55 start err med 0 ms max 0 ms
+  am_eric x1.3  14w: 812 ms (5.02x rt, native 3.79x) frames 101/101 start err med 0 ms max 0 ms
+  am_eric x1.3  28w: 1197 ms (5.18x rt, native 3.94x) frames 166/166 start err med 0 ms max 0 ms
+  am_eric x1.3  18w: 1229 ms (5.1x rt, native 3.92x) frames 171/171 start err med 0 ms max 0 ms
+  am_eric x1.3  48w: 1754 ms (5.31x rt, native 4.06x) frames 240/240 start err med 0.1 ms max 0.1 ms
+  am_eric x1.3  40w: 1752 ms (5.39x rt, native 4.07x) frames 233/233 start err med 0 ms max 0 ms
+  am_eric x1.3  38w: 1840 ms (5.45x rt, native 3.94x) frames 260/260 start err med 0 ms max 0 ms
+  summary {"rtf":4.1,"native_rtf":4.03,"frames_equal_pct":100,"worst_start_err_ms":8.5,"failed_cases":0}
+  done
+
+=== webgpu-q8c
+  phonemes: sentences 7/8, words 126/197 identical (423 ms)
+  [0;93m2026-12-05 21:34:38.842334 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.[m
+  [0;93m2026-12-05 21:34:38.844374 [W:onnxruntime:, session_state.cc:1600 VerifyEachNodeIsAssignedToAnEp] Rerunning with verbose output on a non-minimal build will show node assignments.[m
+  session webgpu/q8c: 1294 ms (download 125 ms, 124.7 MB)
+  af_heart x1   2w: 1120 ms (0.65x rt, native 2.04x) frames 3/15 start err med 131.4 ms max 131.4 ms
+  af_heart x1   9w: 2220 ms (1.16x rt, native 3.6x) frames 22/55 start err med 160.6 ms max 560.6 ms
+  af_heart x1  14w: 3506 ms (1.41x rt, native 3.91x) frames 36/101 start err med 259.6 ms max 1134.6 ms
+  af_heart x1  28w: 5285 ms (1.65x rt, native 4.16x) frames 64/166 start err med 744 ms max 1344 ms
+  af_heart x1  18w: 5409 ms (1.71x rt, native 4.2x) frames 56/171 start err med 1170.9 ms max 1620.8 ms
+  af_heart x1  48w: 8009 ms (1.71x rt, native 4.3x) frames 90/240 start err med 871.6 ms max 1596.6 ms
+  af_heart x1  40w: 7545 ms (1.72x rt, native 4.28x) frames 86/233 start err med 383.1 ms max 1133.1 ms
+  af_heart x1  38w: 8564 ms (1.71x rt, native 4.28x) frames 87/260 start err med 1133.8 ms max 2333.8 ms
+  af_heart x1.3   2w: 1032 ms (0.54x rt, native 2.15x) frames 6/15 start err med 64.6 ms max 64.6 ms
+  af_heart x1.3   9w: 1845 ms (1.19x rt, native 3.64x) frames 28/55 start err med 31.1 ms max 131.1 ms
+  af_heart x1.3  14w: 2982 ms (1.46x rt, native 4x) frames 48/101 start err med 190.1 ms max 565.1 ms
+  af_heart x1.3  28w: 4363 ms (1.68x rt, native 4.13x) frames 81/166 start err med 278.3 ms max 553.3 ms
+  af_heart x1.3  18w: 4563 ms (1.7x rt, native 3.96x) frames 79/171 start err med 598 ms max 948 ms
+  af_heart x1.3  48w: 6208 ms (1.76x rt, native 4.13x) frames 106/240 start err med 694.7 ms max 1169.7 ms
+  af_heart x1.3  40w: 5735 ms (1.9x rt, native 4.01x) frames 106/233 start err med 169.3 ms max 330.7 ms
+  af_heart x1.3  38w: 7261 ms (1.63x rt, native 4.2x) frames 99/260 start err med 803.3 ms max 1428.3 ms
+  am_eric x1   2w: 1046 ms (0.74x rt, native 2.75x) frames 2/15 start err med 253.4 ms max 253.4 ms
+  am_eric x1   9w: 2168 ms (1.17x rt, native 3.46x) frames 27/55 start err med 104 ms max 479 ms
+  am_eric x1  14w: 3060 ms (1.5x rt, native 3.76x) frames 40/101 start err med 70.1 ms max 379.9 ms
+  am_eric x1  28w: 4528 ms (1.63x rt, native 3.99x) frames 68/166 start err med 507.3 ms max 957.3 ms
+  am_eric x1  18w: 4396 ms (1.73x rt, native 3.99x) frames 70/171 start err med 522.6 ms max 672.6 ms
+  am_eric x1  48w: 6064 ms (1.89x rt, native 4.15x) frames 102/240 start err med 241.4 ms max 866.4 ms
+  am_eric x1  40w: 5644 ms (1.99x rt, native 4.12x) frames 98/233 start err med 192.1 ms max 632.9 ms
+  am_eric x1  38w: 7172 ms (1.71x rt, native 4.1x) frames 111/260 start err med 140.6 ms max 740.6 ms
+  am_eric x1.3   2w: 901 ms (0.73x rt, native 2.7x) frames 3/15 start err med 150.8 ms max 150.8 ms
+  am_eric x1.3   9w: 1944 ms (1.11x rt, native 3.48x) frames 25/55 start err med 30.9 ms max 205.9 ms
+  am_eric x1.3  14w: 2663 ms (1.53x rt, native 3.79x) frames 47/101 start err med 188.9 ms max 488.9 ms
+  am_eric x1.3  28w: 3725 ms (1.66x rt, native 3.94x) frames 84/166 start err med 142.4 ms max 517.4 ms
+  am_eric x1.3  18w: 3611 ms (1.74x rt, native 3.92x) frames 76/171 start err med 201.3 ms max 423.7 ms
+  am_eric x1.3  48w: 4701 ms (1.98x rt, native 4.06x) frames 138/240 start err med 179.9 ms max 629.9 ms
+  am_eric x1.3  40w: 4434 ms (2.13x rt, native 4.07x) frames 102/233 start err med 263.6 ms max 1138.6 ms
+  am_eric x1.3  38w: 5352 ms (1.87x rt, native 3.94x) frames 132/260 start err med 271 ms max 571 ms
+  summary {"rtf":1.67,"native_rtf":4.03,"frames_equal_pct":42.7,"worst_start_err_ms":2333.8,"failed_cases":0}
+  done
+
+=== wasm-fp32-t4
+  phonemes: sentences 7/8, words 126/197 identical (386 ms)
+  session wasm/fp32: 1048 ms (download 437 ms, 325.5 MB)
+  af_heart x1   2w: 831 ms (0.88x rt, native 2.04x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1   9w: 1761 ms (1.46x rt, native 3.6x) frames 55/55 start err med 0 ms max 0.1 ms
+  af_heart x1  14w: 3056 ms (1.62x rt, native 3.91x) frames 101/101 start err med 0 ms max 0 ms
+  af_heart x1  28w: 5019 ms (1.74x rt, native 4.16x) frames 166/166 start err med 0 ms max 0 ms
+  af_heart x1  18w: 5310 ms (1.74x rt, native 4.2x) frames 171/171 start err med 0 ms max 0 ms
+  af_heart x1  48w: 7648 ms (1.79x rt, native 4.3x) frames 240/240 start err med 0 ms max 0 ms
+  af_heart x1  40w: 7629 ms (1.7x rt, native 4.28x) frames 233/233 start err med 0 ms max 0 ms
+  af_heart x1  38w: 8577 ms (1.7x rt, native 4.28x) frames 260/260 start err med 0 ms max 0 ms
+  af_heart x1.3   2w: 657 ms (0.85x rt, native 2.15x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1.3   9w: 1557 ms (1.41x rt, native 3.64x) frames 55/55 start err med 0 ms max 0 ms
+  af_heart x1.3  14w: 2833 ms (1.54x rt, native 4x) frames 101/101 start err med 0.1 ms max 0.1 ms
+  af_heart x1.3  28w: 4367 ms (1.68x rt, native 4.13x) frames 166/166 start err med 0.1 ms max 0.1 ms
+  af_heart x1.3  18w: 4544 ms (1.7x rt, native 3.96x) frames 171/171 start err med 0 ms max 0 ms
+  af_heart x1.3  48w: 6259 ms (1.75x rt, native 4.13x) frames 240/240 start err med 0 ms max 0 ms
+  af_heart x1.3  40w: 6313 ms (1.73x rt, native 4.01x) frames 233/233 start err med 0.4 ms max 0.4 ms
+  af_heart x1.3  38w: 6832 ms (1.73x rt, native 4.2x) frames 260/260 start err med 0 ms max 0 ms
+  am_eric x1   2w: 702 ms (1.11x rt, native 2.75x) frames 15/15 start err med 0 ms max 0 ms
+  am_eric x1   9w: 1812 ms (1.4x rt, native 3.46x) frames 55/55 start err med 0 ms max 0 ms
+  am_eric x1  14w: 2965 ms (1.55x rt, native 3.76x) frames 101/101 start err med 0 ms max 0 ms
+  am_eric x1  28w: 4506 ms (1.64x rt, native 3.99x) frames 166/166 start err med 0 ms max 0 ms
+  am_eric x1  18w: 4596 ms (1.65x rt, native 3.99x) frames 171/171 start err med 0 ms max 0 ms
+  am_eric x1  48w: 6644 ms (1.72x rt, native 4.15x) frames 240/240 start err med 0.3 ms max 0.3 ms
+  am_eric x1  40w: 6575 ms (1.71x rt, native 4.12x) frames 233/233 start err med 0 ms max 0 ms
+  am_eric x1  38w: 7183 ms (1.71x rt, native 4.1x) frames 260/260 start err med 0 ms max 0 ms
+  am_eric x1.3   2w: 576 ms (1.13x rt, native 2.7x) frames 15/15 start err med 0 ms max 0 ms
+  am_eric x1.3   9w: 1515 ms (1.42x rt, native 3.48x) frames 55/55 start err med 0.1 ms max 0.1 ms
+  am_eric x1.3  14w: 2615 ms (1.56x rt, native 3.79x) frames 101/101 start err med 0.1 ms max 0.1 ms
+  am_eric x1.3  28w: 3830 ms (1.62x rt, native 3.94x) frames 166/166 start err med 0 ms max 0 ms
+  am_eric x1.3  18w: 3854 ms (1.63x rt, native 3.92x) frames 171/171 start err med 2 ms max 2 ms
+  am_eric x1.3  48w: 5477 ms (1.7x rt, native 4.06x) frames 240/240 start err med 0.2 ms max 0.2 ms
+  am_eric x1.3  40w: 5590 ms (1.69x rt, native 4.07x) frames 233/233 start err med 0 ms max 0 ms
+  am_eric x1.3  38w: 5916 ms (1.7x rt, native 3.94x) frames 260/260 start err med 0 ms max 0 ms
+  summary {"rtf":1.67,"native_rtf":4.03,"frames_equal_pct":100,"worst_start_err_ms":2,"failed_cases":0}
+  done
+
+=== wasm-q8c-t4
+  phonemes: sentences 7/8, words 126/197 identical (427 ms)
+  session wasm/q8c: 1151 ms (download 124 ms, 124.7 MB)
+  af_heart x1   2w: 837 ms (0.87x rt, native 2.04x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1   9w: 1816 ms (1.42x rt, native 3.6x) frames 49/55 start err med 51 ms max 76 ms
+  af_heart x1  14w: 3170 ms (1.57x rt, native 3.91x) frames 93/101 start err med 24.6 ms max 25.4 ms
+  af_heart x1  28w: 5252 ms (1.66x rt, native 4.16x) frames 154/166 start err med 77.2 ms max 127.2 ms
+  af_heart x1  18w: 5539 ms (1.67x rt, native 4.2x) frames 143/171 start err med 78.8 ms max 146.2 ms
+  af_heart x1  48w: 7971 ms (1.72x rt, native 4.3x) frames 206/240 start err med 52 ms max 302 ms
+  af_heart x1  40w: 7463 ms (1.74x rt, native 4.28x) frames 219/233 start err med 46.5 ms max 71.5 ms
+  af_heart x1  38w: 8370 ms (1.75x rt, native 4.28x) frames 237/260 start err med 25.3 ms max 100.3 ms
+  af_heart x1.3   2w: 647 ms (0.86x rt, native 2.15x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1.3   9w: 1506 ms (1.46x rt, native 3.64x) frames 52/55 start err med 24.8 ms max 74.8 ms
+  af_heart x1.3  14w: 2704 ms (1.61x rt, native 4x) frames 96/101 start err med 116 ms max 116 ms
+  af_heart x1.3  28w: 4417 ms (1.66x rt, native 4.13x) frames 156/166 start err med 26.5 ms max 76.5 ms
+  af_heart x1.3  18w: 4602 ms (1.68x rt, native 3.96x) frames 164/171 start err med 20.8 ms max 70.8 ms
+  af_heart x1.3  48w: 6367 ms (1.72x rt, native 4.13x) frames 224/240 start err med 16.3 ms max 108.7 ms
+  af_heart x1.3  40w: 6362 ms (1.71x rt, native 4.01x) frames 222/233 start err med 25 ms max 50 ms
+  af_heart x1.3  38w: 6928 ms (1.71x rt, native 4.2x) frames 247/260 start err med 29.2 ms max 95.8 ms
+  am_eric x1   2w: 675 ms (1.15x rt, native 2.75x) frames 13/15 start err med 0.7 ms max 0.7 ms
+  am_eric x1   9w: 1761 ms (1.44x rt, native 3.46x) frames 52/55 start err med 21.2 ms max 71.2 ms
+  am_eric x1  14w: 3100 ms (1.48x rt, native 3.76x) frames 98/101 start err med 26.4 ms max 51.4 ms
+  am_eric x1  28w: 4560 ms (1.62x rt, native 3.99x) frames 157/166 start err med 47.5 ms max 122.5 ms
+  am_eric x1  18w: 4553 ms (1.67x rt, native 3.99x) frames 159/171 start err med 54.3 ms max 154.3 ms
+  am_eric x1  48w: 6622 ms (1.73x rt, native 4.15x) frames 222/240 start err med 28.6 ms max 203.6 ms
+  am_eric x1  40w: 6609 ms (1.7x rt, native 4.12x) frames 224/233 start err med 54.7 ms max 79.7 ms
+  am_eric x1  38w: 7148 ms (1.72x rt, native 4.1x) frames 249/260 start err med 24.8 ms max 74.8 ms
+  am_eric x1.3   2w: 547 ms (1.19x rt, native 2.7x) frames 13/15 start err med 4.4 ms max 4.4 ms
+  am_eric x1.3   9w: 1483 ms (1.45x rt, native 3.48x) frames 52/55 start err med 0.6 ms max 74.4 ms
+  am_eric x1.3  14w: 2544 ms (1.6x rt, native 3.79x) frames 93/101 start err med 126.2 ms max 176.2 ms
+  am_eric x1.3  28w: 3790 ms (1.64x rt, native 3.94x) frames 156/166 start err med 34.9 ms max 159.9 ms
+  am_eric x1.3  18w: 3791 ms (1.65x rt, native 3.92x) frames 164/171 start err med 22.9 ms max 127.1 ms
+  am_eric x1.3  48w: 5376 ms (1.73x rt, native 4.06x) frames 225/240 start err med 37.2 ms max 212.2 ms
+  am_eric x1.3  40w: 5532 ms (1.71x rt, native 4.07x) frames 220/233 start err med 22.9 ms max 97.9 ms
+  am_eric x1.3  38w: 5982 ms (1.68x rt, native 3.94x) frames 252/260 start err med 45.8 ms max 95.8 ms
+  summary {"rtf":1.66,"native_rtf":4.03,"frames_equal_pct":93.5,"worst_start_err_ms":302,"failed_cases":0}
+  done
+
+=== wasm-q8c-t1
+  phonemes: sentences 7/8, words 126/197 identical (400 ms)
+  session wasm/q8c: 1114 ms (download 127 ms, 124.7 MB)
+  af_heart x1   2w: 2198 ms (0.33x rt, native 2.04x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1   9w: 4742 ms (0.54x rt, native 3.6x) frames 49/55 start err med 51 ms max 76 ms
+  af_heart x1  14w: 8310 ms (0.6x rt, native 3.91x) frames 93/101 start err med 24.6 ms max 25.4 ms
+  af_heart x1  28w: 14197 ms (0.61x rt, native 4.16x) frames 154/166 start err med 77.2 ms max 127.2 ms
+  af_heart x1  18w: 14538 ms (0.64x rt, native 4.2x) frames 143/171 start err med 78.8 ms max 146.2 ms
+  af_heart x1  48w: 21076 ms (0.65x rt, native 4.3x) frames 206/240 start err med 52 ms max 302 ms
+  af_heart x1  40w: 19700 ms (0.66x rt, native 4.28x) frames 219/233 start err med 46.5 ms max 71.5 ms
+  af_heart x1  38w: 22147 ms (0.66x rt, native 4.28x) frames 237/260 start err med 25.3 ms max 100.3 ms
+  af_heart x1.3   2w: 1679 ms (0.33x rt, native 2.15x) frames 15/15 start err med 0 ms max 0 ms
+  af_heart x1.3   9w: 3945 ms (0.56x rt, native 3.64x) frames 52/55 start err med 24.8 ms max 74.8 ms
+  af_heart x1.3  14w: 7108 ms (0.61x rt, native 4x) frames 96/101 start err med 116 ms max 116 ms
+  af_heart x1.3  28w: 11581 ms (0.63x rt, native 4.13x) frames 156/166 start err med 26.5 ms max 76.5 ms
+  af_heart x1.3  18w: 12071 ms (0.64x rt, native 3.96x) frames 164/171 start err med 20.8 ms max 70.8 ms
+  af_heart x1.3  48w: 16799 ms (0.65x rt, native 4.13x) frames 224/240 start err med 16.3 ms max 108.7 ms
+  af_heart x1.3  40w: 16801 ms (0.65x rt, native 4.01x) frames 222/233 start err med 25 ms max 50 ms
+  af_heart x1.3  38w: 18329 ms (0.65x rt, native 4.2x) frames 247/260 start err med 29.2 ms max 95.8 ms
+  am_eric x1   2w: 1750 ms (0.44x rt, native 2.75x) frames 13/15 start err med 0.7 ms max 0.7 ms
+  am_eric x1   9w: 4665 ms (0.54x rt, native 3.46x) frames 52/55 start err med 21.2 ms max 71.2 ms
+  am_eric x1  14w: 7911 ms (0.58x rt, native 3.76x) frames 98/101 start err med 26.4 ms max 51.4 ms
+  am_eric x1  28w: 12037 ms (0.61x rt, native 3.99x) frames 157/166 start err med 47.5 ms max 122.5 ms
+  am_eric x1  18w: 11986 ms (0.63x rt, native 3.99x) frames 159/171 start err med 54.3 ms max 154.3 ms
+  am_eric x1  48w: 17442 ms (0.66x rt, native 4.15x) frames 222/240 start err med 28.6 ms max 203.6 ms
+  am_eric x1  40w: 17726 ms (0.63x rt, native 4.12x) frames 224/233 start err med 54.7 ms max 79.7 ms
+  am_eric x1  38w: 19637 ms (0.63x rt, native 4.1x) frames 249/260 start err med 24.8 ms max 74.8 ms
+  am_eric x1.3   2w: 1460 ms (0.45x rt, native 2.7x) frames 13/15 start err med 4.4 ms max 4.4 ms
+  am_eric x1.3   9w: 3965 ms (0.54x rt, native 3.48x) frames 52/55 start err med 0.6 ms max 74.4 ms
+  am_eric x1.3  14w: 6793 ms (0.6x rt, native 3.79x) frames 93/101 start err med 126.2 ms max 176.2 ms
+  am_eric x1.3  28w: 10104 ms (0.61x rt, native 3.94x) frames 156/166 start err med 34.9 ms max 159.9 ms
+  am_eric x1.3  18w: 10188 ms (0.62x rt, native 3.92x) frames 164/171 start err med 22.9 ms max 127.1 ms
+  am_eric x1.3  48w: 14285 ms (0.65x rt, native 4.06x) frames 225/240 start err med 37.2 ms max 212.2 ms
+  am_eric x1.3  40w: 14719 ms (0.64x rt, native 4.07x) frames 220/233 start err med 22.9 ms max 97.9 ms
+  am_eric x1.3  38w: 15766 ms (0.64x rt, native 3.94x) frames 252/260 start err med 45.8 ms max 95.8 ms
+  summary {"rtf":0.63,"native_rtf":4.03,"frames_equal_pct":93.5,"worst_start_err_ms":302,"failed_cases":0}
+  done
+
+# Voice spike results
+
+Generated 2026-12-06T02:48:29.026Z · headless Chrome
+
+| Config | Model MB | Session ms | Warm-up ms | Realtime × | Native realtime × | Durations equal % | Worst word-start error ms | Status |
+|---|---|---|---|---|---|---|---|---|
+| webgpu-fp32 | 325.5 | 1390 | 3736 | 4.1 | 4.03 | 100 | 8.5 | ok |
+| webgpu-q8c | 124.7 | 1294 | 8604 | 1.67 | 4.03 | 42.7 | 2333.8 | ok |
+| wasm-fp32-t4 | 325.5 | 1048 | 7736 | 1.67 | 4.03 | 100 | 2 | ok |
+| wasm-q8c-t4 | 124.7 | 1151 | 7876 | 1.66 | 4.03 | 93.5 | 302 | ok |
+| wasm-q8c-t1 | 124.7 | 1114 | 18892 | 0.63 | 4.03 | 93.5 | 302 | ok |
+
+Phonemes (espeak-ng WASM vs Python phonemizer): 7/8 sentences, 126/197 words identical
+

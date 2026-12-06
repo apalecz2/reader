@@ -1,0 +1,129 @@
+/* App shell: top bar, the dockable workspace, global keys, drag & drop, overlays. */
+import { DockviewReact, themeDark, themeLight, type DockviewReadyEvent } from 'dockview-react';
+import { useCallback, useEffect, useState } from 'react';
+import { handleKey } from '../commands/commands';
+import { openFile } from '../library/open';
+import { pickFile } from '../library/pick';
+import { installPlayerLifecycle } from '../player/player';
+import { Icon } from '../panels/icons';
+import { useReader } from '../state/reader';
+import { useSettings } from '../state/settings';
+import { registerAppCommands, ui } from './appCommands';
+import { CommandPalette, ShortcutsSheet } from './CommandPalette';
+import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
+import { applyPreset, persistLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
+
+setPanelDefs(PANEL_DEFS);
+registerAppCommands();
+installPlayerLifecycle();
+
+function useDarkMode(): boolean {
+  const theme = useSettings((s) => s.settings.reader.theme);
+  const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const fn = () => setSysDark(mq.matches);
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, []);
+  return theme === 'system' ? sysDark : theme === 'dark';
+}
+
+export function App() {
+  const dark = useDarkMode();
+  const font = useSettings((s) => s.settings.reader.font);
+  const loading = useReader((s) => s.loading);
+  const presets = useWorkspace((s) => s.presets);
+  const activePreset = useWorkspace((s) => s.activePreset);
+  const [palette, setPalette] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  ui.openPalette = () => setPalette(true);
+  ui.openShortcuts = () => setShortcuts((v) => !v);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.font = font;
+  }, [dark, font]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (!palette) handleKey(e); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [palette]);
+
+  // drag & drop a book anywhere
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDragging(true); e.preventDefault(); } };
+    const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
+    const leave = (e: DragEvent) => { if (hasFiles(e)) { depth = Math.max(0, depth - 1); if (!depth) setDragging(false); } };
+    const drop = async (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const f = e.dataTransfer!.files[0];
+      if (f && await openFile(f)) showPanel('focal');
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+    };
+  }, []);
+
+  // keep mouse clicks from leaving focus on buttons (so Space stays play/pause)
+  useEffect(() => {
+    const fn = (e: MouseEvent) => { if ((e.target as Element).closest?.('.topbar button, .controls button')) e.preventDefault(); };
+    document.addEventListener('mousedown', fn);
+    return () => document.removeEventListener('mousedown', fn);
+  }, []);
+
+  const onReady = useCallback((e: DockviewReadyEvent) => {
+    restoreLayout(e.api);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    e.api.onDidLayoutChange(() => { clearTimeout(t); t = setTimeout(persistLayout, 300); });
+  }, []);
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand"><span>Re</span><b>a</b><span>d</span></div>
+        <button className="btn" title="Open a book (O)" onClick={() => pickFile().then((ok) => ok && showPanel('focal'))}><Icon name="open" /><span>Open</span></button>
+        <div className="top-panels">
+          <button className="icon-btn" title="Library (H)" aria-label="Library" onClick={() => showPanel('library', true)}><Icon name="library" /></button>
+          <button className="icon-btn" title="Chapters (T)" aria-label="Chapters" onClick={() => showPanel('chapters', true)}><Icon name="toc" /></button>
+          <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
+          <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => showPanel('settings', true)}><Icon name="settings" /></button>
+        </div>
+        <div className="spacer" />
+        <label className="preset-picker" title="Workspace layout preset">
+          <Icon name="layout" />
+          <select value={activePreset ?? ''} onChange={(e) => applyPreset(e.target.value)}>
+            {!activePreset && <option value="">Layout</option>}
+            {presets.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+          </select>
+        </label>
+        <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
+        <button className="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
+      </header>
+      <main className="workspace">
+        <DockviewReact components={PANEL_COMPONENTS} onReady={onReady} theme={dark ? themeDark : themeLight} />
+      </main>
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
+      {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
+      {loading && (
+        <div className="loading"><div className="loading-card"><div>{loading.text}</div><div className="bar"><i style={{ width: Math.round(loading.fraction * 100) + '%' }} /></div></div></div>
+      )}
+      {dragging && <div className="drop"><div>Drop to open</div></div>}
+    </div>
+  );
+}

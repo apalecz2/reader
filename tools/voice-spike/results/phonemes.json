@@ -1,0 +1,217 @@
+{
+ "ep": "webgpu",
+ "model": "fp32",
+ "threads": 8,
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+ "crossOriginIsolated": true,
+ "refDevice": "CPU (4 threads)",
+ "phonemes": {
+  "sentences": 8,
+  "sentencesEqual": 7,
+  "words": 197,
+  "wordsEqual": 126,
+  "msTotal": 400,
+  "diffs": [
+   {
+    "word": "The",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "is",
+    "py": "ɪz",
+    "js": "ˈɪz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "them.",
+    "py": "ðˌɛm.",
+    "js": "ðˈɛm."
+   },
+   {
+    "word": "When",
+    "py": "wˌɛn",
+    "js": "wˈɛn"
+   },
+   {
+    "word": "you",
+    "py": "juː",
+    "js": "jˈuː"
+   },
+   {
+    "word": "your",
+    "py": "jʊɹ",
+    "js": "jˈʊɹ"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "they",
+    "py": "ðeɪ",
+    "js": "ðˈeɪ"
+   },
+   {
+    "word": "for",
+    "py": "fɔːɹ",
+    "js": "fˈɔːɹ"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "and",
+    "py": "ænd",
+    "js": "ˈænd"
+   },
+   {
+    "word": "(sentence) In 1990, Dr. Smith paid $3.50 for 12 app",
+    "py": "ɪn nˈaɪntiːnhˈʌndɹɪd nˈaɪnti, dˈɑːktɚ. smˈɪθ pˈeɪd dˈɑːlɚ θɹˈiː pɔɪnt fˈaɪv zˈiəɹoʊ fɔːɹ twˈɛlv ˈæpəlz æt fˈɔːɹ:θˈɜːɾi pˈiː.ˈɛm. ˌɔn mˈeɪnstɹˌiːt., ˈaɪ.ˈiː. ɐ bˈɑːɹɡɪn.",
+    "js": "ɪn nˈaɪntiːnhˈʌndɹɪd nˈaɪnti, dˈɑːktɚ. smˈɪθ pˈeɪd dˈɑːlɚ θɹˈiː.fˈɪfti fɔːɹ twˈɛlv ˈæpəlz æt fˈoːɹ:θˈɜːɾi pˈiː.ˈɛm. ˌɔn mˈeɪnstɹˌiːt., ˈaɪ.ˈiː. ɐ bˈɑːɹɡɪn."
+   },
+   {
+    "word": "$3.50",
+    "py": "dˈɑːlɚ θɹˈiː pɔɪnt fˈaɪv zˈiəɹoʊ",
+    "js": "dˈɑːlɚ θɹˈiː.fˈɪfti"
+   },
+   {
+    "word": "for",
+    "py": "fɔːɹ",
+    "js": "fˈɔːɹ"
+   },
+   {
+    "word": "at",
+    "py": "æt",
+    "js": "ˈæt"
+   },
+   {
+    "word": "4:30",
+    "py": "fˈɔːɹ:θˈɜːɾi",
+    "js": "fˈoːɹ:θˈɜːɾi"
+   },
+   {
+    "word": "St.,",
+    "py": "sənt.,",
+    "js": "sˈənt.,"
+   },
+   {
+    "word": "It",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   }
+  ]
+ }
+}

@@ -1,0 +1,170 @@
+/* Original document: the real page of the book with the current word highlighted.
+ * EPUB/text/HTML render in a sandboxed frame (BookView); PDFs render with pdf.js
+ * (PdfView). Browsing here moves the view, not the reader, until you click a word. */
+import { useEffect, useRef, useState } from 'react';
+import { chapterPosFor } from '@reader/core';
+import { handleKey } from '../commands/commands';
+import { BookView, type Look } from '../pageview/bookView';
+import { PdfView } from '../pageview/pdfView';
+import * as player from '../player/player';
+import { toast, useReader } from '../state/reader';
+import { useSettings } from '../state/settings';
+import { Icon } from './icons';
+
+const LOOK_NAMES = { auto: 'Match app theme', paper: 'Paper', sepia: 'Sepia', night: 'Night' } as const;
+
+function resolveLook(look: keyof typeof LOOK_NAMES, theme: string, zoom: number): Look {
+  if (look !== 'auto') return { theme: look, zoom };
+  const dark = theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
+  return { theme: dark ? 'night' : 'paper', zoom };
+}
+
+export function OriginalPanel() {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<{ html: BookView; pdf: PdfView } | null>(null);
+  const book = useReader((s) => s.book);
+  const tocSorted = useReader((s) => s.tocSorted);
+  const page = useSettings((s) => s.settings.page);
+  const theme = useSettings((s) => s.settings.reader.theme);
+  const setSettings = useSettings((s) => s.set);
+  const [following, setFollowing] = useState(true);
+  const [browsePos, setBrowsePos] = useState(-1);
+  const [pdfPage, setPdfPage] = useState<[number, number] | null>(null);
+
+  // create the two views once
+  useEffect(() => {
+    const host = bodyRef.current!;
+    const htmlHost = document.createElement('div');
+    htmlHost.className = 'frame-host';
+    const pdfHost = document.createElement('div');
+    pdfHost.className = 'pdf-host';
+    host.append(htmlHost, pdfHost);
+    const html = new BookView(htmlHost, {
+      onWord: (i) => player.go(i),
+      onFollow: setFollowing,
+      onLocation: (i) => setBrowsePos(chapterPosFor(useReader.getState().tocSorted, i)),
+      onKey: (e) => handleKey(e),
+    });
+    const pdf = new PdfView(pdfHost, {
+      onWord: (i) => player.go(i),
+      onFollow: setFollowing,
+      onPage: (pi, n) => {
+        setPdfPage([pi, n]);
+        const b = useReader.getState().book;
+        if (b && b.kind === 'pdf' && b.pages[pi]) setBrowsePos(chapterPosFor(useReader.getState().tocSorted, b.pages[pi].start));
+      },
+    });
+    viewRef.current = { html, pdf };
+    return () => { html.close(); pdf.destroy(); host.replaceChildren(); viewRef.current = null; };
+  }, []);
+
+  // open the current book in the right view, then follow the reader
+  useEffect(() => {
+    const v = viewRef.current!;
+    v.html.close();
+    v.pdf.close();
+    setPdfPage(null);
+    setFollowing(true);
+    if (!book) return;
+    const host = bodyRef.current!;
+    host.classList.toggle('is-pdf', book.kind === 'pdf');
+    if (book.kind === 'pdf') v.pdf.open(book); else v.html.open(book);
+    const show = (opts: { jump?: boolean; smooth?: boolean }) => {
+      const { index } = useReader.getState();
+      if (book.kind === 'pdf') v.pdf.show(index, opts); else v.html.show(index, opts);
+    };
+    show({ jump: true });
+    return useReader.subscribe((s, p) => {
+      if (s.book !== book) return;
+      if (s.jumpSeq !== p.jumpSeq) {
+        // reader navigation brings the page view back to the current word
+        if (book.kind === 'pdf') v.pdf.setFollow(true); else v.html.setFollow(true);
+        show({ jump: true });
+      } else if (s.index !== p.index) show({ smooth: s.playing });
+    });
+  }, [book]);
+
+  useEffect(() => {
+    viewRef.current?.html.setLook(resolveLook(page.look, theme, page.zoom));
+    if (page.look !== 'auto' || theme !== 'system') return;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const fn = () => viewRef.current?.html.setLook(resolveLook(page.look, theme, page.zoom));
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, [page.look, page.zoom, theme, book]);
+
+  const followCurrent = () => {
+    const v = viewRef.current;
+    if (!v || !book) return;
+    if (book.kind === 'pdf') v.pdf.setFollow(true);
+    else if (v.html.following) v.html.show(useReader.getState().index, { jump: true });
+    else v.html.setFollow(true);
+  };
+
+  const browseChapter = (pos: number) => {
+    const t = tocSorted[pos];
+    const v = viewRef.current;
+    if (!t || !v || !book) return;
+    if (book.kind === 'pdf') v.pdf.browsePage(book.pageOfWord(t.entry.wordIndex));
+    else v.html.browseTo({ index: t.entry.wordIndex, path: t.entry.path, frag: t.entry.frag });
+    setBrowsePos(pos);
+  };
+
+  const browseStep = (dir: number) => {
+    const v = viewRef.current;
+    if (!v || !book || !tocSorted.length) return;
+    const base = book.kind === 'pdf' ? v.pdf.visibleIndex() : v.html.visibleIndex();
+    let pos = -1;
+    if (dir > 0) pos = tocSorted.findIndex((x) => x.entry.wordIndex > base);
+    else for (let j = tocSorted.length - 1; j >= 0; j--) if (tocSorted[j].entry.wordIndex < base) { pos = j; break; }
+    if (pos < 0) { toast(dir > 0 ? 'Last chapter' : 'First chapter', 1200); return; }
+    browseChapter(pos);
+  };
+
+  const zoom = (delta: number) => {
+    const z = Math.round(Math.min(2, Math.max(0.7, page.zoom + delta)) * 10) / 10;
+    setSettings('page', { zoom: z });
+    toast(`Page text ${Math.round(z * 100)}%`, 900);
+  };
+
+  const cycleLook = () => {
+    const order = ['auto', 'paper', 'sepia', 'night'] as const;
+    const next = order[(order.indexOf(page.look) + 1) % order.length];
+    setSettings('page', { look: next });
+    toast('Page colour: ' + LOOK_NAMES[next], 1200);
+  };
+
+  const isPdf = book?.kind === 'pdf';
+  return (
+    <div className="original">
+      <div className="panel-head">
+        <div className="panel-nav">
+          {tocSorted.length > 0 && <>
+            <button className="icon-btn small" title="Previous chapter in page view" onClick={() => browseStep(-1)}><Icon name="prevWord" /></button>
+            <select value={browsePos >= 0 ? String(browsePos) : ''} aria-label="Show chapter in page view"
+              title="Show a chapter in the page view (the reader stays where it is)"
+              onChange={(e) => { browseChapter(+e.target.value); e.target.blur(); }}>
+              {browsePos < 0 && <option value="">—</option>}
+              {tocSorted.map(({ entry }, pos) => <option key={pos} value={pos}>{' '.repeat(Math.min(entry.depth || 0, 4)) + entry.label}</option>)}
+            </select>
+            <button className="icon-btn small" title="Next chapter in page view" onClick={() => browseStep(1)}><Icon name="nextWord" /></button>
+          </>}
+          {isPdf && pdfPage && <span className="panel-title">Page {pdfPage[0] + 1} of {pdfPage[1]}</span>}
+        </div>
+        <div className="panel-actions">
+          {!isPdf && <>
+            <button className="icon-btn small text-btn" title="Smaller page text" onClick={() => zoom(-0.1)}>A<sup>−</sup></button>
+            <button className="icon-btn small text-btn" title="Larger page text" onClick={() => zoom(0.1)}>A<sup>+</sup></button>
+            <button className="icon-btn small" title={`Page colour: ${LOOK_NAMES[page.look]}`} onClick={cycleLook}><Icon name="look" /></button>
+          </>}
+          <button className={'icon-btn small' + (following ? '' : ' active')} title="Go to current word" onClick={followCurrent}><Icon name="target" /></button>
+        </div>
+      </div>
+      <div className="panel-body" ref={bodyRef} />
+      {!book && <div className="panel-empty">Open a book to see its pages here.</div>}
+      {book && !following && (
+        <button className="back-pill" onClick={followCurrent}><Icon name="target" />Back to current word</button>
+      )}
+    </div>
+  );
+}

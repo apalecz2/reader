@@ -1,0 +1,29 @@
+{
+ "fp32": {
+  "frames_equal": 101,
+  "frames": 101,
+  "max_frame_diff": 0,
+  "samples": 138600,
+  "ref_samples": 138600,
+  "mb": 325.5
+ },
+ "q8": {
+  "frames_equal": 92,
+  "frames": 101,
+  "max_frame_diff": 1,
+  "samples": 139200,
+  "ref_samples": 138600,
+  "mb": 288.6
+ },
+ "q8c": {
+  "frames_equal": 92,
+  "frames": 101,
+  "max_frame_diff": 1,
+  "samples": 139200,
+  "ref_samples": 138600,
+  "mb": 124.7
+ },
+ "fp16": {
+  "error": "[ONNXRuntimeError] : 1 : FAIL : Load model from /Users/aidenpaleczny/Desktop/reader/tools/voice-spike/public/models/kokoro-timed-fp16.onnx failed:Type Error: Type parameter (T) of Optype (Div) bound to different types (tensor(float16) and tensor(float) in node (/encoder/bert/encoder/albert_layer_gro"
+ }
+}

@@ -1,0 +1,257 @@
+/* The playback controller: silent RSVP timing or a voice engine, navigation, wake
+ * lock and position saving. It owns no UI; panels read the reader store and call
+ * these functions (directly or through commands). Ported from the playback parts
+ * of prototypes/focal_reader/js/app.js. */
+import {
+  delayFor, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
+  prevChapter as prevChapterIdx, prevParagraph as prevParaIdx, prevSentence as prevSentIdx, unitsPerWord,
+} from '@reader/core';
+import { BrowserVoice, type CalibrationStore, type PaceInfo, type VoiceCalibration, type VoiceEngine, type VoiceHost } from '@reader/voice';
+import { positions } from '../library/db';
+import { setIndexState, toast, useReader } from '../state/reader';
+import { getSettings, useSettings } from '../state/settings';
+
+/* ------------------------------------------------------------ voice engines */
+const CAL_KEY = 'reader:voiceCal';
+const calibration: CalibrationStore = {
+  get(k) {
+    try { return (JSON.parse(localStorage.getItem(CAL_KEY) || '{}') as Record<string, VoiceCalibration>)[k]; } catch { return undefined; }
+  },
+  set(k, v) {
+    try {
+      const all = JSON.parse(localStorage.getItem(CAL_KEY) || '{}');
+      if (v) all[k] = v; else delete all[k];
+      localStorage.setItem(CAL_KEY, JSON.stringify(all));
+    } catch { /* storage unavailable */ }
+  },
+};
+
+type PaceListener = (p: PaceInfo | null) => void;
+const paceListeners = new Set<PaceListener>();
+export function onPace(fn: PaceListener): () => void { paceListeners.add(fn); return () => paceListeners.delete(fn); }
+function emitPace() {
+  const p = voiceActive() ? engine.pace() : null;
+  for (const fn of paceListeners) fn(p);
+}
+
+const host: VoiceHost = {
+  index: () => useReader.getState().index,
+  setIndex: (i) => setIndex(i),
+  playing: () => useReader.getState().playing && voiceActive(),
+  onEnd: () => { pause(); toast('End of book', 1800); },
+  onFailed: (msg) => { setVoiceEnabled(false); toast(msg, 9000); },
+  onBlocked: () => { pause(); toast('The browser blocked audio. Press play to allow it.', 3000); },
+  notify: (msg, ms) => toast(msg, ms),
+  onPace: () => emitPace(),
+};
+
+/** Engine registry. Kokoro engines register here after the voice spike decides how. */
+const engines: Record<string, VoiceEngine> = {
+  browser: new BrowserVoice(host, calibration),
+};
+let engine: VoiceEngine = engines.browser;
+
+export function voiceEngines(): VoiceEngine[] { return Object.values(engines); }
+export function currentEngine(): VoiceEngine { return engine; }
+
+function pickEngine(): VoiceEngine {
+  const want = getSettings().voice.engine;
+  return (want !== 'auto' && engines[want]) || engines.browser;
+}
+
+function voiceActive(): boolean {
+  return getSettings().voice.enabled && engine.capabilities().available;
+}
+
+function voiceSettings() {
+  const s = getSettings();
+  return { wpm: s.reader.wpm, voice: s.voice.voice, autoPace: s.voice.autoPace };
+}
+
+/* ------------------------------------------------------------ RSVP timing */
+const T = { timer: 0 as ReturnType<typeof setTimeout> | 0, nextAt: 0, sinceStart: 0, lastSave: 0 };
+
+function book() { return useReader.getState().book; }
+
+function schedule() {
+  const b = book();
+  if (!b) return;
+  clearTimeout(T.timer);
+  T.nextAt = performance.now() + delayFor(b, useReader.getState().index, getSettings().reader, T.sinceStart);
+  T.timer = setTimeout(tick, Math.max(0, T.nextAt - performance.now()));
+}
+
+function tick() {
+  const s = useReader.getState();
+  const b = s.book;
+  if (!s.playing || !b) return;
+  if (s.index >= b.words.length - 1) { pause(); toast('End of book', 1800); return; }
+  T.sinceStart++;
+  setIndex(s.index + 1);
+  const now = performance.now();
+  if (now - T.nextAt > 1000) T.nextAt = now; // fell behind (background tab etc.)
+  T.nextAt += delayFor(b, s.index + 1, getSettings().reader, T.sinceStart);
+  T.timer = setTimeout(tick, Math.max(0, T.nextAt - now));
+}
+
+/* ------------------------------------------------------------ public API */
+export function setIndex(i: number, jump = false) {
+  const b = book();
+  if (!b) return;
+  const idx = Math.max(0, Math.min(b.words.length - 1, i | 0));
+  setIndexState(idx, jump);
+  const now = performance.now();
+  if (now - T.lastSave > 3000) savePosition();
+}
+
+export function savePosition() {
+  const { bookId, index, book: b } = useReader.getState();
+  if (!b || !bookId) return;
+  T.lastSave = performance.now();
+  positions.set(bookId, index);
+}
+
+export function play() {
+  const b = book();
+  if (!b) return;
+  if (useReader.getState().index >= b.words.length - 1) setIndex(0, true);
+  useReader.setState({ playing: true });
+  T.sinceStart = 0;
+  clearTimeout(T.timer);
+  updateWakeLock();
+  if (getSettings().voice.enabled) {
+    engine = pickEngine();
+    if (engine.capabilities().available) {
+      engine.start({ words: b.words, flags: b.flags, lang: b.lang, unitsPerWord: unitsPerWord(b) }, voiceSettings());
+      return;
+    }
+  }
+  schedule();
+}
+
+export function pause() {
+  const was = useReader.getState().playing;
+  useReader.setState({ playing: false });
+  clearTimeout(T.timer);
+  if (was) engine.stop();
+  savePosition();
+  updateWakeLock();
+  emitPace();
+}
+
+export const toggle = () => (useReader.getState().playing ? pause() : play());
+
+/** Jump to a word (user navigation). Keeps playing if already playing. */
+export function go(i: number) {
+  if (!book()) return;
+  setIndex(i, true);
+  if (!useReader.getState().playing) return;
+  if (voiceActive()) engine.restart(120); // debounced so rapid key presses don't stutter
+  else schedule();
+}
+
+export function setWpm(v: number, announce = false) {
+  const wpm = Math.max(50, Math.min(2000, Math.round(v)));
+  useSettings.getState().set('reader', { wpm });
+  if (announce) toast(`${wpm} wpm`, 900);
+  if (voiceActive()) engine.update(voiceSettings());
+}
+
+export function setVoiceEnabled(on: boolean) {
+  if (on && !pickEngine().capabilities().available) { toast('Read aloud is not supported in this browser', 2600); on = false; }
+  const was = useReader.getState().playing;
+  if (was) pause();
+  useSettings.getState().set('voice', { enabled: on });
+  engine = pickEngine();
+  toast(on ? 'Read aloud on — voices can trail the set pace; see “actual”' : 'Read aloud off', on ? 2600 : 900);
+  if (was) play();
+  emitPace();
+}
+
+/** Voice settings changed (voice, engine, auto-pace). */
+export function voiceSettingsChanged() {
+  const was = useReader.getState().playing;
+  const next = pickEngine();
+  if (next !== engine) {
+    if (was) pause();
+    engine = next;
+    if (was) play();
+  } else if (voiceActive()) engine.update(voiceSettings());
+  emitPace();
+}
+
+export function resetVoice() {
+  const was = useReader.getState().playing;
+  if (was) pause();
+  engine.resetCalibration();
+  toast('Voice reset', 1400);
+  if (was) play();
+}
+
+/* ---- navigation */
+const nav = (fn: (b: NonNullable<ReturnType<typeof book>>, i: number) => number) => () => {
+  const b = book();
+  if (b) go(fn(b, useReader.getState().index));
+};
+export const prevWord = nav((_b, i) => i - 1);
+export const nextWord = nav((_b, i) => i + 1);
+export const rewind = nav((_b, i) => i - 10);
+export const prevSentence = nav(prevSentIdx);
+export const nextSentence = nav(nextSentIdx);
+export const prevParagraph = nav(prevParaIdx);
+export const nextParagraph = nav(nextParaIdx);
+export const prevChapter = nav((_b, i) => prevChapterIdx(useReader.getState().tocSorted, i));
+export function nextChapter() {
+  const n = nextChapterIdx(useReader.getState().tocSorted, useReader.getState().index);
+  if (n >= 0) go(n); else toast('Last chapter');
+}
+export function chapterStart() {
+  const { tocSorted, chapterPos } = useReader.getState();
+  go(chapterPos >= 0 ? tocSorted[chapterPos].entry.wordIndex : 0);
+}
+export const bookEnd = nav((b) => b.words.length - 1);
+
+/* ------------------------------------------------------------ keep screen awake */
+const wake = { lock: null as WakeLockSentinel | null, busy: false };
+const wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+export const wakeLockSupported = () => wakeSupported;
+
+async function updateWakeLock(): Promise<void> {
+  if (!wakeSupported || wake.busy) return;
+  const wanted = () => useReader.getState().playing && getSettings().reader.keepAwake && document.visibilityState === 'visible';
+  const want = wanted();
+  wake.busy = true;
+  try {
+    if (want && !wake.lock) {
+      const lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { if (wake.lock === lock) wake.lock = null; });
+      wake.lock = lock;
+    } else if (!want && wake.lock) {
+      const lock = wake.lock;
+      wake.lock = null;
+      await lock.release();
+    }
+  } catch (err) {
+    console.warn('Screen wake lock unavailable:', (err as Error).message);
+  } finally {
+    wake.busy = false;
+  }
+  if (wanted() !== want) updateWakeLock();
+}
+
+/* ------------------------------------------------------------ lifecycle */
+let installed = false;
+export function installPlayerLifecycle() {
+  if (installed) return;
+  installed = true;
+  // silent RSVP pauses in a background tab; read-aloud keeps going so you can listen
+  document.addEventListener('visibilitychange', () => {
+    updateWakeLock();
+    if (!document.hidden) return;
+    if (useReader.getState().playing && !voiceActive()) pause(); else savePosition();
+  });
+  window.addEventListener('beforeunload', () => { savePosition(); engine.stop(); });
+  useSettings.subscribe((s, prev) => {
+    if (s.settings.reader.keepAwake !== prev.settings.reader.keepAwake) updateWakeLock();
+  });
+}

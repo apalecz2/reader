@@ -1,0 +1,774 @@
+{
+ "ep": "wasm",
+ "model": "q8c",
+ "threads": 4,
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+ "crossOriginIsolated": true,
+ "refDevice": "CPU (4 threads)",
+ "phonemes": {
+  "sentences": 8,
+  "sentencesEqual": 7,
+  "words": 197,
+  "wordsEqual": 126,
+  "msTotal": 427,
+  "diffs": [
+   {
+    "word": "The",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "is",
+    "py": "ɪz",
+    "js": "ˈɪz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "them.",
+    "py": "ðˌɛm.",
+    "js": "ðˈɛm."
+   },
+   {
+    "word": "When",
+    "py": "wˌɛn",
+    "js": "wˈɛn"
+   },
+   {
+    "word": "you",
+    "py": "juː",
+    "js": "jˈuː"
+   },
+   {
+    "word": "your",
+    "py": "jʊɹ",
+    "js": "jˈʊɹ"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "they",
+    "py": "ðeɪ",
+    "js": "ðˈeɪ"
+   },
+   {
+    "word": "for",
+    "py": "fɔːɹ",
+    "js": "fˈɔːɹ"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "and",
+    "py": "ænd",
+    "js": "ˈænd"
+   },
+   {
+    "word": "(sentence) In 1990, Dr. Smith paid $3.50 for 12 app",
+    "py": "ɪn nˈaɪntiːnhˈʌndɹɪd nˈaɪnti, dˈɑːktɚ. smˈɪθ pˈeɪd dˈɑːlɚ θɹˈiː pɔɪnt fˈaɪv zˈiəɹoʊ fɔːɹ twˈɛlv ˈæpəlz æt fˈɔːɹ:θˈɜːɾi pˈiː.ˈɛm. ˌɔn mˈeɪnstɹˌiːt., ˈaɪ.ˈiː. ɐ bˈɑːɹɡɪn.",
+    "js": "ɪn nˈaɪntiːnhˈʌndɹɪd nˈaɪnti, dˈɑːktɚ. smˈɪθ pˈeɪd dˈɑːlɚ θɹˈiː.fˈɪfti fɔːɹ twˈɛlv ˈæpəlz æt fˈoːɹ:θˈɜːɾi pˈiː.ˈɛm. ˌɔn mˈeɪnstɹˌiːt., ˈaɪ.ˈiː. ɐ bˈɑːɹɡɪn."
+   },
+   {
+    "word": "$3.50",
+    "py": "dˈɑːlɚ θɹˈiː pɔɪnt fˈaɪv zˈiəɹoʊ",
+    "js": "dˈɑːlɚ θɹˈiː.fˈɪfti"
+   },
+   {
+    "word": "for",
+    "py": "fɔːɹ",
+    "js": "fˈɔːɹ"
+   },
+   {
+    "word": "at",
+    "py": "æt",
+    "js": "ˈæt"
+   },
+   {
+    "word": "4:30",
+    "py": "fˈɔːɹ:θˈɜːɾi",
+    "js": "fˈoːɹ:θˈɜːɾi"
+   },
+   {
+    "word": "St.,",
+    "py": "sənt.,",
+    "js": "sˈənt.,"
+   },
+   {
+    "word": "It",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   },
+   {
+    "word": "was",
+    "py": "wʌz",
+    "js": "wˈʌz"
+   },
+   {
+    "word": "the",
+    "py": "ðə",
+    "js": "ðˈə"
+   },
+   {
+    "word": "of",
+    "py": "ʌv",
+    "js": "ˈʌv"
+   },
+   {
+    "word": "it",
+    "py": "ɪt",
+    "js": "ˈɪt"
+   }
+  ]
+ },
+ "download_ms": 124,
+ "model_mb": 124.7,
+ "session_ms": 1151,
+ "warmup_ms": 7876,
+ "cases": [
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 2,
+   "audio_s": 0.7291,
+   "ms": 837,
+   "native_ms": 357,
+   "rtf": 0.87,
+   "native_rtf": 2.04,
+   "framesEqual": 15,
+   "frames": 15,
+   "maxFrameDiff": 0,
+   "startErrMedianMs": 0,
+   "startErrMaxMs": 0,
+   "wordsTimed": 2,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 9,
+   "audio_s": 2.5708,
+   "ms": 1816,
+   "native_ms": 715,
+   "rtf": 1.42,
+   "native_rtf": 3.6,
+   "framesEqual": 49,
+   "frames": 55,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 51,
+   "startErrMaxMs": 76,
+   "wordsTimed": 9,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 14,
+   "audio_s": 4.9614,
+   "ms": 3170,
+   "native_ms": 1270,
+   "rtf": 1.57,
+   "native_rtf": 3.91,
+   "framesEqual": 93,
+   "frames": 101,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 24.6,
+   "startErrMaxMs": 25.4,
+   "wordsTimed": 14,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 28,
+   "audio_s": 8.7194,
+   "ms": 5252,
+   "native_ms": 2097,
+   "rtf": 1.66,
+   "native_rtf": 4.16,
+   "framesEqual": 154,
+   "frames": 166,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 77.2,
+   "startErrMaxMs": 127.2,
+   "wordsTimed": 28,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 18,
+   "audio_s": 9.2377,
+   "ms": 5539,
+   "native_ms": 2198,
+   "rtf": 1.67,
+   "native_rtf": 4.2,
+   "framesEqual": 143,
+   "frames": 171,
+   "maxFrameDiff": 2,
+   "startErrMedianMs": 78.8,
+   "startErrMaxMs": 146.2,
+   "wordsTimed": 18,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 48,
+   "audio_s": 13.7096,
+   "ms": 7971,
+   "native_ms": 3190,
+   "rtf": 1.72,
+   "native_rtf": 4.3,
+   "framesEqual": 206,
+   "frames": 240,
+   "maxFrameDiff": 4,
+   "startErrMedianMs": 52,
+   "startErrMaxMs": 302,
+   "wordsTimed": 48,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 40,
+   "audio_s": 12.955,
+   "ms": 7463,
+   "native_ms": 3027,
+   "rtf": 1.74,
+   "native_rtf": 4.28,
+   "framesEqual": 219,
+   "frames": 233,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 46.5,
+   "startErrMaxMs": 71.5,
+   "wordsTimed": 40,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1,
+   "words": 38,
+   "audio_s": 14.606,
+   "ms": 8370,
+   "native_ms": 3411,
+   "rtf": 1.75,
+   "native_rtf": 4.28,
+   "framesEqual": 237,
+   "frames": 260,
+   "maxFrameDiff": 2,
+   "startErrMedianMs": 25.3,
+   "startErrMaxMs": 100.3,
+   "wordsTimed": 38,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 2,
+   "audio_s": 0.5563,
+   "ms": 647,
+   "native_ms": 259,
+   "rtf": 0.86,
+   "native_rtf": 2.15,
+   "framesEqual": 15,
+   "frames": 15,
+   "maxFrameDiff": 0,
+   "startErrMedianMs": 0,
+   "startErrMaxMs": 0,
+   "wordsTimed": 2,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 9,
+   "audio_s": 2.2001,
+   "ms": 1506,
+   "native_ms": 604,
+   "rtf": 1.46,
+   "native_rtf": 3.64,
+   "framesEqual": 52,
+   "frames": 55,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 24.8,
+   "startErrMaxMs": 74.8,
+   "wordsTimed": 9,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 14,
+   "audio_s": 4.3577,
+   "ms": 2704,
+   "native_ms": 1089,
+   "rtf": 1.61,
+   "native_rtf": 4,
+   "framesEqual": 96,
+   "frames": 101,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 116,
+   "startErrMaxMs": 116,
+   "wordsTimed": 14,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 28,
+   "audio_s": 7.3398,
+   "ms": 4417,
+   "native_ms": 1777,
+   "rtf": 1.66,
+   "native_rtf": 4.13,
+   "framesEqual": 156,
+   "frames": 166,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 26.5,
+   "startErrMaxMs": 76.5,
+   "wordsTimed": 28,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 18,
+   "audio_s": 7.7474,
+   "ms": 4602,
+   "native_ms": 1954,
+   "rtf": 1.68,
+   "native_rtf": 3.96,
+   "framesEqual": 164,
+   "frames": 171,
+   "maxFrameDiff": 2,
+   "startErrMedianMs": 20.8,
+   "startErrMaxMs": 70.8,
+   "wordsTimed": 18,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 48,
+   "audio_s": 10.9256,
+   "ms": 6367,
+   "native_ms": 2645,
+   "rtf": 1.72,
+   "native_rtf": 4.13,
+   "framesEqual": 224,
+   "frames": 240,
+   "maxFrameDiff": 2,
+   "startErrMedianMs": 16.3,
+   "startErrMaxMs": 108.7,
+   "wordsTimed": 48,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 40,
+   "audio_s": 10.9089,
+   "ms": 6362,
+   "native_ms": 2718,
+   "rtf": 1.71,
+   "native_rtf": 4.01,
+   "framesEqual": 222,
+   "frames": 233,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 25,
+   "startErrMaxMs": 50,
+   "wordsTimed": 40,
+   "error": null
+  },
+  {
+   "voice": "af_heart",
+   "speed": 1.3,
+   "words": 38,
+   "audio_s": 11.8318,
+   "ms": 6928,
+   "native_ms": 2818,
+   "rtf": 1.71,
+   "native_rtf": 4.2,
+   "framesEqual": 247,
+   "frames": 260,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 29.2,
+   "startErrMaxMs": 95.8,
+   "wordsTimed": 38,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 2,
+   "audio_s": 0.776,
+   "ms": 675,
+   "native_ms": 282,
+   "rtf": 1.15,
+   "native_rtf": 2.75,
+   "framesEqual": 13,
+   "frames": 15,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 0.7,
+   "startErrMaxMs": 0.7,
+   "wordsTimed": 2,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 9,
+   "audio_s": 2.5283,
+   "ms": 1761,
+   "native_ms": 731,
+   "rtf": 1.44,
+   "native_rtf": 3.46,
+   "framesEqual": 52,
+   "frames": 55,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 21.2,
+   "startErrMaxMs": 71.2,
+   "wordsTimed": 9,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 14,
+   "audio_s": 4.5925,
+   "ms": 3100,
+   "native_ms": 1221,
+   "rtf": 1.48,
+   "native_rtf": 3.76,
+   "framesEqual": 98,
+   "frames": 101,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 26.4,
+   "startErrMaxMs": 51.4,
+   "wordsTimed": 14,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 28,
+   "audio_s": 7.3814,
+   "ms": 4560,
+   "native_ms": 1850,
+   "rtf": 1.62,
+   "native_rtf": 3.99,
+   "framesEqual": 157,
+   "frames": 166,
+   "maxFrameDiff": 5,
+   "startErrMedianMs": 47.5,
+   "startErrMaxMs": 122.5,
+   "wordsTimed": 28,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 18,
+   "audio_s": 7.5898,
+   "ms": 4553,
+   "native_ms": 1903,
+   "rtf": 1.67,
+   "native_rtf": 3.99,
+   "framesEqual": 159,
+   "frames": 171,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 54.3,
+   "startErrMaxMs": 154.3,
+   "wordsTimed": 18,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 48,
+   "audio_s": 11.4609,
+   "ms": 6622,
+   "native_ms": 2763,
+   "rtf": 1.73,
+   "native_rtf": 4.15,
+   "framesEqual": 222,
+   "frames": 240,
+   "maxFrameDiff": 6,
+   "startErrMedianMs": 28.6,
+   "startErrMaxMs": 203.6,
+   "wordsTimed": 48,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 40,
+   "audio_s": 11.2204,
+   "ms": 6609,
+   "native_ms": 2724,
+   "rtf": 1.7,
+   "native_rtf": 4.12,
+   "framesEqual": 224,
+   "frames": 233,
+   "maxFrameDiff": 2,
+   "startErrMedianMs": 54.7,
+   "startErrMaxMs": 79.7,
+   "wordsTimed": 40,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1,
+   "words": 38,
+   "audio_s": 12.2874,
+   "ms": 7148,
+   "native_ms": 2996,
+   "rtf": 1.72,
+   "native_rtf": 4.1,
+   "framesEqual": 249,
+   "frames": 260,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 24.8,
+   "startErrMaxMs": 74.8,
+   "wordsTimed": 38,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 2,
+   "audio_s": 0.6535,
+   "ms": 547,
+   "native_ms": 242,
+   "rtf": 1.19,
+   "native_rtf": 2.7,
+   "framesEqual": 13,
+   "frames": 15,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 4.4,
+   "startErrMaxMs": 4.4,
+   "wordsTimed": 2,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 9,
+   "audio_s": 2.1528,
+   "ms": 1483,
+   "native_ms": 618,
+   "rtf": 1.45,
+   "native_rtf": 3.48,
+   "framesEqual": 52,
+   "frames": 55,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 0.6,
+   "startErrMaxMs": 74.4,
+   "wordsTimed": 9,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 14,
+   "audio_s": 4.0752,
+   "ms": 2544,
+   "native_ms": 1074,
+   "rtf": 1.6,
+   "native_rtf": 3.79,
+   "framesEqual": 93,
+   "frames": 101,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 126.2,
+   "startErrMaxMs": 176.2,
+   "wordsTimed": 14,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 28,
+   "audio_s": 6.2014,
+   "ms": 3790,
+   "native_ms": 1575,
+   "rtf": 1.64,
+   "native_rtf": 3.94,
+   "framesEqual": 156,
+   "frames": 166,
+   "maxFrameDiff": 4,
+   "startErrMedianMs": 34.9,
+   "startErrMaxMs": 159.9,
+   "wordsTimed": 28,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 18,
+   "audio_s": 6.2724,
+   "ms": 3791,
+   "native_ms": 1601,
+   "rtf": 1.65,
+   "native_rtf": 3.92,
+   "framesEqual": 164,
+   "frames": 171,
+   "maxFrameDiff": 2,
+   "startErrMedianMs": 22.9,
+   "startErrMaxMs": 127.1,
+   "wordsTimed": 18,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 48,
+   "audio_s": 9.3073,
+   "ms": 5376,
+   "native_ms": 2291,
+   "rtf": 1.73,
+   "native_rtf": 4.06,
+   "framesEqual": 225,
+   "frames": 240,
+   "maxFrameDiff": 5,
+   "startErrMedianMs": 37.2,
+   "startErrMaxMs": 212.2,
+   "wordsTimed": 48,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 40,
+   "audio_s": 9.4442,
+   "ms": 5532,
+   "native_ms": 2323,
+   "rtf": 1.71,
+   "native_rtf": 4.07,
+   "framesEqual": 220,
+   "frames": 233,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 22.9,
+   "startErrMaxMs": 97.9,
+   "wordsTimed": 40,
+   "error": null
+  },
+  {
+   "voice": "am_eric",
+   "speed": 1.3,
+   "words": 38,
+   "audio_s": 10.0346,
+   "ms": 5982,
+   "native_ms": 2549,
+   "rtf": 1.68,
+   "native_rtf": 3.94,
+   "framesEqual": 252,
+   "frames": 260,
+   "maxFrameDiff": 1,
+   "startErrMedianMs": 45.8,
+   "startErrMaxMs": 95.8,
+   "wordsTimed": 38,
+   "error": null
+  }
+ ],
+ "summary": {
+  "rtf": 1.66,
+  "native_rtf": 4.03,
+  "frames_equal_pct": 93.5,
+  "worst_start_err_ms": 302,
+  "failed_cases": 0
+ }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "reader",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tools/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @reader/web",
+    "build": "npm run build -w @reader/web",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/core && tsc -p packages/voice && tsc -p packages/shared && tsc -p apps/web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "jsdom": "^25.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}
