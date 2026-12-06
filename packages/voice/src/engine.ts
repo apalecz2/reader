@@ -12,6 +12,11 @@ export interface VoiceSource {
   lang?: string;
   /** Average syllable units per word for this book (core.unitsPerWord). */
   unitsPerWord: number;
+  /** What to say for word i under the reading plan (core.spokenAt): '' = silent.
+   *  Absent: the printed word's spoken form. Skipped words carry FLAG_SKIP in `flags`. */
+  spoken?: (i: number) => string;
+  /** Changes when skips or rewordings change (keys audio caches). */
+  planVersion?: string;
 }
 
 /** Callbacks into the player that owns the engine. */

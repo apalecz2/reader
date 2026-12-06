@@ -2,7 +2,7 @@
  *   npm run build && node apps/web/e2e/run.mjs
  * Speech is replaced by a scripted fake so read-aloud can be checked without audio. */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,33 @@ const pdfPath = join(tmp, 'e2e-doc.pdf');
 writeFileSync(epubPath, await epubBytes());
 writeFileSync(pdfPath, pdfBytes());
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: web, stdio: 'pipe' });
+// The reader server (apps/server) with a fake `claude` on its PATH, so a claude -p job runs for real
+// minus the model: the fake marks the paragraph "Delta paragraph 2" as a caption.
+const API_PORT = 4180;
+const binDir = join(tmp, 'bin');
+mkdirSync(binDir);
+writeFileSync(join(binDir, 'claude'), `#!/usr/bin/env node
+if (process.argv.includes('--version')) { console.log('0.0.0 (fake)'); process.exit(0); }
+let input = '';
+process.stdin.on('data', (d) => input += d).on('end', () => {
+  const m = input.match(/^#(\\d+) [^\\n]*Delta paragraph 2 has/m);
+  const marks = m ? [{ from: +m[1], to: +m[1], category: 'caption', reason: 'fake claude', confidence: 0.9 }] : [];
+  setTimeout(() => process.stdout.write(JSON.stringify({ result: '', structured_output: { marks }, usage: { input_tokens: 500, output_tokens: 20 }, total_cost_usd: 0 })), 300);
+});
+`);
+chmodSync(join(binDir, 'claude'), 0o755);
+const apiServer = spawn('npm', ['run', 'start', '-w', '@reader/server'], {
+  cwd: resolve(web, '../..'), stdio: 'pipe',
+  env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, READER_PORT: String(API_PORT), READER_HOST: '127.0.0.1', READER_OWNER_TOKEN: '' },
+});
+await new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new Error('reader server did not start')), 20000);
+  const on = (d) => { if (/listening/i.test(String(d))) { clearTimeout(t); res(); } };
+  apiServer.stdout.on('data', on);
+  apiServer.stderr.on('data', on);
+});
+
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: web, stdio: 'pipe', env: { ...process.env, READER_SERVER: `http://127.0.0.1:${API_PORT}` } });
 await new Promise((res, rej) => {
   const t = setTimeout(() => rej(new Error('preview server did not start')), 20000);
   server.stdout.on('data', (d) => { if (String(d).includes(String(PORT))) { clearTimeout(t); res(); } });
@@ -168,6 +194,70 @@ try {
   const autoId = await page.evaluate(() => window.__reader.pickEngine().id);
   check('Automatic picks the WebGPU natural voice on this device', autoId === 'kokoro-web', autoId);
 
+  // clean-up: the rules ran on open; review them in the Process layout
+  const clean = () => page.evaluate(() => {
+    const c = window.__reader.clean.getState();
+    const n = c.map?.counts();
+    return { ...n, plan: c.plan ? c.plan.skippedCount : 0, say: c.plan ? c.plan.say.size : 0, sources: c.map ? [...new Set(c.map.list().map((m) => m.source))] : [] };
+  });
+  await page.waitForFunction(() => (window.__reader.clean.getState().map?.counts().pending ?? 0) >= 3, null, { timeout: 10000 });
+  let c = await clean();
+  check('rules mark the page number, URL and abbreviation on open', c.pending >= 3, `${c.pending} pending`);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.locator('.palette input').fill('layout process');
+  await page.keyboard.press('Enter');
+  await page.locator('.mark-row').first().waitFor();
+  check('Process layout opens the Clean-up review', (await page.locator('.dv-tab').allInnerTexts()).some((t) => t.includes('Clean-up')), `${await page.locator('.mark-row').count()} rows`);
+  const abbrRow = page.locator('.mark-row', { hasText: 'e.g.' });
+  await abbrRow.click();
+  await frame.locator('.w.msel').first().waitFor();
+  check('selecting a mark shows it on the page', (await frame.locator('.w.mk4').count()) >= 1 && (await frame.locator('.w.mk1').count()) >= 1);
+  await abbrRow.locator('.mark-say input').fill('for instance');
+  await abbrRow.locator('.mark-say input').press('Enter');
+  await page.locator('.review-bulk .btn', { hasText: 'Accept' }).click();
+  c = await clean();
+  check('accept all', c.accepted >= 3 && c.pending === 0 && c.plan >= 1 && c.say === 1, JSON.stringify(c));
+  check('accepted marks change on the page', (await frame.locator('.w.mk2').count()) >= 1 && (await frame.locator('.w.mk5').count()) >= 1);
+  await page.locator('.review').press('u');
+  check('undo', (await clean()).pending >= 1);
+  await page.locator('.review-bulk .btn', { hasText: 'Accept' }).click();
+
+  // RSVP skips accepted marks
+  await page.evaluate(() => document.activeElement?.blur()); // Space would press the focused button
+  const idxOf = (w) => page.evaluate((w) => window.__reader.reader.getState().book.words.indexOf(w), w);
+  const i42 = await idxOf('42'), iUrl = await idxOf('https://example.org/notes');
+  await page.evaluate((i) => window.__reader.go(i), i42 - 5);
+  await page.keyboard.press('9'); // 900 wpm
+  const seen = new Set();
+  await page.keyboard.press('Space');
+  for (let t = 0; t < 200 && Math.max(0, ...seen) <= iUrl + 2; t++) { seen.add((await state()).index); await page.waitForTimeout(15); }
+  await page.keyboard.press('Space');
+  const past = Math.max(...seen);
+  check('RSVP skips accepted marks', past > iUrl && !seen.has(i42) && !seen.has(iUrl), `passed to ${past}; saw 42: ${seen.has(i42)}, url: ${seen.has(iUrl)}`);
+
+  // read aloud says the reworded form
+  await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'browser' }));
+  await page.evaluate((i) => window.__reader.go(i), (await idxOf('Some')) - 1);
+  await page.evaluate(() => { window.speechSynthesis.spoken.length = 0; });
+  await page.keyboard.press('v');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.speechSynthesis.spoken.join(' ').includes('ravens'), null, { timeout: 5000 }).catch(() => {});
+  if ((await state()).playing) await page.keyboard.press('Space');
+  await page.keyboard.press('v');
+  const said = (await page.evaluate(() => window.speechSynthesis.spoken)).join(' ');
+  check('read aloud speaks the edited rewording', said.includes('for instance') && !said.includes('e.g.'), said.slice(0, 120));
+
+  // an AI clean as a job on the reader server (claude -p, faked)
+  await page.waitForFunction(() => window.__reader.clean.getState().serverProfiles.some((p) => p.id === 'claude-cli-haiku' && p.ready), null, { timeout: 10000 });
+  await page.locator('.review-line select').first().selectOption('claude-cli-haiku');
+  await page.locator('.review-line .btn', { hasText: 'AI clean' }).click();
+  await page.waitForFunction(() => { const c = window.__reader.clean.getState(); return !c.run.running && c.run.msg.startsWith('Done'); }, null, { timeout: 15000 });
+  c = await clean();
+  check('AI clean runs as a server job (claude -p)', c.pending === 1 && c.sources.some((s) => s.includes('claude-cli')), JSON.stringify(c));
+  await page.locator('.mark-row').first().click();
+  await page.locator('.review').press('r');
+  check('reject with r', (await clean()).rejected === 1);
+
   // command palette → Listen preset
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
   await page.locator('.palette input').fill('layout listen');
@@ -215,6 +305,7 @@ try {
 } finally {
   await browser?.close();
   server.kill();
+  apiServer.kill();
 }
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

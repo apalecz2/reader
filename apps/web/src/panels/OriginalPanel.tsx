@@ -4,12 +4,46 @@
 import { useEffect, useRef, useState } from 'react';
 import { chapterPosFor } from '@reader/core';
 import { handleKey } from '../commands/commands';
-import { BookView, type Look } from '../pageview/bookView';
+import { CATEGORIES } from '@reader/ai';
+import { WORD_PENDING_SAY, WORD_PENDING_SKIP, WORD_REJECTED, WORD_SAY, WORD_SKIP } from '@reader/core';
+import { BookView, type Look, type MarkOverlay } from '../pageview/bookView';
 import { PdfView } from '../pageview/pdfView';
 import * as player from '../player/player';
+import { selectMark, useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
+
+const STATE_LABEL: Record<number, string> = {
+  [WORD_PENDING_SKIP]: 'Skip (to review)', [WORD_SKIP]: 'Skipped', [WORD_REJECTED]: 'Kept (rejected)',
+  [WORD_PENDING_SAY]: 'Reword (to review)', [WORD_SAY]: 'Reworded',
+};
+
+/** The clean-up marks as an overlay for the page views (null when there are none). */
+function markOverlay(): MarkOverlay | null {
+  const { map, selected } = useClean.getState();
+  if (!map || !map.size) return null;
+  const { state, at } = map.wordInfo();
+  const list = map.list();
+  const sel = selected ? list.find((m) => m.id === selected) : undefined;
+  return {
+    state,
+    selected: sel ? [sel.w0, sel.w1] : null,
+    title(i) {
+      const m = at[i] >= 0 ? list[at[i]] : null;
+      if (!m) return null;
+      const head = `${STATE_LABEL[state[i]] ?? ''}: ${CATEGORIES[m.category]?.[0] ?? m.category}`;
+      return m.say != null ? `${head}\nSpoken as: “${m.say}”` : `${head}${m.reason ? ' — ' + m.reason : ''}`;
+    },
+  };
+}
+
+/** Clicking a word also selects the clean-up mark covering it. */
+function pickWord(i: number) {
+  const m = useClean.getState().map?.covering(i);
+  if (m) selectMark(m.id);
+  player.go(i);
+}
 
 const LOOK_NAMES = { auto: 'Match app theme', paper: 'Paper', sepia: 'Sepia', night: 'Night' } as const;
 
@@ -40,13 +74,13 @@ export function OriginalPanel() {
     pdfHost.className = 'pdf-host';
     host.append(htmlHost, pdfHost);
     const html = new BookView(htmlHost, {
-      onWord: (i) => player.go(i),
+      onWord: pickWord,
       onFollow: setFollowing,
       onLocation: (i) => setBrowsePos(chapterPosFor(useReader.getState().tocSorted, i)),
       onKey: (e) => handleKey(e),
     });
     const pdf = new PdfView(pdfHost, {
-      onWord: (i) => player.go(i),
+      onWord: pickWord,
       onFollow: setFollowing,
       onPage: (pi, n) => {
         setPdfPage([pi, n]);
@@ -82,6 +116,18 @@ export function OriginalPanel() {
         show({ jump: true });
       } else if (s.index !== p.index) show({ smooth: s.playing });
     });
+  }, [book]);
+
+  // clean-up marks: repaint when the map, the selection or the book changes
+  useEffect(() => {
+    const paint = () => {
+      const v = viewRef.current;
+      if (!v) return;
+      const o = markOverlay();
+      if (useReader.getState().book?.kind === 'pdf') v.pdf.setMarks(o); else v.html.setMarks(o);
+    };
+    paint();
+    return useClean.subscribe((s, p) => { if (s.rev !== p.rev || s.selected !== p.selected || s.map !== p.map) paint(); });
   }, [book]);
 
   useEffect(() => {

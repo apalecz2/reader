@@ -1,0 +1,234 @@
+/* Clean-up review: run the rules or an AI profile over the book, then go through the
+ * proposed skips and rewordings like a diff. The Original panel shows the same marks on
+ * the page. Keys (when this panel has focus): j/k step, a accept, r reject, A/R the
+ * whole category, u undo, e edit the spoken form, Escape deselect. */
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { CATEGORIES, REPLACE, type CostEstimate } from '@reader/ai';
+import type { Mark } from '@reader/core';
+import { DEFAULT_CLEAN_CATEGORIES } from '@reader/shared';
+import * as player from '../player/player';
+import {
+  allProfiles, cancelClean, costEstimate, decide, exportFiles, importSkipMap, runClean, selectMark, undoClean,
+  useClean, visibleMarks, type StatusFilter,
+} from '../state/clean';
+import { useReader } from '../state/reader';
+import { useSettings } from '../state/settings';
+
+const catLabel = (c: string) => CATEGORIES[c]?.[0] ?? c;
+const PICKABLE = Object.keys(CATEGORIES).filter((c) => c !== 'reword');
+
+function fmtCost(c: CostEstimate | null): string {
+  if (!c) return '';
+  const tok = `${c.calls} call${c.calls === 1 ? '' : 's'}, ~${Math.round(c.inputTokens / 1000)}k tokens in`;
+  if (c.subscription) return `${tok} · uses the server’s Claude subscription`;
+  return c.usd == null ? `${tok} · free (local model)` : `${tok} · about $${c.usd < 0.01 ? c.usd.toFixed(4) : c.usd.toFixed(2)}`;
+}
+
+function MarkRow({ m, text, selected }: { m: Mark; text: string; selected: boolean }) {
+  const map = useClean((s) => s.map);
+  const ref = useRef<HTMLDivElement>(null);
+  const [say, setSay] = useState(m.say ?? '');
+  useEffect(() => setSay(m.say ?? ''), [m.say]);
+  useEffect(() => { if (selected) ref.current?.scrollIntoView({ block: 'nearest' }); }, [selected]);
+  const rewording = m.say != null;
+  const commitSay = () => { if (map && say.trim() && say !== m.say) map.setSay(m.id, say.trim()); };
+  return (
+    <div ref={ref} className={`mark-row ${m.status}${selected ? ' sel' : ''}`} data-id={m.id}
+      onClick={() => { selectMark(m.id); player.go(m.w0); }}>
+      <div className="mark-top">
+        <span className={'mark-cat' + (rewording ? ' say' : '')}>{catLabel(m.category)}</span>
+        <span className="mark-src" title={`Proposed by ${m.source}`}>{m.source === 'rule' ? 'rule' : m.source === 'user' ? 'you' : 'AI'}</span>
+        {m.review && <span className={'mark-review ' + m.review.verdict} title={`${m.review.by}: ${m.review.note}`}>{m.review.verdict === 'agree' ? 'reviewed ✓' : 'disputed'}</span>}
+        <span className="mark-acts">
+          <button className={'icon-btn small' + (m.status === 'accepted' ? ' active' : '')} title="Accept (a)"
+            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'accepted' ? 'pending' : 'accepted'); }}>✓</button>
+          <button className={'icon-btn small' + (m.status === 'rejected' ? ' active' : '')} title="Reject (r)"
+            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'rejected' ? 'pending' : 'rejected'); }}>✕</button>
+        </span>
+      </div>
+      <div className={'mark-text' + (rewording ? '' : ' skip')}>{text}</div>
+      {rewording && (
+        <label className="mark-say" onClick={(e) => e.stopPropagation()}>
+          <span>Spoken as</span>
+          <input type="text" value={say} spellCheck={false} onChange={(e) => setSay(e.target.value)} onBlur={commitSay}
+            onKeyDown={(e) => { if (e.key === 'Enter') { commitSay(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { setSay(m.say ?? ''); (e.target as HTMLInputElement).blur(); } }} />
+        </label>
+      )}
+      {m.reason && <div className="mark-reason">{m.reason}</div>}
+    </div>
+  );
+}
+
+export function ReviewPanel() {
+  const book = useReader((s) => s.book);
+  const map = useClean((s) => s.map);
+  const rev = useClean((s) => s.rev);
+  const run = useClean((s) => s.run);
+  const selected = useClean((s) => s.selected);
+  const filter = useClean((s) => s.filter);
+  const serverProfiles = useClean((s) => s.serverProfiles);
+  const secretsRev = useClean((s) => s.secretsRev);
+  const clean = useSettings((s) => s.settings.clean);
+  const set = useSettings((s) => s.set);
+  const [showOpts, setShowOpts] = useState(false);
+  const [cost, setCost] = useState<CostEstimate | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const profiles = useMemo(() => allProfiles(), [serverProfiles, secretsRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const marks = useMemo(() => visibleMarks(), [map, rev, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = useMemo(() => map?.counts() ?? null, [map, rev]);
+  const cats = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const m of map?.list() ?? []) if (m.status !== 'orphan') out.set(m.category, (out.get(m.category) ?? 0) + 1);
+    return [...out].sort((a, b) => b[1] - a[1]);
+  }, [map, rev]);
+
+  useEffect(() => {
+    let live = true;
+    setCost(null);
+    if (clean.profile && book) void costEstimate(clean.profile).then((c) => { if (live) setCost(c); });
+    return () => { live = false; };
+  }, [clean.profile, clean.categories, clean.instructions, book, profiles]);
+
+  const textOf = (m: Mark) => {
+    const w = book?.words ?? [];
+    const s = w.slice(m.w0, Math.min(m.w1, m.w0 + 40)).join(' ');
+    return m.w1 - m.w0 > 40 ? s + ' …' : s;
+  };
+
+  const step = (d: number) => {
+    if (!marks.length) return;
+    const i = marks.findIndex((m) => m.id === selected);
+    const next = marks[Math.max(0, Math.min(marks.length - 1, i < 0 ? (d > 0 ? 0 : marks.length - 1) : i + d))];
+    selectMark(next.id);
+    player.go(next.w0);
+  };
+
+  /** Decide the selected mark (or the whole category), then move to the next one. */
+  const act = (status: 'accepted' | 'rejected', wholeCategory = false) => {
+    const cur = marks.find((m) => m.id === selected);
+    if (!cur) return;
+    const ids = wholeCategory ? marks.filter((m) => m.category === cur.category).map((m) => m.id) : [cur.id];
+    const i = marks.indexOf(cur);
+    const after = marks.slice(i + 1).find((m) => !ids.includes(m.id)) ?? marks.slice(0, i).reverse().find((m) => !ids.includes(m.id));
+    decide(ids, status);
+    if (filter.status !== 'all' && filter.status !== status) selectMark(after?.id ?? null);
+    else step(1);
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    let handled = true;
+    if (k === 'j' || k === 'ArrowDown') step(1);
+    else if (k === 'k' || k === 'ArrowUp') step(-1);
+    else if (k === 'a') act('accepted');
+    else if (k === 'r') act('rejected');
+    else if (k === 'A') act('accepted', true);
+    else if (k === 'R') act('rejected', true);
+    else if (k === 'u') undoClean();
+    else if (k === 'e') (rootRef.current?.querySelector('.mark-row.sel .mark-say input') as HTMLInputElement | null)?.focus();
+    else if (k === 'Escape') selectMark(null);
+    else handled = false;
+    if (handled) { e.preventDefault(); e.stopPropagation(); }
+  };
+
+  const setFilter = (patch: Partial<typeof filter>) => useClean.setState({ filter: { ...filter, ...patch } });
+  const ids = marks.filter((m) => m.status !== 'accepted').map((m) => m.id);
+
+  if (!book) return <div className="panel-empty">Open a book to review its clean-up.</div>;
+  const profile = profiles.find((p) => p.id === clean.profile);
+  const pct = run.total ? Math.round((run.done / run.total) * 100) : null;
+
+  return (
+    <div className="review" ref={rootRef} tabIndex={-1} onKeyDown={onKey}>
+      <div className="review-run">
+        <div className="review-line">
+          <select value={clean.profile} aria-label="AI profile" onChange={(e) => set('clean', { profile: e.target.value })}>
+            <option value="">Rules only (free)</option>
+            <optgroup label="In this browser (your key)">
+              {profiles.filter((p) => p.transport !== 'server').map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — needs key' : ''}</option>)}
+            </optgroup>
+            {profiles.some((p) => p.transport === 'server') && (
+              <optgroup label="On the reader server">
+                {profiles.filter((p) => p.transport === 'server').map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — not ready' : ''}</option>)}
+              </optgroup>
+            )}
+          </select>
+          {run.running
+            ? <button className="btn" onClick={cancelClean}>Cancel</button>
+            : <button className="btn primary" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile })}>{clean.profile ? 'AI clean' : 'Run rules'}</button>}
+          <button className={'icon-btn small' + (showOpts ? ' active' : '')} title="What to clean" onClick={() => setShowOpts(!showOpts)}>⋯</button>
+        </div>
+        {profile && profile.ready === false && <div className="review-note warn">{profile.status}</div>}
+        {profile && profile.ready !== false && !run.running && <div className="review-note">{profile.note ? profile.note + ' · ' : ''}{fmtCost(cost)}</div>}
+        {run.running && (
+          <div className="review-note">
+            {run.label}: {run.msg || 'Working…'}
+            {pct != null && <div className="bar"><i style={{ width: pct + '%' }} /></div>}
+          </div>
+        )}
+        {!run.running && run.msg && <div className="review-note">{run.msg}{run.usage && run.usage.calls ? ` ${run.usage.calls} calls, ${run.usage.input_tokens + run.usage.output_tokens} tokens${run.usage.cost_usd ? `, $${run.usage.cost_usd.toFixed(4)}` : ''}.` : ''}</div>}
+        {run.error && <div className="review-note warn">{run.error}</div>}
+        {showOpts && (
+          <div className="review-opts">
+            <div className="cat-grid">
+              {PICKABLE.map((c) => (
+                <label key={c} title={CATEGORIES[c][1]}>
+                  <input type="checkbox" checked={clean.categories.includes(c)}
+                    onChange={(e) => set('clean', { categories: e.target.checked ? [...clean.categories, c] : clean.categories.filter((x) => x !== c) })} />
+                  {catLabel(c)}{REPLACE.has(c) ? ' (reword)' : ''}
+                </label>
+              ))}
+            </div>
+            <textarea rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
+              onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
+            <div className="review-line">
+              <label className="small">Reviewer
+                <select value={clean.reviewer} onChange={(e) => set('clean', { reviewer: e.target.value })}>
+                  <option value="">None</option>
+                  {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+              </label>
+              <button className="btn" onClick={() => set('clean', { categories: [...DEFAULT_CLEAN_CATEGORIES] })}>Defaults</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="review-filter">
+        {(['pending', 'accepted', 'rejected', 'all'] as StatusFilter[]).map((s) => (
+          <button key={s} className={'chip' + (filter.status === s ? ' on' : '')} onClick={() => setFilter({ status: s })}>
+            {s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)}{counts && s !== 'all' ? ` ${counts[s]}` : counts ? ` ${counts.total - counts.orphan}` : ''}
+          </button>
+        ))}
+        <select value={filter.category} aria-label="Category" onChange={(e) => setFilter({ category: e.target.value })}>
+          <option value="">All kinds</option>
+          {cats.map(([c, n]) => <option key={c} value={c}>{catLabel(c)} ({n})</option>)}
+        </select>
+      </div>
+
+      <div className="review-bulk">
+        <button className="btn" disabled={!ids.length} onClick={() => decide(ids, 'accepted')}>Accept {filter.category || filter.status !== 'all' ? 'shown' : 'all'}</button>
+        <button className="btn" disabled={!marks.length} onClick={() => decide(marks.filter((m) => m.status !== 'rejected').map((m) => m.id), 'rejected')}>Reject shown</button>
+        <button className="btn" disabled={!map?.canUndo()} onClick={undoClean} title="Undo (u)">Undo</button>
+      </div>
+
+      <div className="mark-list">
+        {marks.map((m) => <MarkRow key={m.id} m={m} text={textOf(m)} selected={m.id === selected} />)}
+        {!marks.length && <div className="panel-empty">{counts?.total ? 'Nothing here.' : 'No clean-up marks yet. Run the rules or an AI profile above.'}</div>}
+      </div>
+
+      <div className="review-foot">
+        <span>{clean.apply ? 'Reading skips accepted marks.' : 'Marks are not applied while reading.'}</span>
+        <button className="btn link" onClick={() => void exportFiles('skipmap')}>Export</button>
+        <button className="btn link" onClick={() => fileRef.current?.click()}>Import</button>
+        <button className="btn link" onClick={() => void exportFiles('blocks')} title="The book's blocks, for the eval CLI">Blocks</button>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void importSkipMap(f); e.target.value = ''; }} />
+      </div>
+    </div>
+  );
+}

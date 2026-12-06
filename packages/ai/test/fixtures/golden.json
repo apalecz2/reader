@@ -1,0 +1,3865 @@
+{
+ "docs": {
+  "synthetic": {
+   "version": 1,
+   "kind": "pdf",
+   "title": "The Mill at Harrow Creek (synthetic)",
+   "fingerprint": "synthetic-v1",
+   "nWords": 810,
+   "pages": 12,
+   "blocks": [
+    {
+     "id": 1,
+     "w0": 0,
+     "w1": 5,
+     "text": "The Mill at Harrow Creek",
+     "kind": "line",
+     "page": 1,
+     "y": 0.2,
+     "y2": 0.25,
+     "size": 2.2,
+     "repeats": 11
+    },
+    {
+     "id": 2,
+     "w0": 5,
+     "w1": 30,
+     "text": "Copyright © 2021 by Jane Example . All rights reserved . ISBN 978-0-00-000000-0 . Printed in the United States of America . First edition .",
+     "kind": "p",
+     "page": 1,
+     "y": 0.8,
+     "y2": 0.86,
+     "size": 0.8,
+     "repeats": 1
+    },
+    {
+     "id": 3,
+     "w0": 30,
+     "w1": 31,
+     "text": "Contents",
+     "kind": "line",
+     "page": 2,
+     "y": 0.1,
+     "y2": 0.13,
+     "size": 1.6,
+     "repeats": 1
+    },
+    {
+     "id": 4,
+     "w0": 31,
+     "w1": 36,
+     "text": "1 . The Wheel 6",
+     "kind": "line",
+     "page": 2,
+     "y": 0.24000000000000002,
+     "y2": 0.27,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 5,
+     "w0": 36,
+     "w1": 41,
+     "text": "2 . High Water 9",
+     "kind": "line",
+     "page": 2,
+     "y": 0.28,
+     "y2": 0.31,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 6,
+     "w0": 41,
+     "w1": 46,
+     "text": "3 . The Ledger 12",
+     "kind": "line",
+     "page": 2,
+     "y": 0.32,
+     "y2": 0.35,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 7,
+     "w0": 46,
+     "w1": 50,
+     "text": "4 . Morning 15",
+     "kind": "line",
+     "page": 2,
+     "y": 0.36,
+     "y2": 0.39,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 8,
+     "w0": 50,
+     "w1": 55,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 3,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 9,
+     "w0": 55,
+     "w1": 60,
+     "text": "Chapter One : The Wheel",
+     "kind": "line",
+     "page": 3,
+     "y": 0.15,
+     "y2": 0.19,
+     "size": 1.6,
+     "repeats": 1
+    },
+    {
+     "id": 10,
+     "w0": 60,
+     "w1": 95,
+     "text": "of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen .",
+     "kind": "p",
+     "page": 3,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 11,
+     "w0": 95,
+     "w1": 124,
+     "text": "That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the",
+     "kind": "p",
+     "page": 3,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 12,
+     "w0": 124,
+     "w1": 125,
+     "text": "3",
+     "kind": "line",
+     "page": 3,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 13,
+     "w0": 125,
+     "w1": 130,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 4,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 14,
+     "w0": 130,
+     "w1": 172,
+     "text": "wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill See https://example.org/mill-history for photographs .",
+     "kind": "p",
+     "page": 4,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 15,
+     "w0": 172,
+     "w1": 217,
+     "text": "a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when",
+     "kind": "p",
+     "page": 4,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 16,
+     "w0": 217,
+     "w1": 218,
+     "text": "4",
+     "kind": "line",
+     "page": 4,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 17,
+     "w0": 218,
+     "w1": 223,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 5,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 18,
+     "w0": 223,
+     "w1": 250,
+     "text": "That morning the sound was wrong , a hollow knock 3 under the usual rush , and she stopped to listen . The river ran slow and",
+     "kind": "p",
+     "page": 5,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 19,
+     "w0": 250,
+     "w1": 277,
+     "text": ", and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every",
+     "kind": "p",
+     "page": 5,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 20,
+     "w0": 277,
+     "w1": 292,
+     "text": "3 . The mill was rebuilt twice after floods , in 1887 and 1911 .",
+     "kind": "line",
+     "page": 5,
+     "y": 0.84,
+     "y2": 0.87,
+     "size": 0.75,
+     "repeats": 1
+    },
+    {
+     "id": 21,
+     "w0": 292,
+     "w1": 293,
+     "text": "5",
+     "kind": "line",
+     "page": 5,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 22,
+     "w0": 293,
+     "w1": 298,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 6,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 23,
+     "w0": 298,
+     "w1": 340,
+     "text": "a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the",
+     "kind": "p",
+     "page": 6,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 24,
+     "w0": 340,
+     "w1": 352,
+     "text": "Figure 2 . The mill wheel in 1902 , looking north .",
+     "kind": "fig",
+     "page": 6,
+     "y": 0.62,
+     "y2": 0.65,
+     "size": 0.85,
+     "repeats": 1
+    },
+    {
+     "id": 25,
+     "w0": 352,
+     "w1": 380,
+     "text": "The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the",
+     "kind": "p",
+     "page": 6,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 26,
+     "w0": 380,
+     "w1": 381,
+     "text": "6",
+     "kind": "line",
+     "page": 6,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 27,
+     "w0": 381,
+     "w1": 386,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 7,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 28,
+     "w0": 386,
+     "w1": 422,
+     "text": ", and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel",
+     "kind": "p",
+     "page": 7,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 29,
+     "w0": 422,
+     "w1": 465,
+     "text": "the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush ,",
+     "kind": "p",
+     "page": 7,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 30,
+     "w0": 465,
+     "w1": 466,
+     "text": "www.harrowcreek-archive.net",
+     "kind": "line",
+     "page": 7,
+     "y": 0.88,
+     "y2": 0.9,
+     "size": 0.9,
+     "repeats": 1
+    },
+    {
+     "id": 31,
+     "w0": 466,
+     "w1": 467,
+     "text": "7",
+     "kind": "line",
+     "page": 7,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 32,
+     "w0": 467,
+     "w1": 472,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 8,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 33,
+     "w0": 472,
+     "w1": 498,
+     "text": "The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every",
+     "kind": "p",
+     "page": 8,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 34,
+     "w0": 498,
+     "w1": 539,
+     "text": "eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen",
+     "kind": "p",
+     "page": 8,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 35,
+     "w0": 539,
+     "w1": 540,
+     "text": "8",
+     "kind": "line",
+     "page": 8,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 36,
+     "w0": 540,
+     "w1": 545,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 9,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 37,
+     "w0": 545,
+     "w1": 576,
+     "text": "the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the",
+     "kind": "p",
+     "page": 9,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 38,
+     "w0": 576,
+     "w1": 602,
+     "text": "of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the",
+     "kind": "p",
+     "page": 9,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 39,
+     "w0": 602,
+     "w1": 603,
+     "text": "9",
+     "kind": "line",
+     "page": 9,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 40,
+     "w0": 603,
+     "w1": 608,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 10,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 41,
+     "w0": 608,
+     "w1": 635,
+     "text": "eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong",
+     "kind": "p",
+     "page": 10,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 42,
+     "w0": 635,
+     "w1": 673,
+     "text": "wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where",
+     "kind": "p",
+     "page": 10,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 43,
+     "w0": 673,
+     "w1": 674,
+     "text": "10",
+     "kind": "line",
+     "page": 10,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 44,
+     "w0": 674,
+     "w1": 679,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 11,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 45,
+     "w0": 679,
+     "w1": 717,
+     "text": "of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran",
+     "kind": "p",
+     "page": 11,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 46,
+     "w0": 717,
+     "w1": 744,
+     "text": "That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown",
+     "kind": "p",
+     "page": 11,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 47,
+     "w0": 744,
+     "w1": 745,
+     "text": "11",
+     "kind": "line",
+     "page": 11,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    },
+    {
+     "id": 48,
+     "w0": 745,
+     "w1": 750,
+     "text": "THE MILL AT HARROW CREEK",
+     "kind": "line",
+     "page": 12,
+     "y": 0.04,
+     "y2": 0.06,
+     "size": 0.8,
+     "repeats": 11
+    },
+    {
+     "id": 49,
+     "w0": 750,
+     "w1": 782,
+     "text": "wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow",
+     "kind": "p",
+     "page": 12,
+     "y": 0.2,
+     "y2": 0.45,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 50,
+     "w0": 782,
+     "w1": 809,
+     "text": "a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked",
+     "kind": "p",
+     "page": 12,
+     "y": 0.5,
+     "y2": 0.8,
+     "size": 1.0,
+     "repeats": 1
+    },
+    {
+     "id": 51,
+     "w0": 809,
+     "w1": 810,
+     "text": "12",
+     "kind": "line",
+     "page": 12,
+     "y": 0.94,
+     "y2": 0.96,
+     "size": 0.8,
+     "repeats": 10
+    }
+   ],
+   "small": {
+    "233": 0.6
+   }
+  },
+  "spoken": {
+   "kind": "html",
+   "title": "The Discourses",
+   "fingerprint": "f",
+   "nWords": 83,
+   "pages": 1,
+   "blocks": [
+    {
+     "id": 1,
+     "w0": 0,
+     "w1": 2,
+     "text": "BOOK IV",
+     "kind": "h",
+     "page": 1
+    },
+    {
+     "id": 2,
+     "w0": 2,
+     "w1": 11,
+     "text": "IV 13 To those who lightly share personal information",
+     "kind": "h",
+     "page": 1
+    },
+    {
+     "id": 3,
+     "w0": 11,
+     "w1": 30,
+     "text": "As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.",
+     "kind": "p",
+     "page": 1
+    },
+    {
+     "id": 4,
+     "w0": 30,
+     "w1": 47,
+     "text": "He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.",
+     "kind": "p",
+     "page": 1
+    },
+    {
+     "id": 5,
+     "w0": 47,
+     "w1": 63,
+     "text": "See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.",
+     "kind": "p",
+     "page": 1
+    },
+    {
+     "id": 6,
+     "w0": 63,
+     "w1": 80,
+     "text": "Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5",
+     "kind": "p",
+     "page": 1
+    },
+    {
+     "id": 7,
+     "w0": 80,
+     "w1": 82,
+     "text": "Page 12",
+     "kind": "p",
+     "page": 1
+    },
+    {
+     "id": 8,
+     "w0": 82,
+     "w1": 83,
+     "text": "xiv",
+     "kind": "p",
+     "page": 1
+    }
+   ]
+  }
+ },
+ "cases": {
+  "synthetic": {
+   "rules": [
+    [
+     {
+      "id": "m_6208b29342",
+      "w0": 50,
+      "w1": 55,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       8,
+       8
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_e304bfea4d",
+      "w0": 124,
+      "w1": 125,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       12,
+       12
+      ],
+      "text": "3"
+     },
+     {
+      "id": "m_4995644d9b",
+      "w0": 125,
+      "w1": 130,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       13,
+       13
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_f984049b82",
+      "w0": 168,
+      "w1": 169,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       14,
+       14
+      ],
+      "text": "https://example.org/mill-history"
+     },
+     {
+      "id": "m_0f7d28ba89",
+      "w0": 217,
+      "w1": 218,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       16,
+       16
+      ],
+      "text": "4"
+     },
+     {
+      "id": "m_b3cf208f10",
+      "w0": 218,
+      "w1": 223,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       17,
+       17
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_1602aac9b1",
+      "w0": 292,
+      "w1": 293,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       21,
+       21
+      ],
+      "text": "5"
+     },
+     {
+      "id": "m_f8f8eddf7e",
+      "w0": 293,
+      "w1": 298,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       22,
+       22
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_038fecc73f",
+      "w0": 380,
+      "w1": 381,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       26,
+       26
+      ],
+      "text": "6"
+     },
+     {
+      "id": "m_26f01c0a63",
+      "w0": 381,
+      "w1": 386,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       27,
+       27
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_52569b7d56",
+      "w0": 465,
+      "w1": 466,
+      "category": "url",
+      "reason": "Link",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       30,
+       30
+      ],
+      "text": "www.harrowcreek-archive.net"
+     },
+     {
+      "id": "m_5693fcf2b5",
+      "w0": 466,
+      "w1": 467,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       31,
+       31
+      ],
+      "text": "7"
+     },
+     {
+      "id": "m_135a9e36ca",
+      "w0": 467,
+      "w1": 472,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       32,
+       32
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_498d9f256d",
+      "w0": 539,
+      "w1": 540,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       35,
+       35
+      ],
+      "text": "8"
+     },
+     {
+      "id": "m_3a103e6a73",
+      "w0": 540,
+      "w1": 545,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       36,
+       36
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_5d2c8e556b",
+      "w0": 602,
+      "w1": 603,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       39,
+       39
+      ],
+      "text": "9"
+     },
+     {
+      "id": "m_691276df39",
+      "w0": 603,
+      "w1": 608,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       40,
+       40
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_c13591f9e4",
+      "w0": 673,
+      "w1": 674,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       43,
+       43
+      ],
+      "text": "10"
+     },
+     {
+      "id": "m_be3048d23b",
+      "w0": 674,
+      "w1": 679,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       44,
+       44
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_9f2687b200",
+      "w0": 744,
+      "w1": 745,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       47,
+       47
+      ],
+      "text": "11"
+     },
+     {
+      "id": "m_67487cbd95",
+      "w0": 745,
+      "w1": 750,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       48,
+       48
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_e47ed2c10a",
+      "w0": 809,
+      "w1": 810,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       51,
+       51
+      ],
+      "text": "12"
+     },
+     {
+      "id": "m_0ceac67244",
+      "w0": 233,
+      "w1": 234,
+      "category": "footnote_marker",
+      "reason": "Small raised note number",
+      "source": "rule",
+      "confidence": 0.75,
+      "blocks": [
+       18,
+       18
+      ],
+      "text": "3"
+     }
+    ],
+    [
+     {
+      "id": "m_e304bfea4d",
+      "w0": 124,
+      "w1": 125,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       12,
+       12
+      ],
+      "text": "3"
+     },
+     {
+      "id": "m_f984049b82",
+      "w0": 168,
+      "w1": 169,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       14,
+       14
+      ],
+      "text": "https://example.org/mill-history"
+     },
+     {
+      "id": "m_0f7d28ba89",
+      "w0": 217,
+      "w1": 218,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       16,
+       16
+      ],
+      "text": "4"
+     },
+     {
+      "id": "m_1602aac9b1",
+      "w0": 292,
+      "w1": 293,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       21,
+       21
+      ],
+      "text": "5"
+     },
+     {
+      "id": "m_038fecc73f",
+      "w0": 380,
+      "w1": 381,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       26,
+       26
+      ],
+      "text": "6"
+     },
+     {
+      "id": "m_52569b7d56",
+      "w0": 465,
+      "w1": 466,
+      "category": "url",
+      "reason": "Link",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       30,
+       30
+      ],
+      "text": "www.harrowcreek-archive.net"
+     },
+     {
+      "id": "m_5693fcf2b5",
+      "w0": 466,
+      "w1": 467,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       31,
+       31
+      ],
+      "text": "7"
+     },
+     {
+      "id": "m_498d9f256d",
+      "w0": 539,
+      "w1": 540,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       35,
+       35
+      ],
+      "text": "8"
+     },
+     {
+      "id": "m_5d2c8e556b",
+      "w0": 602,
+      "w1": 603,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       39,
+       39
+      ],
+      "text": "9"
+     },
+     {
+      "id": "m_c13591f9e4",
+      "w0": 673,
+      "w1": 674,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       43,
+       43
+      ],
+      "text": "10"
+     },
+     {
+      "id": "m_9f2687b200",
+      "w0": 744,
+      "w1": 745,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       47,
+       47
+      ],
+      "text": "11"
+     },
+     {
+      "id": "m_e47ed2c10a",
+      "w0": 809,
+      "w1": 810,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       51,
+       51
+      ],
+      "text": "12"
+     }
+    ],
+    [],
+    [
+     {
+      "id": "m_6208b29342",
+      "w0": 50,
+      "w1": 55,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       8,
+       8
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_e304bfea4d",
+      "w0": 124,
+      "w1": 125,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       12,
+       12
+      ],
+      "text": "3"
+     },
+     {
+      "id": "m_4995644d9b",
+      "w0": 125,
+      "w1": 130,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       13,
+       13
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_f984049b82",
+      "w0": 168,
+      "w1": 169,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       14,
+       14
+      ],
+      "text": "https://example.org/mill-history"
+     },
+     {
+      "id": "m_0f7d28ba89",
+      "w0": 217,
+      "w1": 218,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       16,
+       16
+      ],
+      "text": "4"
+     },
+     {
+      "id": "m_b3cf208f10",
+      "w0": 218,
+      "w1": 223,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       17,
+       17
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_1602aac9b1",
+      "w0": 292,
+      "w1": 293,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       21,
+       21
+      ],
+      "text": "5"
+     },
+     {
+      "id": "m_f8f8eddf7e",
+      "w0": 293,
+      "w1": 298,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       22,
+       22
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_038fecc73f",
+      "w0": 380,
+      "w1": 381,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       26,
+       26
+      ],
+      "text": "6"
+     },
+     {
+      "id": "m_26f01c0a63",
+      "w0": 381,
+      "w1": 386,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       27,
+       27
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_52569b7d56",
+      "w0": 465,
+      "w1": 466,
+      "category": "url",
+      "reason": "Link",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       30,
+       30
+      ],
+      "text": "www.harrowcreek-archive.net"
+     },
+     {
+      "id": "m_5693fcf2b5",
+      "w0": 466,
+      "w1": 467,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       31,
+       31
+      ],
+      "text": "7"
+     },
+     {
+      "id": "m_135a9e36ca",
+      "w0": 467,
+      "w1": 472,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       32,
+       32
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_498d9f256d",
+      "w0": 539,
+      "w1": 540,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       35,
+       35
+      ],
+      "text": "8"
+     },
+     {
+      "id": "m_3a103e6a73",
+      "w0": 540,
+      "w1": 545,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       36,
+       36
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_5d2c8e556b",
+      "w0": 602,
+      "w1": 603,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       39,
+       39
+      ],
+      "text": "9"
+     },
+     {
+      "id": "m_691276df39",
+      "w0": 603,
+      "w1": 608,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       40,
+       40
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_c13591f9e4",
+      "w0": 673,
+      "w1": 674,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       43,
+       43
+      ],
+      "text": "10"
+     },
+     {
+      "id": "m_be3048d23b",
+      "w0": 674,
+      "w1": 679,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       44,
+       44
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_9f2687b200",
+      "w0": 744,
+      "w1": 745,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       47,
+       47
+      ],
+      "text": "11"
+     },
+     {
+      "id": "m_67487cbd95",
+      "w0": 745,
+      "w1": 750,
+      "category": "header_footer",
+      "reason": "Repeated on 11 pages at page top",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       48,
+       48
+      ],
+      "text": "THE MILL AT HARROW CREEK"
+     },
+     {
+      "id": "m_e47ed2c10a",
+      "w0": 809,
+      "w1": 810,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.95,
+      "blocks": [
+       51,
+       51
+      ],
+      "text": "12"
+     },
+     {
+      "id": "m_0ceac67244",
+      "w0": 233,
+      "w1": 234,
+      "category": "footnote_marker",
+      "reason": "Small raised note number",
+      "source": "rule",
+      "confidence": 0.75,
+      "blocks": [
+       18,
+       18
+      ],
+      "text": "3"
+     }
+    ]
+   ],
+   "render220": "#1 [p1 y.20-.25 s2.20 r11] The Mill at Harrow Creek\n#2 [p1 y.80-.86 s0.80] Copyright © 2021 by Jane Example . All rights reserved . ISBN 978-0-00-000000-0 . Printed in the United States of America . First edition .\n#3 [p2 y.10-.13 s1.60] Contents\n#4 [p2 y.24-.27] 1 . The Wheel 6\n#5 [p2 y.28-.31] 2 . High Water 9\n#6 [p2 y.32-.35] 3 . The Ledger 12\n#7 [p2 y.36-.39] 4 . Morning 15\n#8 [p3 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#9 [p3 y.15-.19 s1.60] Chapter One : The Wheel\n#10 [p3 y.20-.45] of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen .\n#11 [p3 y.50-.80] That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the\n#12 [p3 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 3\n#13 [p4 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#14 [p4 y.20-.45] (42w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river … nd brown past the mill See https://example.org/mill-history for photographs .\n#15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven s … mmers . She knew every board of the floor and every sound the wheel made when\n#16 [p4 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 4\n#17 [p5 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#18 [p5 y.20-.45] That morning the sound was wrong , a hollow knock 3 under the usual rush , and she stopped to listen . The river ran slow and\n#19 [p5 y.50-.80] , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every\n#20 [p5 y.84-.87 s0.75] 3 . The mill was rebuilt twice after floods , in 1887 and 1911 .\n#21 [p5 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 5\n#22 [p6 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#23 [p6 y.20-.45] a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the\n#24 [p6 y.62-.65 s0.85 fig] Figure 2 . The mill wheel in 1902 , looking north .\n#25 [p6 y.50-.80] The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the\n#26 [p6 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 6\n#27 [p7 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#28 [p7 y.20-.45] , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel\n#29 [p7 y.50-.80] the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush ,\n#30 [p7 y.88-.90 s0.90] ⟨skip:url⟩ www.harrowcreek-archive.net\n#31 [p7 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 7\n#32 [p8 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#33 [p8 y.20-.45] The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every\n#34 [p8 y.50-.80] eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen\n#35 [p8 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 8\n#36 [p9 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#37 [p9 y.20-.45] the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the\n#38 [p9 y.50-.80] of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the\n#39 [p9 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 9\n#40 [p10 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#41 [p10 y.20-.45] eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong\n#42 [p10 y.50-.80] wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where\n#43 [p10 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 10\n#44 [p11 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#45 [p11 y.20-.45] of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran\n#46 [p11 y.50-.80] That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown\n#47 [p11 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 11\n#48 [p12 y.04-.06 s0.80 r11] ⟨skip:header_footer⟩ THE MILL AT HARROW CREEK\n#49 [p12 y.20-.45] wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow\n#50 [p12 y.50-.80] a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked\n#51 [p12 y.94-.96 s0.80 r10] ⟨skip:page_number⟩ 12",
+   "render60": "#1 [p1 y.20-.25 s2.20 r11] The Mill at Harrow Creek\n#2 [p1 y.80-.86 s0.80] (25w) Copyright © 2021 by Jane Example . All … ica . First edition .\n#3 [p2 y.10-.13 s1.60] Contents\n#4 [p2 y.24-.27] 1 . The Wheel 6\n#5 [p2 y.28-.31] 2 . High Water 9\n#6 [p2 y.32-.35] 3 . The Ledger 12\n#7 [p2 y.36-.39] 4 . Morning 15\n#8 [p3 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#9 [p3 y.15-.19 s1.60] Chapter One : The Wheel\n#10 [p3 y.20-.45] (35w) of the floor and every sound the wheel … e stopped to listen .\n#11 [p3 y.50-.80] (29w) That morning the sound was wrong , a ho … ow and brown past the\n#12 [p3 y.94-.96 s0.80 r10] 3\n#13 [p4 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#14 [p4 y.20-.45] (42w) wheel made when the water rose . That m … ory for photographs .\n#15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , a … d the wheel made when\n#16 [p4 y.94-.96 s0.80 r10] 4\n#17 [p5 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#18 [p5 y.20-.45] (27w) That morning the sound was wrong , a ho … he river ran slow and\n#19 [p5 y.50-.80] (27w) , and she stopped to listen . The river … mers . She knew every\n#20 [p5 y.84-.87 s0.75] (15w) 3 . The mill was rebuilt twice after fl … , in 1887 and 1911 .\n#21 [p5 y.94-.96 s0.80 r10] 5\n#22 [p6 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#23 [p6 y.20-.45] (42w) a hollow knock under the usual rush , a … r and every sound the\n#24 [p6 y.62-.65 s0.85 fig] Figure 2 . The mill wheel in 1902 , looking north .\n#25 [p6 y.50-.80] (28w) The river ran slow and brown past the m … r and every sound the\n#26 [p6 y.94-.96 s0.80 r10] 6\n#27 [p7 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#28 [p7 y.20-.45] (36w) , and she stopped to listen . The river … every sound the wheel\n#29 [p7 y.50-.80] (43w) the mill where Anna had worked for elev … nder the usual rush ,\n#30 [p7 y.88-.90 s0.90] www.harrowcreek-archive.net\n#31 [p7 y.94-.96 s0.80 r10] 7\n#32 [p8 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#33 [p8 y.20-.45] (26w) The river ran slow and brown past the m … f the floor and every\n#34 [p8 y.50-.80] (41w) eleven summers . She knew every board o … she stopped to listen\n#35 [p8 y.94-.96 s0.80 r10] 8\n#36 [p9 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#37 [p9 y.20-.45] (31w) the mill where Anna had worked for elev … se . That morning the\n#38 [p9 y.50-.80] (26w) of the floor and every sound the wheel … ollow knock under the\n#39 [p9 y.94-.96 s0.80 r10] 9\n#40 [p10 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#41 [p10 y.20-.45] (27w) eleven summers . She knew every board o … g the sound was wrong\n#42 [p10 y.50-.80] (38w) wheel made when the water rose . That m … n past the mill where\n#43 [p10 y.94-.96 s0.80 r10] 10\n#44 [p11 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#45 [p11 y.20-.45] (38w) of the floor and every sound the wheel … isten . The river ran\n#46 [p11 y.50-.80] (27w) That morning the sound was wrong , a ho … er ran slow and brown\n#47 [p11 y.94-.96 s0.80 r10] 11\n#48 [p12 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n#49 [p12 y.20-.45] (32w) wheel made when the water rose . That m … . The river ran slow\n#50 [p12 y.50-.80] (27w) a hollow knock under the usual rush , a … where Anna had worked\n#51 [p12 y.94-.96 s0.80 r10] 12",
+   "render0": "#1 [p1 y.20-.25 s2.20 r11] (5w) The Mill at Harrow Creek\n#2 [p1 y.80-.86 s0.80] (25w) Copyright © 2021 by Jane Example . All rights reserved . ISBN 978-0-00-000000-0 . Printed in the United States of America . First edition .\n#3 [p2 y.10-.13 s1.60] (1w) Contents\n#4 [p2 y.24-.27] (5w) 1 . The Wheel 6\n#5 [p2 y.28-.31] (5w) 2 . High Water 9\n#6 [p2 y.32-.35] (5w) 3 . The Ledger 12\n#7 [p2 y.36-.39] (4w) 4 . Morning 15\n#8 [p3 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#9 [p3 y.15-.19 s1.60] (5w) Chapter One : The Wheel\n#10 [p3 y.20-.45] (35w) of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen .\n#11 [p3 y.50-.80] (29w) That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the\n#12 [p3 y.94-.96 s0.80 r10] (1w) 3\n#13 [p4 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#14 [p4 y.20-.45] (42w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill See https://example.org/mill-history for photographs .\n#15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when\n#16 [p4 y.94-.96 s0.80 r10] (1w) 4\n#17 [p5 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#18 [p5 y.20-.45] (27w) That morning the sound was wrong , a hollow knock 3 under the usual rush , and she stopped to listen . The river ran slow and\n#19 [p5 y.50-.80] (27w) , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every\n#20 [p5 y.84-.87 s0.75] (15w) 3 . The mill was rebuilt twice after floods , in 1887 and 1911 .\n#21 [p5 y.94-.96 s0.80 r10] (1w) 5\n#22 [p6 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#23 [p6 y.20-.45] (42w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the\n#24 [p6 y.62-.65 s0.85 fig] (12w) Figure 2 . The mill wheel in 1902 , looking north .\n#25 [p6 y.50-.80] (28w) The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the\n#26 [p6 y.94-.96 s0.80 r10] (1w) 6\n#27 [p7 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#28 [p7 y.20-.45] (36w) , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel\n#29 [p7 y.50-.80] (43w) the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush ,\n#30 [p7 y.88-.90 s0.90] (1w) www.harrowcreek-archive.net\n#31 [p7 y.94-.96 s0.80 r10] (1w) 7\n#32 [p8 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#33 [p8 y.20-.45] (26w) The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every\n#34 [p8 y.50-.80] (41w) eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen\n#35 [p8 y.94-.96 s0.80 r10] (1w) 8\n#36 [p9 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#37 [p9 y.20-.45] (31w) the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the\n#38 [p9 y.50-.80] (26w) of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the\n#39 [p9 y.94-.96 s0.80 r10] (1w) 9\n#40 [p10 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#41 [p10 y.20-.45] (27w) eleven summers . She knew every board of the floor and every sound the wheel made when the water rose . That morning the sound was wrong\n#42 [p10 y.50-.80] (38w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where\n#43 [p10 y.94-.96 s0.80 r10] (1w) 10\n#44 [p11 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#45 [p11 y.20-.45] (38w) of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran\n#46 [p11 y.50-.80] (27w) That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown\n#47 [p11 y.94-.96 s0.80 r10] (1w) 11\n#48 [p12 y.04-.06 s0.80 r11] (5w) THE MILL AT HARROW CREEK\n#49 [p12 y.20-.45] (32w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow\n#50 [p12 y.50-.80] (27w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked\n#51 [p12 y.94-.96 s0.80 r10] (1w) 12",
+   "summary": "Book: \"The Mill at Harrow Creek (synthetic)\", 12 pages, 51 blocks, 810 words.\nMost repeated short lines (likely running headers/footers):\n  r11: The Mill at Harrow Creek\n  r10: 3\n  r10: 10",
+   "windows": {
+    "500": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     [
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     [
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     [
+      9,
+      10,
+      11,
+      12,
+      13
+     ],
+     [
+      10,
+      11,
+      12,
+      13,
+      14
+     ],
+     [
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     [
+      12,
+      13,
+      14,
+      15,
+      16
+     ],
+     [
+      13,
+      14,
+      15,
+      16,
+      17
+     ],
+     [
+      14,
+      15,
+      16,
+      17,
+      18
+     ],
+     [
+      15,
+      16,
+      17,
+      18,
+      19
+     ],
+     [
+      16,
+      17,
+      18,
+      19,
+      20
+     ],
+     [
+      17,
+      18,
+      19,
+      20,
+      21
+     ],
+     [
+      18,
+      19,
+      20,
+      21,
+      22
+     ],
+     [
+      19,
+      20,
+      21,
+      22,
+      23
+     ],
+     [
+      20,
+      21,
+      22,
+      23,
+      24
+     ],
+     [
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     [
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     [
+      23,
+      24,
+      25,
+      26,
+      27
+     ],
+     [
+      24,
+      25,
+      26,
+      27,
+      28
+     ],
+     [
+      25,
+      26,
+      27,
+      28,
+      29
+     ],
+     [
+      26,
+      27,
+      28,
+      29,
+      30
+     ],
+     [
+      27,
+      28,
+      29,
+      30,
+      31
+     ],
+     [
+      28,
+      29,
+      30,
+      31,
+      32
+     ],
+     [
+      29,
+      30,
+      31,
+      32,
+      33
+     ],
+     [
+      30,
+      31,
+      32,
+      33,
+      34
+     ],
+     [
+      31,
+      32,
+      33,
+      34,
+      35
+     ],
+     [
+      32,
+      33,
+      34,
+      35,
+      36
+     ],
+     [
+      33,
+      34,
+      35,
+      36,
+      37
+     ],
+     [
+      34,
+      35,
+      36,
+      37,
+      38
+     ],
+     [
+      35,
+      36,
+      37,
+      38,
+      39
+     ],
+     [
+      36,
+      37,
+      38,
+      39,
+      40
+     ],
+     [
+      37,
+      38,
+      39,
+      40,
+      41
+     ],
+     [
+      38,
+      39,
+      40,
+      41,
+      42
+     ],
+     [
+      39,
+      40,
+      41,
+      42,
+      43
+     ],
+     [
+      40,
+      41,
+      42,
+      43,
+      44
+     ],
+     [
+      41,
+      42,
+      43,
+      44,
+      45
+     ],
+     [
+      42,
+      43,
+      44,
+      45,
+      46
+     ],
+     [
+      43,
+      44,
+      45,
+      46,
+      47
+     ],
+     [
+      44,
+      45,
+      46,
+      47,
+      48
+     ],
+     [
+      45,
+      46,
+      47,
+      48,
+      49
+     ],
+     [
+      46,
+      47,
+      48,
+      49,
+      50
+     ],
+     [
+      47,
+      48,
+      49,
+      50,
+      51
+     ]
+    ],
+    "2000": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+     ],
+     [
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+     ],
+     [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48
+     ],
+     [
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+     ]
+    ],
+    "12000": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+     ]
+    ],
+    "10000000": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+     ]
+    ]
+   },
+   "review_show": [
+    "id m_6208b29342 · category header_footer · reason: Repeated on 11 pages at page top\ncontext:\n  #6 [p2 y.32-.35] 3 . The Ledger 12\n  #7 [p2 y.36-.39] 4 . Morning 15\n  #8 [p3 y.04-.06 s0.80 r11] ⟦THE MILL AT HARROW CREEK⟧\n  #9 [p3 y.15-.19 s1.60] Chapter One : The Wheel\n  #10 [p3 y.20-.45] (35w) of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a h … knock under the usual rush , and she stopped to listen .",
+    "id m_e304bfea4d · category page_number · reason: Page number\ncontext:\n  #10 [p3 y.20-.45] (35w) of the floor and every sound the wheel made when the water rose . That morning the sound was wrong , a h … knock under the usual rush , and she stopped to listen .\n  #11 [p3 y.50-.80] That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the\n  #12 [p3 y.94-.96 s0.80 r10] ⟦3⟧\n  #13 [p4 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #14 [p4 y.20-.45] (42w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush … l See https://example.org/mill-history for photographs .",
+    "id m_4995644d9b · category header_footer · reason: Repeated on 11 pages at page top\ncontext:\n  #11 [p3 y.50-.80] That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the\n  #12 [p3 y.94-.96 s0.80 r10] 3\n  #13 [p4 y.04-.06 s0.80 r11] ⟦THE MILL AT HARROW CREEK⟧\n  #14 [p4 y.20-.45] (42w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush … l See https://example.org/mill-history for photographs .\n  #15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the … y board of the floor and every sound the wheel made when",
+    "id m_f984049b82 · category url · reason: Web address in text\ncontext:\n  #12 [p3 y.94-.96 s0.80 r10] 3\n  #13 [p4 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #14 [p4 y.20-.45] wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill See ⟦https://example.org/mill-history⟧ for photographs .\n  #15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the … y board of the floor and every sound the wheel made when\n  #16 [p4 y.94-.96 s0.80 r10] 4",
+    "id m_0f7d28ba89 · category page_number · reason: Page number\ncontext:\n  #14 [p4 y.20-.45] (42w) wheel made when the water rose . That morning the sound was wrong , a hollow knock under the usual rush … l See https://example.org/mill-history for photographs .\n  #15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the … y board of the floor and every sound the wheel made when\n  #16 [p4 y.94-.96 s0.80 r10] ⟦4⟧\n  #17 [p5 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #18 [p5 y.20-.45] That morning the sound was wrong , a hollow knock 3 under the usual rush , and she stopped to listen . The river ran slow and",
+    "id m_b3cf208f10 · category header_footer · reason: Repeated on 11 pages at page top\ncontext:\n  #15 [p4 y.50-.80] (45w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the … y board of the floor and every sound the wheel made when\n  #16 [p4 y.94-.96 s0.80 r10] 4\n  #17 [p5 y.04-.06 s0.80 r11] ⟦THE MILL AT HARROW CREEK⟧\n  #18 [p5 y.20-.45] That morning the sound was wrong , a hollow knock 3 under the usual rush , and she stopped to listen . The river ran slow and\n  #19 [p5 y.50-.80] , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every",
+    "id m_1602aac9b1 · category page_number · reason: Page number\ncontext:\n  #19 [p5 y.50-.80] , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every\n  #20 [p5 y.84-.87 s0.75] 3 . The mill was rebuilt twice after floods , in 1887 and 1911 .\n  #21 [p5 y.94-.96 s0.80 r10] ⟦5⟧\n  #22 [p6 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #23 [p6 y.20-.45] (42w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the … . She knew every board of the floor and every sound the",
+    "id m_f8f8eddf7e · category header_footer · reason: Repeated on 11 pages at page top\ncontext:\n  #20 [p5 y.84-.87 s0.75] 3 . The mill was rebuilt twice after floods , in 1887 and 1911 .\n  #21 [p5 y.94-.96 s0.80 r10] 5\n  #22 [p6 y.04-.06 s0.80 r11] ⟦THE MILL AT HARROW CREEK⟧\n  #23 [p6 y.20-.45] (42w) a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the … . She knew every board of the floor and every sound the\n  #24 [p6 y.62-.65 s0.85 fig] Figure 2 . The mill wheel in 1902 , looking north .",
+    "id m_038fecc73f · category page_number · reason: Page number\ncontext:\n  #24 [p6 y.62-.65 s0.85 fig] Figure 2 . The mill wheel in 1902 , looking north .\n  #25 [p6 y.50-.80] The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the\n  #26 [p6 y.94-.96 s0.80 r10] ⟦6⟧\n  #27 [p7 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #28 [p7 y.20-.45] (36w) , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleve … knew every board of the floor and every sound the wheel",
+    "id m_26f01c0a63 · category header_footer · reason: Repeated on 11 pages at page top\ncontext:\n  #25 [p6 y.50-.80] The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the\n  #26 [p6 y.94-.96 s0.80 r10] 6\n  #27 [p7 y.04-.06 s0.80 r11] ⟦THE MILL AT HARROW CREEK⟧\n  #28 [p7 y.20-.45] (36w) , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleve … knew every board of the floor and every sound the wheel\n  #29 [p7 y.50-.80] (43w) the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound th … sound was wrong , a hollow knock under the usual rush ,",
+    "id m_52569b7d56 · category url · reason: Link\ncontext:\n  #28 [p7 y.20-.45] (36w) , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleve … knew every board of the floor and every sound the wheel\n  #29 [p7 y.50-.80] (43w) the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound th … sound was wrong , a hollow knock under the usual rush ,\n  #30 [p7 y.88-.90 s0.90] ⟦www.harrowcreek-archive.net⟧\n  #31 [p7 y.94-.96 s0.80 r10] 7\n  #32 [p8 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK",
+    "id m_5693fcf2b5 · category page_number · reason: Page number\ncontext:\n  #29 [p7 y.50-.80] (43w) the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound th … sound was wrong , a hollow knock under the usual rush ,\n  #30 [p7 y.88-.90 s0.90] www.harrowcreek-archive.net\n  #31 [p7 y.94-.96 s0.80 r10] ⟦7⟧\n  #32 [p8 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #33 [p8 y.20-.45] The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every",
+    "id m_b0fc22d0a9 · category toc · reason: r\ncontext:\n  #2 [p1 y.80-.86 s0.80] Copyright © 2021 by Jane Example . All rights reserved . ISBN 978-0-00-000000-0 . Printed in the United States of America . First edition .\n  #3 [p2 y.10-.13 s1.60] Contents\n  #4 [p2 y.24-.27] ⟦1 . The Wheel 6⟧\n  #5 [p2 y.28-.31] ⟦2 . High Water 9⟧\n  #6 [p2 y.32-.35] ⟦3 . The Ledger 12⟧\n  … 8 more marked blocks …\n  #15 [p4 y.50-.80] ⟦a hollow knock under the usual rush , and she stopped to listen . The river ran slow and brown past the mill where Anna had worked for eleven summers . She knew every board of the floor and every sound the wheel made when⟧\n  #16 [p4 y.94-.96 s0.80 r10] ⟦4⟧\n  #17 [p5 y.04-.06 s0.80 r11] THE MILL AT HARROW CREEK\n  #18 [p5 y.20-.45] That morning the sound was wrong , a hollow knock 3 under the usual rush , and she stopped to listen . The river ran slow and"
+   ]
+  },
+  "spoken": {
+   "rules": [
+    [
+     {
+      "id": "m_8f3bb80ce7",
+      "w0": 72,
+      "w1": 73,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "text": "www.example.com"
+     },
+     {
+      "id": "m_62c433332b",
+      "w0": 75,
+      "w1": 76,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "text": "a.b@example.org"
+     },
+     {
+      "id": "m_f0963f4437",
+      "w0": 80,
+      "w1": 82,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.7,
+      "blocks": [
+       7,
+       7
+      ],
+      "text": "Page 12"
+     },
+     {
+      "id": "m_e29a270eab",
+      "w0": 82,
+      "w1": 83,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.7,
+      "blocks": [
+       8,
+       8
+      ],
+      "text": "xiv"
+     },
+     {
+      "id": "m_de3d93cbdd",
+      "w0": 2,
+      "w1": 4,
+      "category": "numbering",
+      "reason": "Numbered heading read as words",
+      "source": "rule",
+      "confidence": 0.85,
+      "blocks": [
+       2,
+       2
+      ],
+      "say": "Book 4, discourse 13",
+      "text": "IV 13"
+     },
+     {
+      "id": "m_9e8b5e0ced",
+      "w0": 14,
+      "w1": 15,
+      "category": "abbreviation",
+      "reason": "'c.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       3,
+       3
+      ],
+      "say": "(circa",
+      "text": "(c."
+     },
+     {
+      "id": "m_3caea4753a",
+      "w0": 15,
+      "w1": 16,
+      "category": "abbreviation",
+      "reason": "'AD' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       3,
+       3
+      ],
+      "say": "A.D.",
+      "text": "AD"
+     },
+     {
+      "id": "m_fd99960fda",
+      "w0": 21,
+      "w1": 22,
+      "category": "abbreviation",
+      "reason": "'i.e.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       3,
+       3
+      ],
+      "say": "that is",
+      "text": "i.e."
+     },
+     {
+      "id": "m_371ec1556c",
+      "w0": 33,
+      "w1": 34,
+      "category": "glued_marker",
+      "reason": "Note marker '∗' stuck to a word",
+      "source": "rule",
+      "confidence": 0.85,
+      "blocks": [
+       4,
+       4
+      ],
+      "say": "gods",
+      "text": "gods∗"
+     },
+     {
+      "id": "m_cd3b01684f",
+      "w0": 41,
+      "w1": 42,
+      "category": "glued_marker",
+      "reason": "Note marker '12' stuck to a word",
+      "source": "rule",
+      "confidence": 0.85,
+      "blocks": [
+       4,
+       4
+      ],
+      "say": "end.",
+      "text": "end.12"
+     },
+     {
+      "id": "m_4af09c0e86",
+      "w0": 48,
+      "w1": 49,
+      "category": "abbreviation",
+      "reason": "'p.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       5,
+       5
+      ],
+      "say": "page",
+      "text": "p."
+     },
+     {
+      "id": "m_fcc6c92eb2",
+      "w0": 51,
+      "w1": 52,
+      "category": "abbreviation",
+      "reason": "'fig.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       5,
+       5
+      ],
+      "say": "figure",
+      "text": "fig."
+     },
+     {
+      "id": "m_e6e74e130b",
+      "w0": 64,
+      "w1": 65,
+      "category": "abbreviation",
+      "reason": "'c.334–c.262' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "(circa 334–circa 262)",
+      "text": "(c.334–c.262)"
+     },
+     {
+      "id": "m_e17359350f",
+      "w0": 69,
+      "w1": 70,
+      "category": "abbreviation",
+      "reason": "'c.300' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "circa 300",
+      "text": "c.300"
+     },
+     {
+      "id": "m_ba5e780e5f",
+      "w0": 76,
+      "w1": 77,
+      "category": "abbreviation",
+      "reason": "'§§' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "sections",
+      "text": "§§"
+     },
+     {
+      "id": "m_dbce4c0949",
+      "w0": 78,
+      "w1": 79,
+      "category": "abbreviation",
+      "reason": "'&' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "and",
+      "text": "&"
+     }
+    ],
+    [
+     {
+      "id": "m_8f3bb80ce7",
+      "w0": 72,
+      "w1": 73,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "text": "www.example.com"
+     },
+     {
+      "id": "m_62c433332b",
+      "w0": 75,
+      "w1": 76,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "text": "a.b@example.org"
+     },
+     {
+      "id": "m_f0963f4437",
+      "w0": 80,
+      "w1": 82,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.7,
+      "blocks": [
+       7,
+       7
+      ],
+      "text": "Page 12"
+     },
+     {
+      "id": "m_e29a270eab",
+      "w0": 82,
+      "w1": 83,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.7,
+      "blocks": [
+       8,
+       8
+      ],
+      "text": "xiv"
+     }
+    ],
+    [],
+    [
+     {
+      "id": "m_8f3bb80ce7",
+      "w0": 72,
+      "w1": 73,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "text": "www.example.com"
+     },
+     {
+      "id": "m_62c433332b",
+      "w0": 75,
+      "w1": 76,
+      "category": "url",
+      "reason": "Web address in text",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "text": "a.b@example.org"
+     },
+     {
+      "id": "m_f0963f4437",
+      "w0": 80,
+      "w1": 82,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.7,
+      "blocks": [
+       7,
+       7
+      ],
+      "text": "Page 12"
+     },
+     {
+      "id": "m_e29a270eab",
+      "w0": 82,
+      "w1": 83,
+      "category": "page_number",
+      "reason": "Page number",
+      "source": "rule",
+      "confidence": 0.7,
+      "blocks": [
+       8,
+       8
+      ],
+      "text": "xiv"
+     },
+     {
+      "id": "m_de3d93cbdd",
+      "w0": 2,
+      "w1": 4,
+      "category": "numbering",
+      "reason": "Numbered heading read as words",
+      "source": "rule",
+      "confidence": 0.85,
+      "blocks": [
+       2,
+       2
+      ],
+      "say": "Book 4, discourse 13",
+      "text": "IV 13"
+     },
+     {
+      "id": "m_9e8b5e0ced",
+      "w0": 14,
+      "w1": 15,
+      "category": "abbreviation",
+      "reason": "'c.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       3,
+       3
+      ],
+      "say": "(circa",
+      "text": "(c."
+     },
+     {
+      "id": "m_3caea4753a",
+      "w0": 15,
+      "w1": 16,
+      "category": "abbreviation",
+      "reason": "'AD' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       3,
+       3
+      ],
+      "say": "A.D.",
+      "text": "AD"
+     },
+     {
+      "id": "m_fd99960fda",
+      "w0": 21,
+      "w1": 22,
+      "category": "abbreviation",
+      "reason": "'i.e.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       3,
+       3
+      ],
+      "say": "that is",
+      "text": "i.e."
+     },
+     {
+      "id": "m_371ec1556c",
+      "w0": 33,
+      "w1": 34,
+      "category": "glued_marker",
+      "reason": "Note marker '∗' stuck to a word",
+      "source": "rule",
+      "confidence": 0.85,
+      "blocks": [
+       4,
+       4
+      ],
+      "say": "gods",
+      "text": "gods∗"
+     },
+     {
+      "id": "m_cd3b01684f",
+      "w0": 41,
+      "w1": 42,
+      "category": "glued_marker",
+      "reason": "Note marker '12' stuck to a word",
+      "source": "rule",
+      "confidence": 0.85,
+      "blocks": [
+       4,
+       4
+      ],
+      "say": "end.",
+      "text": "end.12"
+     },
+     {
+      "id": "m_4af09c0e86",
+      "w0": 48,
+      "w1": 49,
+      "category": "abbreviation",
+      "reason": "'p.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       5,
+       5
+      ],
+      "say": "page",
+      "text": "p."
+     },
+     {
+      "id": "m_fcc6c92eb2",
+      "w0": 51,
+      "w1": 52,
+      "category": "abbreviation",
+      "reason": "'fig.' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       5,
+       5
+      ],
+      "say": "figure",
+      "text": "fig."
+     },
+     {
+      "id": "m_e6e74e130b",
+      "w0": 64,
+      "w1": 65,
+      "category": "abbreviation",
+      "reason": "'c.334–c.262' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "(circa 334–circa 262)",
+      "text": "(c.334–c.262)"
+     },
+     {
+      "id": "m_e17359350f",
+      "w0": 69,
+      "w1": 70,
+      "category": "abbreviation",
+      "reason": "'c.300' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "circa 300",
+      "text": "c.300"
+     },
+     {
+      "id": "m_ba5e780e5f",
+      "w0": 76,
+      "w1": 77,
+      "category": "abbreviation",
+      "reason": "'§§' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "sections",
+      "text": "§§"
+     },
+     {
+      "id": "m_dbce4c0949",
+      "w0": 78,
+      "w1": 79,
+      "category": "abbreviation",
+      "reason": "'&' read aloud",
+      "source": "rule",
+      "confidence": 0.9,
+      "blocks": [
+       6,
+       6
+      ],
+      "say": "and",
+      "text": "&"
+     }
+    ]
+   ],
+   "render220": "#1 [p1 h] BOOK IV\n#2 [p1 h] IV 13 To those who lightly share personal information\n#3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n#4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n#5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n#6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5\n#7 [p1] ⟨skip:page_number⟩ Page 12\n#8 [p1] ⟨skip:page_number⟩ xiv",
+   "render60": "#1 [p1 h] BOOK IV\n#2 [p1 h] IV 13 To those who lightly share personal information\n#3 [p1] (19w) As Arrian notes (c. AD 86-160), the lec … and compare I 29, 18.\n#4 [p1] (17w) He blames the gods∗ for his ailments, a … next sentence begins.\n#5 [p1] (16w) See p. 45 and fig. 3; also the year 199 … .23 stay as they are.\n#6 [p1] (17w) Zeno (c.334–c.262) wrote, see III.11 an … @example.org §§ 4 & 5\n#7 [p1] Page 12\n#8 [p1] xiv",
+   "render0": "#1 [p1 h] (2w) BOOK IV\n#2 [p1 h] (9w) IV 13 To those who lightly share personal information\n#3 [p1] (19w) As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n#4 [p1] (17w) He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n#5 [p1] (16w) See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n#6 [p1] (17w) Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5\n#7 [p1] (2w) Page 12\n#8 [p1] (1w) xiv",
+   "summary": "Book: \"The Discourses\", 1 sections, 8 blocks, 83 words.",
+   "windows": {
+    "500": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     [
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    ],
+    "2000": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    ],
+    "12000": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    ],
+    "10000000": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    ]
+   },
+   "review_show": [
+    "id m_8f3bb80ce7 · category url · reason: Web address in text\ncontext:\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit ⟦www.example.com⟧ or mail a.b@example.org §§ 4 & 5\n  #7 [p1] Page 12\n  #8 [p1] xiv",
+    "id m_62c433332b · category url · reason: Web address in text\ncontext:\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail ⟦a.b@example.org⟧ §§ 4 & 5\n  #7 [p1] Page 12\n  #8 [p1] xiv",
+    "id m_f0963f4437 · category page_number · reason: Page number\ncontext:\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5\n  #7 [p1] ⟦Page 12⟧\n  #8 [p1] xiv",
+    "id m_e29a270eab · category page_number · reason: Page number\ncontext:\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5\n  #7 [p1] Page 12\n  #8 [p1] ⟦xiv⟧",
+    "id m_de3d93cbdd · category numbering · reason: Numbered heading read as words · say instead: \"Book 4, discourse 13\"\ncontext:\n  #1 [p1 h] BOOK IV\n  #2 [p1 h] ⟦IV 13⟧ To those who lightly share personal information\n  #3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.",
+    "id m_9e8b5e0ced · category abbreviation · reason: 'c.' read aloud · say instead: \"(circa\"\ncontext:\n  #1 [p1 h] BOOK IV\n  #2 [p1 h] IV 13 To those who lightly share personal information\n  #3 [p1] As Arrian notes ⟦(c.⟧ AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.",
+    "id m_3caea4753a · category abbreviation · reason: 'AD' read aloud · say instead: \"A.D.\"\ncontext:\n  #1 [p1 h] BOOK IV\n  #2 [p1 h] IV 13 To those who lightly share personal information\n  #3 [p1] As Arrian notes (c. ⟦AD⟧ 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.",
+    "id m_fd99960fda · category abbreviation · reason: 'i.e.' read aloud · say instead: \"that is\"\ncontext:\n  #1 [p1 h] BOOK IV\n  #2 [p1 h] IV 13 To those who lightly share personal information\n  #3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, ⟦i.e.⟧ taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.",
+    "id m_371ec1556c · category glued_marker · reason: Note marker '∗' stuck to a word · say instead: \"gods\"\ncontext:\n  #2 [p1 h] IV 13 To those who lightly share personal information\n  #3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the ⟦gods∗⟧ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5",
+    "id m_cd3b01684f · category glued_marker · reason: Note marker '12' stuck to a word · say instead: \"end.\"\ncontext:\n  #2 [p1 h] IV 13 To those who lightly share personal information\n  #3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the ⟦end.12⟧ Then the next sentence begins.\n  #5 [p1] See p. 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5",
+    "id m_4af09c0e86 · category abbreviation · reason: 'p.' read aloud · say instead: \"page\"\ncontext:\n  #3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See ⟦p.⟧ 45 and fig. 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5\n  #7 [p1] Page 12",
+    "id m_fcc6c92eb2 · category abbreviation · reason: 'fig.' read aloud · say instead: \"figure\"\ncontext:\n  #3 [p1] As Arrian notes (c. AD 86-160), the lectures were transcribed, i.e. taken down live, and compare I 29, 18.\n  #4 [p1] He blames the gods∗ for his ailments, and that is the end.12 Then the next sentence begins.\n  #5 [p1] See p. 45 and ⟦fig.⟧ 3; also the year 1990s and Ps.23 stay as they are.\n  #6 [p1] Zeno (c.334–c.262) wrote, see III.11 and c.300 too. Visit www.example.com or mail a.b@example.org §§ 4 & 5\n  #7 [p1] Page 12"
+   ]
+  }
+ },
+ "prompts": {
+  "system": [
+   "You prepare books for listening and speed reading. You decide which text the reader should SKIP: material that is not part of the flowing text a person would read aloud, following the user's preferences. You only point at text by block id; you never rewrite it.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nHow to mark:\n- Mark only text in the enabled categories listed below. Never mark ordinary body text, chapter titles,\n  section headings, dialogue, epigraphs, or block quotes unless the user's instructions ask for it.\n- If unsure, don't mark it (or give a low confidence).\n- Use from/to for an inclusive range of consecutive block ids (to = from for a single block).\n- To mark only part of one block, set words to [first, last]: 0-based positions of space-separated words in\n  that block's text, inclusive. Only do this when the whole block text is shown (not shortened).\n- Keep each reason under 12 words.\n\nRewording (only for the categories marked \"reword\" below): instead of skipping, give \"say\", how the words\nshould be spoken. Mark only the few words that change (use words), never a whole sentence. In \"say\" use only\nwords from the passage, number words, and the book's own names for its parts (from its headings). Never\nparaphrase, translate, summarize, or add anything. Leave text alone if a narrator would read it as printed.\n\nEnabled categories:\n- header_footer: Book or chapter title, author name, etc. repeated at the top or bottom of pages.\n- page_number: Printed page numbers, alone or as 'Page 12', '12 of 300', roman numerals.\n- url: Web addresses, email addresses, DOIs, and blocks that are only a link.\n- footnote_marker: Superscript note numbers or symbols inside running text.\n- footnote_body: The text of footnotes at page bottoms, or endnote sections.\n- caption: Captions and labels for images, figures, tables, and charts.\n- toc: Contents lists, lists of figures/tables, chapter outlines with page numbers.\n- index: Back-of-book index entries.\n- front_matter: Copyright notice, ISBN, printing history, publisher info, 'also by' lists.\n- citation: Bracketed references like (Smith, 2004) or bibliography entries.\n- glued_marker (reword: give say): A note number or symbol glued to a word, like 'end.12' or 'gods∗'. Say the word alone: 'end.'\n- numbering (reword: give say): Roman-numeral labels and references to this book's own parts that read badly aloud, like 'IV 13' or 'I 29, 18'. Say them as a narrator would, using the book's own names for its parts: 'Book 1, discourse 29, 18'. Leave references to other works (e.g. 'Annals VI 22') as printed.\n- abbreviation (reword: give say): Abbreviations and symbols a narrator would expand: 'c.' → 'circa', 'i.e.' → 'that is', '§' → 'section'.\n- other: the user's own instructions: \"back matter for reference: glossary, further reading / bibliography, notes\"",
+   "You prepare books for listening and speed reading. You decide which text the reader should SKIP: material that is not part of the flowing text a person would read aloud, following the user's preferences. You only point at text by block id; you never rewrite it.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nHow to mark:\n- Mark only text in the enabled categories listed below. Never mark ordinary body text, chapter titles,\n  section headings, dialogue, epigraphs, or block quotes unless the user's instructions ask for it.\n- If unsure, don't mark it (or give a low confidence).\n- Use from/to for an inclusive range of consecutive block ids (to = from for a single block).\n- To mark only part of one block, set words to [first, last]: 0-based positions of space-separated words in\n  that block's text, inclusive. Only do this when the whole block text is shown (not shortened).\n- Keep each reason under 12 words.\n\nRewording (only for the categories marked \"reword\" below): instead of skipping, give \"say\", how the words\nshould be spoken. Mark only the few words that change (use words), never a whole sentence. In \"say\" use only\nwords from the passage, number words, and the book's own names for its parts (from its headings). Never\nparaphrase, translate, summarize, or add anything. Leave text alone if a narrator would read it as printed.\n\nEnabled categories:\n- page_number: Printed page numbers, alone or as 'Page 12', '12 of 300', roman numerals.\n- url: Web addresses, email addresses, DOIs, and blocks that are only a link.",
+   "You prepare books for listening and speed reading. You decide which text the reader should SKIP: material that is not part of the flowing text a person would read aloud, following the user's preferences. You only point at text by block id; you never rewrite it.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nHow to mark:\n- Mark only text in the enabled categories listed below. Never mark ordinary body text, chapter titles,\n  section headings, dialogue, epigraphs, or block quotes unless the user's instructions ask for it.\n- If unsure, don't mark it (or give a low confidence).\n- Use from/to for an inclusive range of consecutive block ids (to = from for a single block).\n- To mark only part of one block, set words to [first, last]: 0-based positions of space-separated words in\n  that block's text, inclusive. Only do this when the whole block text is shown (not shortened).\n- Keep each reason under 12 words.\n\nRewording (only for the categories marked \"reword\" below): instead of skipping, give \"say\", how the words\nshould be spoken. Mark only the few words that change (use words), never a whole sentence. In \"say\" use only\nwords from the passage, number words, and the book's own names for its parts (from its headings). Never\nparaphrase, translate, summarize, or add anything. Leave text alone if a narrator would read it as printed.\n\nEnabled categories:\n(none)",
+   "You prepare books for listening and speed reading. You decide which text the reader should SKIP: material that is not part of the flowing text a person would read aloud, following the user's preferences. You only point at text by block id; you never rewrite it.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nHow to mark:\n- Mark only text in the enabled categories listed below. Never mark ordinary body text, chapter titles,\n  section headings, dialogue, epigraphs, or block quotes unless the user's instructions ask for it.\n- If unsure, don't mark it (or give a low confidence).\n- Use from/to for an inclusive range of consecutive block ids (to = from for a single block).\n- To mark only part of one block, set words to [first, last]: 0-based positions of space-separated words in\n  that block's text, inclusive. Only do this when the whole block text is shown (not shortened).\n- Keep each reason under 12 words.\n\nRewording (only for the categories marked \"reword\" below): instead of skipping, give \"say\", how the words\nshould be spoken. Mark only the few words that change (use words), never a whole sentence. In \"say\" use only\nwords from the passage, number words, and the book's own names for its parts (from its headings). Never\nparaphrase, translate, summarize, or add anything. Leave text alone if a narrator would read it as printed.\n\nEnabled categories:\n- header_footer: Book or chapter title, author name, etc. repeated at the top or bottom of pages.\n- page_number: Printed page numbers, alone or as 'Page 12', '12 of 300', roman numerals.\n- url: Web addresses, email addresses, DOIs, and blocks that are only a link.\n- footnote_marker: Superscript note numbers or symbols inside running text.\n- footnote_body: The text of footnotes at page bottoms, or endnote sections.\n- caption: Captions and labels for images, figures, tables, and charts.\n- toc: Contents lists, lists of figures/tables, chapter outlines with page numbers.\n- index: Back-of-book index entries.\n- front_matter: Copyright notice, ISBN, printing history, publisher info, 'also by' lists.\n- citation: Bracketed references like (Smith, 2004) or bibliography entries.\n- code: Source code blocks and command-line listings.\n- table: Tabular data that does not read well aloud.\n- glued_marker (reword: give say): A note number or symbol glued to a word, like 'end.12' or 'gods∗'. Say the word alone: 'end.'\n- numbering (reword: give say): Roman-numeral labels and references to this book's own parts that read badly aloud, like 'IV 13' or 'I 29, 18'. Say them as a narrator would, using the book's own names for its parts: 'Book 1, discourse 29, 18'. Leave references to other works (e.g. 'Annals VI 22') as printed.\n- abbreviation (reword: give say): Abbreviations and symbols a narrator would expand: 'c.' → 'circa', 'i.e.' → 'that is', '§' → 'section'.\n- other: the user's own instructions: \"skip the dedication\""
+  ],
+  "reviewer": [
+   "You are a strict second reviewer. Another assistant proposed text to SKIP, or to speak differently (proposals with 'say'), when a book is read aloud. For each proposal decide:\n- agree: the marked text really belongs to the stated category and the user enabled it; for 'say', the spoken form means exactly the same as the printed text.\n- disagree: it is real reading content, the category is wrong, the range cuts into body text, or it doesn't match the user's preferences.\nJudge only from the shown text and context. Keep notes under 15 words.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nEnabled categories:\n- header_footer: Book or chapter title, author name, etc. repeated at the top or bottom of pages.\n- page_number: Printed page numbers, alone or as 'Page 12', '12 of 300', roman numerals.\n- url: Web addresses, email addresses, DOIs, and blocks that are only a link.\n- footnote_marker: Superscript note numbers or symbols inside running text.\n- footnote_body: The text of footnotes at page bottoms, or endnote sections.\n- caption: Captions and labels for images, figures, tables, and charts.\n- toc: Contents lists, lists of figures/tables, chapter outlines with page numbers.\n- index: Back-of-book index entries.\n- front_matter: Copyright notice, ISBN, printing history, publisher info, 'also by' lists.\n- citation: Bracketed references like (Smith, 2004) or bibliography entries.\n- glued_marker (reword: give say): A note number or symbol glued to a word, like 'end.12' or 'gods∗'. Say the word alone: 'end.'\n- numbering (reword: give say): Roman-numeral labels and references to this book's own parts that read badly aloud, like 'IV 13' or 'I 29, 18'. Say them as a narrator would, using the book's own names for its parts: 'Book 1, discourse 29, 18'. Leave references to other works (e.g. 'Annals VI 22') as printed.\n- abbreviation (reword: give say): Abbreviations and symbols a narrator would expand: 'c.' → 'circa', 'i.e.' → 'that is', '§' → 'section'.\n- other: the user's own instructions: \"back matter for reference: glossary, further reading / bibliography, notes\"",
+   "You are a strict second reviewer. Another assistant proposed text to SKIP, or to speak differently (proposals with 'say'), when a book is read aloud. For each proposal decide:\n- agree: the marked text really belongs to the stated category and the user enabled it; for 'say', the spoken form means exactly the same as the printed text.\n- disagree: it is real reading content, the category is wrong, the range cuts into body text, or it doesn't match the user's preferences.\nJudge only from the shown text and context. Keep notes under 15 words.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nEnabled categories:\n- page_number: Printed page numbers, alone or as 'Page 12', '12 of 300', roman numerals.\n- url: Web addresses, email addresses, DOIs, and blocks that are only a link.",
+   "You are a strict second reviewer. Another assistant proposed text to SKIP, or to speak differently (proposals with 'say'), when a book is read aloud. For each proposal decide:\n- agree: the marked text really belongs to the stated category and the user enabled it; for 'say', the spoken form means exactly the same as the printed text.\n- disagree: it is real reading content, the category is wrong, the range cuts into body text, or it doesn't match the user's preferences.\nJudge only from the shown text and context. Keep notes under 15 words.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nEnabled categories:\n(none)",
+   "You are a strict second reviewer. Another assistant proposed text to SKIP, or to speak differently (proposals with 'say'), when a book is read aloud. For each proposal decide:\n- agree: the marked text really belongs to the stated category and the user enabled it; for 'say', the spoken form means exactly the same as the printed text.\n- disagree: it is real reading content, the category is wrong, the range cuts into body text, or it doesn't match the user's preferences.\nJudge only from the shown text and context. Keep notes under 15 words.\n\nEach line is one block of the book:\n  #<id> [<tags>] <text>\nTags: p<N> page (or section) N · y<top>-<bottom> position on the page, 0 = top, 1 = bottom ·\ns<size> font size relative to body text · r<N> the same text (digits ignored) appears on N pages ·\nh heading · li list item · fig caption · link only a link · pre preformatted/code · cell table cell ·\nctx=<…> HTML context · (Nw) block has N words.\nA block shown as \"#12 ⟨skip:page_number⟩ …\" is already marked: don't mark it again.\nLong blocks are shortened with \" … \" in the middle.\n\nEnabled categories:\n- header_footer: Book or chapter title, author name, etc. repeated at the top or bottom of pages.\n- page_number: Printed page numbers, alone or as 'Page 12', '12 of 300', roman numerals.\n- url: Web addresses, email addresses, DOIs, and blocks that are only a link.\n- footnote_marker: Superscript note numbers or symbols inside running text.\n- footnote_body: The text of footnotes at page bottoms, or endnote sections.\n- caption: Captions and labels for images, figures, tables, and charts.\n- toc: Contents lists, lists of figures/tables, chapter outlines with page numbers.\n- index: Back-of-book index entries.\n- front_matter: Copyright notice, ISBN, printing history, publisher info, 'also by' lists.\n- citation: Bracketed references like (Smith, 2004) or bibliography entries.\n- code: Source code blocks and command-line listings.\n- table: Tabular data that does not read well aloud.\n- glued_marker (reword: give say): A note number or symbol glued to a word, like 'end.12' or 'gods∗'. Say the word alone: 'end.'\n- numbering (reword: give say): Roman-numeral labels and references to this book's own parts that read badly aloud, like 'IV 13' or 'I 29, 18'. Say them as a narrator would, using the book's own names for its parts: 'Book 1, discourse 29, 18'. Leave references to other works (e.g. 'Annals VI 22') as printed.\n- abbreviation (reword: give say): Abbreviations and symbols a narrator would expand: 'c.' → 'circa', 'i.e.' → 'that is', '§' → 'section'.\n- other: the user's own instructions: \"skip the dedication\""
+  ],
+  "allowed": [
+   [
+    "abbreviation",
+    "caption",
+    "citation",
+    "footnote_body",
+    "footnote_marker",
+    "front_matter",
+    "glued_marker",
+    "header_footer",
+    "index",
+    "numbering",
+    "other",
+    "page_number",
+    "toc",
+    "url"
+   ],
+   [
+    "page_number",
+    "url"
+   ],
+   [],
+   [
+    "abbreviation",
+    "caption",
+    "citation",
+    "code",
+    "footnote_body",
+    "footnote_marker",
+    "front_matter",
+    "glued_marker",
+    "header_footer",
+    "index",
+    "numbering",
+    "other",
+    "page_number",
+    "table",
+    "toc",
+    "url"
+   ]
+  ],
+  "schema": {
+   "type": "object",
+   "properties": {
+    "marks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "integer",
+        "description": "first block id"
+       },
+       "to": {
+        "type": "integer",
+        "description": "last block id (inclusive)"
+       },
+       "words": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "description": "optional [first, last] word positions inside a single block"
+       },
+       "category": {
+        "type": "string",
+        "enum": [
+         "abbreviation",
+         "caption",
+         "citation",
+         "footnote_body",
+         "footnote_marker",
+         "front_matter",
+         "glued_marker",
+         "header_footer",
+         "index",
+         "numbering",
+         "other",
+         "page_number",
+         "toc",
+         "url"
+        ]
+       },
+       "say": {
+        "type": "string",
+        "description": "only for reword categories: how the marked words are spoken"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "confidence": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "from",
+       "to",
+       "category",
+       "reason",
+       "confidence"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "marks"
+   ],
+   "additionalProperties": false
+  },
+  "review_schema": {
+   "type": "object",
+   "properties": {
+    "reviews": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "verdict": {
+        "type": "string",
+        "enum": [
+         "agree",
+         "disagree"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "verdict",
+       "note"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "reviews"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "resolve": {
+  "synthetic": [
+   {
+    "ok": {
+     "id": "m_f984049b82",
+     "w0": 168,
+     "w1": 169,
+     "category": "url",
+     "reason": "x",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      14,
+      14
+     ],
+     "text": "https://example.org/mill-history"
+    }
+   },
+   {
+    "error": "block #99999 does not exist (blocks are #1–#51)"
+   },
+   {
+    "error": "category 'nonsense' is not enabled; use one of: abbreviation, caption, citation, code, footnote_body, footnote_marker, front_matter, glued_marker, header_footer, index, numbering, other, page_number, table, toc, url"
+   },
+   {
+    "error": "block #1 has 5 words (positions 0–4); got [0, 500]"
+   },
+   {
+    "error": "mark covers 578 words; url marks may cover at most 300. Mark smaller ranges, or check the category."
+   },
+   {
+    "ok": {
+     "id": "m_59787acdc0",
+     "w0": 30,
+     "w1": 608,
+     "category": "toc",
+     "reason": "contents",
+     "source": "t",
+     "confidence": 1.0,
+     "blocks": [
+      3,
+      40
+     ],
+     "text": "Contents 1 . The Wheel 6 2 . High Water 9 3 . The Ledger 12 4 . Morning 15 THE MILL AT HARROW CREEK Chapter One : The Wheel of the floor and every sound the whe"
+    }
+   },
+   {
+    "ok": {
+     "id": "m_22920aee36",
+     "w0": 36,
+     "w1": 60,
+     "category": "caption",
+     "reason": "caption",
+     "source": "t",
+     "confidence": 0.4,
+     "blocks": [
+      5,
+      9
+     ],
+     "text": "2 . High Water 9 3 . The Ledger 12 4 . Morning 15 THE MILL AT HARROW CREEK Chapter One : The Wheel"
+    }
+   },
+   {
+    "ok": {
+     "id": "m_34ff50073c",
+     "w0": 46,
+     "w1": 50,
+     "category": "caption",
+     "reason": "caption",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      7,
+      7
+     ],
+     "text": "4 . Morning 15"
+    }
+   },
+   {
+    "error": "'from' must be an integer"
+   },
+   {
+    "ok": {
+     "id": "m_34ff50073c",
+     "w0": 46,
+     "w1": 50,
+     "category": "caption",
+     "reason": "caption",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      7,
+      7
+     ],
+     "text": "4 . Morning 15"
+    }
+   },
+   {
+    "error": "'from' must be an integer, got 'x'"
+   },
+   {
+    "error": "missing 'from' (first block id)"
+   },
+   {
+    "ok": {
+     "id": "m_45ac121c78",
+     "w0": 50,
+     "w1": 55,
+     "category": "caption",
+     "reason": "caption",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      8,
+      8
+     ],
+     "text": "THE MILL AT HARROW CREEK"
+    }
+   },
+   {
+    "error": "'words' only works when from == to (one block)"
+   },
+   {
+    "error": "'words' must be [first, last]"
+   },
+   {
+    "ok": {
+     "id": "m_2c3ca69762",
+     "w0": 31,
+     "w1": 34,
+     "category": "toc",
+     "reason": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      4,
+      4
+     ],
+     "text": "1 . The"
+    }
+   },
+   {
+    "error": "'say' is only for reword categories (abbreviation, glued_marker, numbering); toc marks are skipped"
+   },
+   {
+    "ok": {
+     "id": "m_15ad871add",
+     "w0": 31,
+     "w1": 36,
+     "category": "toc",
+     "reason": "toc",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      4,
+      4
+     ],
+     "text": "1 . The Wheel 6"
+    }
+   },
+   {
+    "error": "each mark must be an object"
+   }
+  ],
+  "spoken": [
+   {
+    "ok": {
+     "id": "m_de3d93cbdd",
+     "w0": 2,
+     "w1": 4,
+     "category": "numbering",
+     "reason": "numbering",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      2,
+      2
+     ],
+     "say": "Book 4, 13",
+     "text": "IV 13"
+    }
+   },
+   {
+    "ok": {
+     "id": "m_c5bf8261b0",
+     "w0": 27,
+     "w1": 30,
+     "category": "numbering",
+     "reason": "numbering",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      3,
+      3
+     ],
+     "say": "book one, twenty-nine, section 18.",
+     "text": "I 29, 18."
+    }
+   },
+   {
+    "error": "say adds words that are not in the text: Epictetus. Use only words from the passage, number words, or the book's own names for its parts"
+   },
+   {
+    "error": "say has numbers that are not in the original: 14"
+   },
+   {
+    "error": "numbering marks need 'say': how the words should be spoken"
+   },
+   {
+    "error": "'say' is only for reword categories (abbreviation, glued_marker, numbering); url marks are skipped"
+   },
+   {
+    "error": "rewording may cover at most 8 words; use 'words' to mark only the words that change"
+   },
+   {
+    "error": "say is the same as the printed text; nothing to change"
+   },
+   {
+    "error": "rewording works inside one block: from must equal to"
+   },
+   {
+    "error": "say is empty; to drop the words, mark them with a skip category instead"
+   },
+   {
+    "error": "say may have at most 16 words"
+   },
+   {
+    "ok": {
+     "id": "m_371ec1556c",
+     "w0": 33,
+     "w1": 34,
+     "category": "glued_marker",
+     "reason": "glued_marker",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      4,
+      4
+     ],
+     "say": "gods",
+     "text": "gods∗"
+    }
+   },
+   {
+    "ok": {
+     "id": "m_371ec1556c",
+     "w0": 33,
+     "w1": 34,
+     "category": "glued_marker",
+     "reason": "glued_marker",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      4,
+      4
+     ],
+     "say": "gods",
+     "text": "gods∗"
+    }
+   },
+   {
+    "ok": {
+     "id": "m_8540f2254c",
+     "w0": 14,
+     "w1": 16,
+     "category": "abbreviation",
+     "reason": "abbreviation",
+     "source": "t",
+     "confidence": 0.8,
+     "blocks": [
+      3,
+      3
+     ],
+     "say": "(circa A.D.",
+     "text": "(c. AD"
+    }
+   }
+  ],
+  "raws_synthetic": [
+   {
+    "from": 14,
+    "words": [
+     38,
+     38
+    ],
+    "category": "url",
+    "reason": "x"
+   },
+   {
+    "from": 99999,
+    "category": "url"
+   },
+   {
+    "from": 1,
+    "category": "nonsense"
+   },
+   {
+    "from": 1,
+    "words": [
+     0,
+     500
+    ],
+    "category": "url"
+   },
+   {
+    "from": 3,
+    "to": 40,
+    "category": "url"
+   },
+   {
+    "from": 3,
+    "to": 40,
+    "category": "toc",
+    "reason": "  contents  ",
+    "confidence": 1.7
+   },
+   {
+    "from": 9,
+    "to": 5,
+    "category": "caption",
+    "confidence": "0.4"
+   },
+   {
+    "from": "7",
+    "category": "caption",
+    "confidence": null
+   },
+   {
+    "from": true,
+    "category": "caption"
+   },
+   {
+    "from": 7.9,
+    "category": "caption"
+   },
+   {
+    "from": "x",
+    "category": "caption"
+   },
+   {
+    "category": "caption"
+   },
+   {
+    "block": 8,
+    "category": "caption"
+   },
+   {
+    "from": 4,
+    "to": 5,
+    "words": [
+     0,
+     1
+    ],
+    "category": "toc"
+   },
+   {
+    "from": 4,
+    "words": [
+     3
+    ],
+    "category": "toc"
+   },
+   {
+    "from": 4,
+    "words": [
+     2,
+     0
+    ],
+    "category": "toc",
+    "reason": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+   },
+   {
+    "from": 4,
+    "category": "toc",
+    "say": "x"
+   },
+   {
+    "from": 4,
+    "category": "toc",
+    "say": ""
+   },
+   "not a dict"
+  ],
+  "raws_spoken": [
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering",
+    "say": "Book 4, 13"
+   },
+   {
+    "from": 3,
+    "words": [
+     16,
+     18
+    ],
+    "category": "numbering",
+    "say": "book one, twenty-nine, section 18."
+   },
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering",
+    "say": "Epictetus book 4"
+   },
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering",
+    "say": "Book 4, 14"
+   },
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering"
+   },
+   {
+    "from": 2,
+    "category": "url",
+    "say": "x"
+   },
+   {
+    "from": 3,
+    "category": "numbering",
+    "say": "as"
+   },
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering",
+    "say": "IV 13"
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "category": "numbering",
+    "say": "x"
+   },
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering",
+    "say": "   "
+   },
+   {
+    "from": 2,
+    "words": [
+     0,
+     1
+    ],
+    "category": "numbering",
+    "say": "four four four four four four four four four four four four four four four four four"
+   },
+   {
+    "from": 4,
+    "words": [
+     3,
+     3
+    ],
+    "category": "glued_marker",
+    "say": "gods"
+   },
+   {
+    "from": 4,
+    "words": [
+     3,
+     3
+    ],
+    "category": "glued_marker",
+    "say": "  gods  "
+   },
+   {
+    "from": 3,
+    "words": [
+     3,
+     4
+    ],
+    "category": "abbreviation",
+    "say": "(circa A.D."
+   }
+  ]
+ },
+ "merge": {
+  "in": [
+   {
+    "w0": 10,
+    "w1": 20,
+    "category": "url",
+    "source": "rule",
+    "confidence": 0.8,
+    "say": null
+   },
+   {
+    "w0": 10,
+    "w1": 20,
+    "category": "url",
+    "source": "ai",
+    "confidence": 0.95,
+    "say": null
+   },
+   {
+    "w0": 12,
+    "w1": 15,
+    "category": "url",
+    "source": "ai",
+    "confidence": 0.8,
+    "say": null
+   },
+   {
+    "w0": 12,
+    "w1": 15,
+    "category": "toc",
+    "source": "ai",
+    "confidence": 0.8,
+    "say": null
+   },
+   {
+    "w0": 30,
+    "w1": 31,
+    "category": "abbreviation",
+    "source": "rule",
+    "confidence": 0.9,
+    "say": "circa"
+   },
+   {
+    "w0": 30,
+    "w1": 31,
+    "category": "glued_marker",
+    "source": "ai",
+    "confidence": 0.5,
+    "say": "x"
+   },
+   {
+    "w0": 30,
+    "w1": 31,
+    "category": "page_number",
+    "source": "ai",
+    "confidence": 0.8,
+    "say": null
+   },
+   {
+    "w0": 5,
+    "w1": 50,
+    "category": "toc",
+    "source": "a",
+    "confidence": 0.8,
+    "say": null
+   },
+   {
+    "w0": 6,
+    "w1": 7,
+    "category": "toc",
+    "source": "b",
+    "confidence": 0.8,
+    "say": null
+   },
+   {
+    "w0": 6,
+    "w1": 7,
+    "category": "toc",
+    "source": "c",
+    "confidence": 0.99,
+    "say": "say"
+   }
+  ],
+  "out": [
+   {
+    "id": "m_26715f9e62",
+    "sources": [
+     "a",
+     "b",
+     "ai"
+    ],
+    "confidence": 0.8,
+    "w0": 5,
+    "w1": 50,
+    "say": null
+   },
+   {
+    "id": "m_d3d0ce5981",
+    "sources": [
+     "c"
+    ],
+    "confidence": 0.99,
+    "w0": 6,
+    "w1": 7,
+    "say": "say"
+   },
+   {
+    "id": "m_b074f9aecd",
+    "sources": [
+     "rule",
+     "ai"
+    ],
+    "confidence": 0.95,
+    "w0": 10,
+    "w1": 20,
+    "say": null
+   },
+   {
+    "id": "m_da206596f4",
+    "sources": [
+     "rule",
+     "ai"
+    ],
+    "confidence": 0.9,
+    "w0": 30,
+    "w1": 31,
+    "say": "circa"
+   },
+   {
+    "id": "m_607d5f7f3a",
+    "sources": [
+     "ai"
+    ],
+    "confidence": 0.8,
+    "w0": 30,
+    "w1": 31,
+    "say": null
+   }
+  ]
+ },
+ "ids": {
+  "0:1:url": "m_09c0bc62e2",
+  "123:456:page_number": "m_70a96bdd44",
+  "99999:100000:front_matter": "m_455a49961b",
+  "5:6:glued_marker": "m_e2d585ab52"
+ },
+ "roman": {
+  "I": 1,
+  "IV": 4,
+  "XIV": 14,
+  "XL": 40,
+  "IIII": null,
+  "Ivy": null,
+  "": null,
+  "MC": null,
+  "XC": 90,
+  "CCCXC": 390,
+  "iv": null
+ },
+ "score": {
+  "pred": [
+   {
+    "w0": 50,
+    "w1": 55,
+    "category": "header_footer"
+   },
+   {
+    "w0": 124,
+    "w1": 125,
+    "category": "page_number"
+   },
+   {
+    "w0": 125,
+    "w1": 130,
+    "category": "header_footer"
+   },
+   {
+    "w0": 168,
+    "w1": 169,
+    "category": "url"
+   },
+   {
+    "w0": 217,
+    "w1": 218,
+    "category": "page_number"
+   },
+   {
+    "w0": 218,
+    "w1": 223,
+    "category": "header_footer"
+   },
+   {
+    "w0": 292,
+    "w1": 293,
+    "category": "page_number"
+   },
+   {
+    "w0": 293,
+    "w1": 298,
+    "category": "header_footer"
+   },
+   {
+    "w0": 380,
+    "w1": 381,
+    "category": "page_number"
+   },
+   {
+    "w0": 381,
+    "w1": 386,
+    "category": "header_footer"
+   },
+   {
+    "w0": 465,
+    "w1": 466,
+    "category": "url"
+   },
+   {
+    "w0": 466,
+    "w1": 467,
+    "category": "page_number"
+   },
+   {
+    "w0": 467,
+    "w1": 472,
+    "category": "header_footer"
+   },
+   {
+    "w0": 539,
+    "w1": 540,
+    "category": "page_number"
+   },
+   {
+    "w0": 540,
+    "w1": 545,
+    "category": "header_footer"
+   },
+   {
+    "w0": 602,
+    "w1": 603,
+    "category": "page_number"
+   },
+   {
+    "w0": 603,
+    "w1": 608,
+    "category": "header_footer"
+   },
+   {
+    "w0": 673,
+    "w1": 674,
+    "category": "page_number"
+   },
+   {
+    "w0": 674,
+    "w1": 679,
+    "category": "header_footer"
+   },
+   {
+    "w0": 744,
+    "w1": 745,
+    "category": "page_number"
+   },
+   {
+    "w0": 745,
+    "w1": 750,
+    "category": "header_footer"
+   },
+   {
+    "w0": 809,
+    "w1": 810,
+    "category": "page_number"
+   },
+   {
+    "w0": 233,
+    "w1": 234,
+    "category": "footnote_marker"
+   }
+  ],
+  "gold": [
+   {
+    "w0": 5,
+    "w1": 30,
+    "category": "front_matter"
+   },
+   {
+    "w0": 31,
+    "w1": 36,
+    "category": "toc"
+   },
+   {
+    "w0": 36,
+    "w1": 41,
+    "category": "toc"
+   },
+   {
+    "w0": 41,
+    "w1": 46,
+    "category": "toc"
+   },
+   {
+    "w0": 46,
+    "w1": 50,
+    "category": "toc"
+   },
+   {
+    "w0": 50,
+    "w1": 55,
+    "category": "header_footer"
+   },
+   {
+    "w0": 124,
+    "w1": 125,
+    "category": "page_number"
+   },
+   {
+    "w0": 125,
+    "w1": 130,
+    "category": "header_footer"
+   },
+   {
+    "w0": 168,
+    "w1": 169,
+    "category": "url"
+   },
+   {
+    "w0": 217,
+    "w1": 218,
+    "category": "page_number"
+   },
+   {
+    "w0": 218,
+    "w1": 223,
+    "category": "header_footer"
+   },
+   {
+    "w0": 233,
+    "w1": 234,
+    "category": "footnote_marker"
+   },
+   {
+    "w0": 277,
+    "w1": 292,
+    "category": "footnote_body"
+   },
+   {
+    "w0": 292,
+    "w1": 293,
+    "category": "page_number"
+   },
+   {
+    "w0": 293,
+    "w1": 298,
+    "category": "header_footer"
+   },
+   {
+    "w0": 340,
+    "w1": 352,
+    "category": "caption"
+   },
+   {
+    "w0": 380,
+    "w1": 381,
+    "category": "page_number"
+   },
+   {
+    "w0": 381,
+    "w1": 386,
+    "category": "header_footer"
+   },
+   {
+    "w0": 465,
+    "w1": 466,
+    "category": "url"
+   },
+   {
+    "w0": 466,
+    "w1": 467,
+    "category": "page_number"
+   },
+   {
+    "w0": 467,
+    "w1": 472,
+    "category": "header_footer"
+   },
+   {
+    "w0": 539,
+    "w1": 540,
+    "category": "page_number"
+   },
+   {
+    "w0": 540,
+    "w1": 545,
+    "category": "header_footer"
+   },
+   {
+    "w0": 602,
+    "w1": 603,
+    "category": "page_number"
+   },
+   {
+    "w0": 603,
+    "w1": 608,
+    "category": "header_footer"
+   },
+   {
+    "w0": 673,
+    "w1": 674,
+    "category": "page_number"
+   },
+   {
+    "w0": 674,
+    "w1": 679,
+    "category": "header_footer"
+   },
+   {
+    "w0": 744,
+    "w1": 745,
+    "category": "page_number"
+   },
+   {
+    "w0": 745,
+    "w1": 750,
+    "category": "header_footer"
+   },
+   {
+    "w0": 809,
+    "w1": 810,
+    "category": "page_number"
+   }
+  ],
+  "result": {
+   "precision": 1.0,
+   "recall": 0.4701492537313433,
+   "marked": 63,
+   "gold": 134,
+   "cats": {
+    "caption": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 12,
+     "marked": 0
+    },
+    "footnote_body": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 15,
+     "marked": 0
+    },
+    "footnote_marker": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 1,
+     "marked": 1
+    },
+    "front_matter": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 25,
+     "marked": 0
+    },
+    "header_footer": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 50,
+     "marked": 50
+    },
+    "page_number": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 10,
+     "marked": 10
+    },
+    "toc": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 19,
+     "marked": 0
+    },
+    "url": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 2,
+     "marked": 2
+    }
+   }
+  },
+  "ignore": [
+   {
+    "w0": 0,
+    "w1": 40
+   }
+  ],
+  "result_ignore": {
+   "precision": 1.0,
+   "recall": 0.63,
+   "marked": 63,
+   "gold": 100,
+   "cats": {
+    "caption": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 12,
+     "marked": 0
+    },
+    "footnote_body": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 15,
+     "marked": 0
+    },
+    "footnote_marker": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 1,
+     "marked": 1
+    },
+    "header_footer": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 50,
+     "marked": 50
+    },
+    "page_number": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 10,
+     "marked": 10
+    },
+    "toc": {
+     "recall": 0.0,
+     "precision": null,
+     "gold": 10,
+     "marked": 0
+    },
+    "url": {
+     "recall": 1.0,
+     "precision": 1.0,
+     "gold": 2,
+     "marked": 2
+    }
+   }
+  }
+ }
+}

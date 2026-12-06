@@ -3,6 +3,7 @@
  * SHA-256 of its file, so the same book matches across devices once sync exists.
  * This module is the StorageAdapter seam: a synced implementation can replace it. */
 import Dexie, { type Table } from 'dexie';
+import type { SkipMapJSON } from '@reader/core';
 import { BookMeta, ReadingPosition, type SummaryRecord } from '@reader/shared';
 
 class LibraryDB extends Dexie {
@@ -10,6 +11,8 @@ class LibraryDB extends Dexie {
   files!: Table<Blob, string>;
   /** Reserved for summaries (built later). */
   summaries!: Table<SummaryRecord & { key: string }, string>;
+  /** Skip maps (AI clean-up marks and decisions), by book id. */
+  skipmaps!: Table<SkipMapJSON, string>;
 
   constructor() {
     super('reader-library');
@@ -18,6 +21,7 @@ class LibraryDB extends Dexie {
       files: '',
       summaries: 'key, bookId',
     });
+    this.version(2).stores({ skipmaps: '' });
   }
 }
 
@@ -30,10 +34,13 @@ export const library = {
   async put(meta: BookMeta): Promise<void> { await getDb().books.put(BookMeta.parse(meta)); },
   async getFile(id: string): Promise<Blob | undefined> { return getDb().files.get(id); },
   async putFile(id: string, file: Blob): Promise<void> { await getDb().files.put(file, id); },
+  async getSkipMap(id: string): Promise<SkipMapJSON | undefined> { return getDb().skipmaps.get(id); },
+  async putSkipMap(id: string, map: SkipMapJSON): Promise<void> { await getDb().skipmaps.put(map, id); },
   async remove(id: string): Promise<void> {
-    await getDb().transaction('rw', getDb().books, getDb().files, async () => {
+    await getDb().transaction('rw', getDb().books, getDb().files, getDb().skipmaps, async () => {
       await getDb().books.delete(id);
       await getDb().files.delete(id);
+      await getDb().skipmaps.delete(id);
     });
     positions.remove(id);
   },

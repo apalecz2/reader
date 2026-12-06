@@ -1,6 +1,6 @@
 # Reader
 
-A web reader built to maximize comprehension at speed: RSVP, the real page, read-aloud and (later) AI clean-up,
+A web reader built to maximize comprehension at speed: RSVP, the real page, read-aloud and AI clean-up,
 all configurable. It builds on the experiments in [prototypes/](prototypes/README.md), which stay as the reference
 implementation.
 
@@ -8,10 +8,12 @@ implementation.
 
 | Path | What it is |
 |---|---|
-| [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Settings panels), presets, command palette, remappable keys |
+| [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Clean-up, Settings panels), presets, command palette, remappable keys |
+| [apps/server](apps/server) | The self-hosted reader server (Fastify): AI jobs (including `claude -p`) with progress over SSE and cancel. Later auth, library and sync |
 | [packages/core](packages/core) | Framework-free TS: EPUB/PDF/TXT/HTML loaders, the word stream and flags, reading timing and navigation. Ported from the prototypes and checked against them by golden tests |
 | [packages/voice](packages/voice) | The `VoiceEngine` interface; browser voices (Web Speech); Kokoro natural voice: the scheduler (`KokoroVoice`, from focal_voice's natural.js), synthesis with exact word timings (`KokoroCore`, from tts.py), the phonemizer port, and synthesizers for a WebGPU/WASM worker, the voice server and a fallback chain |
-| [packages/shared](packages/shared) | zod schemas shared by web and (later) server: settings layers, library records, the reserved summary record |
+| [packages/ai](packages/ai) | The skip-clean pipeline ported from skip_marker (rules, prompts, validation, processors), model providers (Anthropic SDK, OpenAI-compatible, `claude -p` in `@reader/ai/node`), profiles, the task registry, direct and server transports, the eval CLI |
+| [packages/shared](packages/shared) | zod schemas shared by web and server: settings layers, library records, AI profiles and job API, the reserved summary record |
 | [workers/voice](workers/voice/server.py) | The self-hosted voice server (Python): focal_voice's Kokoro engine behind the same API, for devices without WebGPU and as a backup |
 | [tools/voice-assets](tools/voice-assets/export.py) | Exports the files the browser voice downloads (timed model, per-voice style tables) |
 | [tools/voice-spike](tools/voice-spike) | Phase 1 measurement of Kokoro in the browser (onnxruntime-web on WebGPU/WASM) against the Python prototype |
@@ -27,6 +29,37 @@ npm test                        # unit + golden tests (Vitest)
 npm run typecheck
 npm run build                   # apps/web/dist
 node apps/web/e2e/run.mjs       # end-to-end checks in installed Chrome (after build)
+npm run server                  # the reader server at http://127.0.0.1:8787 (dev/preview proxy /api to it)
+```
+
+### Clean-up (skips and rewordings)
+
+Opening a book runs the free rules (page numbers, URLs, note markers, abbreviations). **AI clean**
+in the Clean-up panel runs the `skip-clean` task with a profile:
+
+- **In this browser** with your own key (Settings → Clean-up & AI). The key stays in this browser's storage
+  and is sent only to the provider.
+- **On the reader server**, including `claude -p` under the server operator's Claude Code sign-in.
+  The browser submits a job (`POST /v1/jobs`) and streams its progress.
+
+Proposals arrive as pending marks: struck through (skips) or underlined (rewordings) on the Original
+page. Accept or reject them one at a time, by category or all at once, with undo. Edit "Spoken as" to
+change a rewording. Reading and read-aloud use only accepted marks. Skip maps are saved per book and
+re-anchor if the text moves.
+
+Server environment (see `apps/server/src/config.ts`): `READER_HOST` (default 127.0.0.1), `READER_PORT`
+(8787), `READER_OWNER_TOKEN` (required unless loopback; enter it in Settings), `READER_ALLOW_ORIGIN`,
+`READER_PROFILES` (a JSON file replacing the default profiles), `READER_JOB_CONCURRENCY` (2),
+`READER_CLAUDE_CONCURRENCY` (1), `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` for server-held keys.
+In dev, set `READER_SERVER` to point the web app's `/api` proxy elsewhere.
+
+Eval against hand-labelled fixtures (default `prototypes/skip_marker/eval/fixtures`):
+
+```sh
+npm run eval -w @reader/ai                                         # rules only
+npm run eval -w @reader/ai -- --profile claude-cli-haiku           # claude -p on this machine
+npm run eval -w @reader/ai -- --server http://127.0.0.1:8787 --profile claude-cli-haiku   # as a server job
+npm run eval -w @reader/ai -- --profile anthropic-haiku            # needs ANTHROPIC_API_KEY
 ```
 
 ### Natural voice
@@ -73,4 +106,6 @@ npm run spike -w @reader/voice-spike                           # browser runs �
   word-for-word identical to the prototypes; the golden tests enforce it.
 - Books are identified by the SHA-256 of their file.
 - Settings resolve as defaults → device → user → per-book.
+- AI work is a task (`registerTask`) run through a transport; new providers register with `registerProvider`.
+  Browser code never imports `@reader/ai/node`.
 - New capabilities register an implementation (a voice engine, a panel, a command) rather than changing callers.

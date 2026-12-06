@@ -36,6 +36,13 @@ const UI_CSS = `
   .w { cursor: pointer; border-radius: 2px; }
   .w:hover { background: var(--hover) !important; }
   .w.cur { background: var(--hl) !important; box-shadow: 0 0 0 2px var(--hl); }
+  /* clean-up marks (skip map): strike-through skips, wavy-underlined rewordings */
+  .mk1 { text-decoration: line-through 1.5px rgba(205, 60, 40, .85); background: rgba(220, 80, 60, .10); }
+  .mk2 { text-decoration: line-through 1px; opacity: .42; }
+  .mk3 { background: rgba(128, 128, 128, .07); }
+  .mk4 { text-decoration: underline wavy 1.5px rgba(215, 135, 0, .95); text-underline-offset: 3px; background: rgba(240, 170, 0, .10); }
+  .mk5 { text-decoration: underline wavy 1px rgba(40, 150, 90, .85); text-underline-offset: 3px; }
+  .msel { outline: 2px solid rgba(60, 120, 220, .75); outline-offset: 1px; }
   .focal-flash { animation: focal-flash 1.6s ease-out; }
   @keyframes focal-flash { 0%, 40% { background: var(--flash); box-shadow: 0 0 0 4px var(--flash); } 100% { background: transparent; box-shadow: none; } }
 
@@ -70,6 +77,13 @@ export interface BookViewApi {
   onKey(e: KeyboardEvent): void;
 }
 
+/** Clean-up marks to draw: per-word state (core WORD_*), the selected range, and hover text. */
+export interface MarkOverlay {
+  state: Uint8Array;
+  selected: [number, number] | null;
+  title(i: number): string | null;
+}
+
 export interface Look { theme: 'paper' | 'sepia' | 'night'; zoom: number }
 
 interface RenderedSection { el: HTMLElement; spans: HTMLElement[][] }
@@ -89,6 +103,7 @@ export class BookView {
   private look: Look = { theme: 'paper', zoom: 1 };
   private scrollQueued = false;
   private lastLocation = -1;
+  private marks: MarkOverlay | null = null;
 
   constructor(private host: HTMLElement, private api: BookViewApi) {}
 
@@ -209,6 +224,33 @@ export class BookView {
     }
   }
 
+  /* ------------------------------------------------ clean-up marks */
+  setMarks(m: MarkOverlay | null) {
+    if (!m && !this.marks) return;
+    this.marks = m;
+    for (const [si, s] of this.secs) this.paintMarks(si, s);
+  }
+
+  private paintMarks(si: number, s: RenderedSection) {
+    const start = this.book!.sections[si].start;
+    const m = this.marks;
+    s.spans.forEach((arr, k) => {
+      const i = start + k;
+      const st = m ? m.state[i] : 0;
+      const sel = !!m?.selected && i >= m.selected[0] && i < m.selected[1];
+      for (const sp of arr) {
+        const had = sp.dataset.mk;
+        if (!st && !sel && !had) continue;
+        sp.classList.remove('mk1', 'mk2', 'mk3', 'mk4', 'mk5', 'msel');
+        if (st) sp.classList.add('mk' + st);
+        if (sel) sp.classList.add('msel');
+        const title = st ? m!.title(i) : null;
+        if (title) sp.title = title; else sp.removeAttribute('title');
+        if (st || sel) sp.dataset.mk = '1'; else delete sp.dataset.mk;
+      }
+    });
+  }
+
   /* ------------------------------------------------ rendering */
   private build(si: number): RenderedSection {
     const book = this.book!, doc = this.doc!;
@@ -223,7 +265,9 @@ export class BookView {
     const res = processWords(el, true);
     if (res.words.length !== sec.count) console.warn('Section word count mismatch', si, res.words.length, sec.count);
     if (book.zip) this.loadImages(el, sec.path);
-    return { el, spans: res.spans! };
+    const out = { el, spans: res.spans! };
+    this.paintMarks(si, out);
+    return out;
   }
 
   private insert(si: number) {

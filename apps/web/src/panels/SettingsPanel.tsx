@@ -3,6 +3,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { KokoroVoice, type VoiceEngine, type VoiceOption } from '@reader/voice';
 import { applyPreset, deletePreset, saveCurrentAsPreset, useWorkspace } from '../app/workspace';
 import * as player from '../player/player';
+import { getSecrets, refreshServerProfiles, setSecrets, useClean } from '../state/clean';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { autoReason, deviceProfile } from '../voice/engines';
@@ -42,6 +43,58 @@ function KokoroStatus({ engine }: { engine: KokoroVoice }) {
         <div className="row-btns"><button className="btn" onClick={() => void engine.prepare()}>Download now</button></div>
       )}
     </div>
+  );
+}
+
+/** A secret field: shows whether it's set, never the value. */
+function SecretRow({ label, note, value, onSave }: { label: string; note: string; value: string; onSave(v: string): void }) {
+  const [draft, setDraft] = useState('');
+  return (
+    <Row label={label} col note={note}>
+      <div className="secret">
+        <input className="text" type="password" autoComplete="off" spellCheck={false} placeholder={value ? '•••••••• (saved)' : 'not set'}
+          value={draft} onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { onSave(draft.trim()); setDraft(''); } }} />
+        <button className="btn" disabled={!draft.trim()} onClick={() => { onSave(draft.trim()); setDraft(''); }}>Save</button>
+        {value && <button className="btn" onClick={() => onSave('')}>Remove</button>}
+      </div>
+    </Row>
+  );
+}
+
+function AISection() {
+  const { settings, set } = useSettings();
+  const c = settings.clean;
+  const serverStatus = useClean((s) => s.serverStatus);
+  useClean((s) => s.secretsRev);
+  const secrets = getSecrets();
+  const key = (ref: string, v: string) => {
+    const keys = { ...secrets.keys };
+    if (v) keys[ref] = v; else delete keys[ref];
+    setSecrets({ keys });
+    toast(v ? 'Key saved in this browser' : 'Key removed', 1400);
+  };
+  return (
+    <section>
+      <h3>Clean-up &amp; AI</h3>
+      <Row label="Skip accepted marks while reading" note="Off reads everything as printed">
+        <input type="checkbox" checked={c.apply} onChange={(e) => set('clean', { apply: e.target.checked })} />
+      </Row>
+      <Row label="Run the free rules on new books" note="Page numbers, URLs and note markers, found without AI">
+        <input type="checkbox" checked={c.autoRules} onChange={(e) => set('clean', { autoRules: e.target.checked })} />
+      </Row>
+      <SecretRow label="Anthropic API key" value={secrets.keys.anthropic ?? ''} onSave={(v) => key('anthropic', v)}
+        note="For the Claude profiles that run in this browser. Stored only on this device and sent only to Anthropic." />
+      <SecretRow label="Gemini API key" value={secrets.keys.gemini ?? ''} onSave={(v) => key('gemini', v)}
+        note="For the Gemini profiles. Stored only on this device and sent only to Google." />
+      <Row label="Reader server" col note={serverStatus || 'Runs AI jobs on your own server, including claude -p (npm run server).'}>
+        <input className="text" defaultValue={c.serverUrl} spellCheck={false}
+          onBlur={(e) => { const u = e.target.value.trim(); if (u !== c.serverUrl) set('clean', { serverUrl: u }); }} />
+      </Row>
+      <SecretRow label="Server owner token" value={secrets.serverToken} onSave={(v) => { setSecrets({ serverToken: v }); toast(v ? 'Token saved' : 'Token removed', 1200); }}
+        note="READER_OWNER_TOKEN from the server's environment. Not needed when the server runs on this computer without one." />
+      <div className="row-btns"><button className="btn" onClick={() => void refreshServerProfiles()}>Check server</button></div>
+    </section>
   );
 }
 
@@ -155,6 +208,8 @@ export function SettingsPanel() {
           <div className="row-btns"><button className="btn" onClick={player.resetVoice}>Reset voice</button><button className="btn" onClick={copyLog}>Copy speech log</button></div>
         </div>
       </section>
+
+      <AISection />
 
       <section>
         <h3>Workspace</h3>

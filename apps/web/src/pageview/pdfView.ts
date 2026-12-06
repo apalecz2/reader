@@ -1,6 +1,7 @@
 /* PDF page view: renders the page being read with pdf.js and highlights the current
  * word from its boxes. Ported from the PDF parts of prototypes/focal_reader/js/app.js. */
 import type { PdfBook } from '@reader/core';
+import type { MarkOverlay } from './bookView';
 
 export interface PdfViewApi {
   onWord(i: number): void;
@@ -22,6 +23,8 @@ export class PdfView {
   private smooth = false;
   private resizeTimer: ReturnType<typeof setTimeout> | undefined;
   private ro: ResizeObserver;
+  private marks: MarkOverlay | null = null;
+  private markEls: HTMLElement[] = [];
 
   constructor(private host: HTMLElement, private api: PdfViewApi) {
     host.addEventListener('click', this.onClick);
@@ -81,6 +84,39 @@ export class PdfView {
 
   currentPage() { return this.pageIdx; }
 
+  /** Draw clean-up marks on the page shown (skips struck through, rewordings underlined). */
+  setMarks(m: MarkOverlay | null) {
+    this.marks = m;
+    this.paintMarks();
+  }
+
+  private paintMarks() {
+    for (const el of this.markEls) el.remove();
+    this.markEls = [];
+    const book = this.book, m = this.marks;
+    if (!book || !m || !this.vp || !this.pageEl || this.renderedPage < 0) return;
+    const pg = book.pages[this.renderedPage];
+    for (let i = pg.start; i < pg.start + pg.count; i++) {
+      const st = m.state[i];
+      const sel = !!m.selected && i >= m.selected[0] && i < m.selected[1];
+      if (!st && !sel) continue;
+      const r = book.rects[i] || [];
+      const title = st ? m.title(i) : null;
+      for (let j = 0; j + 3 < r.length; j += 4) {
+        const v = this.vp.convertToViewportRectangle([r[j], r[j + 1], r[j + 2], r[j + 3]]);
+        const d = document.createElement('div');
+        d.className = `pdf-mk${st ? ' mk' + st : ''}${sel ? ' msel' : ''}`;
+        d.style.left = Math.min(v[0], v[2]) - 1 + 'px';
+        d.style.top = Math.min(v[1], v[3]) + 'px';
+        d.style.width = Math.abs(v[2] - v[0]) + 2 + 'px';
+        d.style.height = Math.abs(v[3] - v[1]) + 'px';
+        if (title) d.title = title;
+        this.pageEl.appendChild(d);
+        this.markEls.push(d);
+      }
+    }
+  }
+
   visibleIndex() {
     const pg = this.book?.pages[this.pageIdx];
     return pg ? pg.start : this.index;
@@ -122,7 +158,9 @@ export class PdfView {
     this.vp = vp;
     this.pageEl = wrap;
     this.hls = [];
+    this.markEls = [];
     this.renderedPage = pi;
+    this.paintMarks();
     this.highlight();
   }
 

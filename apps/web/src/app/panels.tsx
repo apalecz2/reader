@@ -6,6 +6,7 @@ import { ChaptersPanel } from '../panels/ChaptersPanel';
 import { FocalPanel } from '../panels/FocalPanel';
 import { LibraryPanel } from '../panels/LibraryPanel';
 import { OriginalPanel } from '../panels/OriginalPanel';
+import { ReviewPanel } from '../panels/ReviewPanel';
 import { SettingsPanel } from '../panels/SettingsPanel';
 import type { PanelDef, PanelId } from './workspace';
 
@@ -15,6 +16,7 @@ export const PANEL_DEFS: PanelDef[] = [
   { id: 'library', title: 'Library', defaultPosition: 'center' },
   { id: 'chapters', title: 'Chapters', defaultPosition: 'left', size: 260 },
   { id: 'settings', title: 'Settings', defaultPosition: 'right', size: 360 },
+  { id: 'review', title: 'Clean-up', defaultPosition: 'left', size: 380 },
 ];
 
 const wrap = (C: FunctionComponent): FunctionComponent<IDockviewPanelProps> => () => <div className="panel-root"><C /></div>;
@@ -25,4 +27,5 @@ export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelP
   library: wrap(LibraryPanel),
   chapters: wrap(ChaptersPanel),
   settings: wrap(SettingsPanel),
+  review: wrap(ReviewPanel),
 };

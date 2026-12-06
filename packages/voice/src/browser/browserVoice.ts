@@ -19,7 +19,7 @@
  * reset, skip the word it choked on and carry on; after repeated failures the engine
  * reports failure so the player can fall back to silent reading.
  */
-import { HAS_SPEAKABLE, SENTENCE_END, FLAG_PARA_END, spokenForm, unitsOf } from '@reader/core';
+import { HAS_SPEAKABLE, SENTENCE_END, FLAG_PARA_END, FLAG_SKIP, spokenForm, unitsOf } from '@reader/core';
 import type {
   CalibrationStore, PaceInfo, VoiceCapabilities, VoiceEngine, VoiceHost, VoiceOption, VoiceSettings, VoiceSource,
 } from '../engine';
@@ -406,7 +406,7 @@ export class BrowserVoice implements VoiceEngine {
       let units = 0;
       for (let k = i; k <= end; k++) {
         offs.push(text.length);
-        const s = spokenForm(words[k]);
+        const s = this.source.spoken ? this.source.spoken(k) : spokenForm(words[k]);
         if (s) text += s + ' ';
         units += unitsOf(s);
         cumUnits.push(units);
@@ -414,7 +414,10 @@ export class BrowserVoice implements VoiceEngine {
 
       // Nothing speakable (e.g. "* * *"): show it briefly and move on.
       if (!HAS_SPEAKABLE.test(text)) {
-        this.restartTimer = setTimeout(() => this.chunkDone(token, end), Math.min(1500, ((end - i + 1) * 60000) / this.settings.wpm));
+        let allSkipped = true;
+        for (let k = i; k <= end && allSkipped; k++) if (!(flags[k] & FLAG_SKIP)) allSkipped = false;
+        const ms = allSkipped ? 30 : Math.min(1500, ((end - i + 1) * 60000) / this.settings.wpm);
+        this.restartTimer = setTimeout(() => this.chunkDone(token, end), ms);
         return;
       }
 

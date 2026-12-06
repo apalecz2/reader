@@ -30,7 +30,7 @@
  * sentence after play/seek, and as a last resort takes more of the speed-up from
  * Kokoro (shorter audio is cheaper to make) when playback would otherwise stall.
  */
-import { CLAUSE_END, FLAG_PARA_END, spokenForm, unitsOf } from '@reader/core';
+import { CLAUSE_END, FLAG_PARA_END, FLAG_SKIP, spokenForm, unitsOf } from '@reader/core';
 import type {
   CalibrationStore, PaceInfo, VoiceCapabilities, VoiceEngine, VoiceHost, VoiceOption, VoiceSettings, VoiceSource,
 } from '../engine';
@@ -56,6 +56,8 @@ interface Piece {
   words: string[]; units: number; gap: number;
   data: (SynthAudio & { ks: number }) | null;
   silent: boolean;
+  /** Every word is skipped by the reading plan: pass over it almost instantly. */
+  skipped?: boolean;
 }
 
 type AudioEl = HTMLAudioElement & { _key?: string; _unlocked?: boolean };
@@ -255,7 +257,8 @@ export class KokoroVoice implements VoiceEngine {
     return want && info.voices.includes(want) ? want : info.defaultVoice;
   }
 
-  private smartTag() { return this.settings.smart === false ? 'p' : 's'; }
+  /** Cache tag: smart pauses and the reading plan (skips and rewordings change what is said). */
+  private smartTag() { return (this.settings.smart === false ? 'p' : 's') + (this.source?.planVersion ?? ''); }
 
   private slog(type: string, data: Record<string, unknown>) {
     this.log.push({ t: Date.now(), type, ...data });
@@ -356,15 +359,17 @@ export class KokoroVoice implements VoiceEngine {
     const book = this.source!;
     const words: string[] = [];
     let units = 0;
+    let skipped = true;
     for (let k = s; k <= e; k++) {
-      const w = spokenForm(book.words[k]);
+      const w = book.spoken ? book.spoken(k) : spokenForm(book.words[k]);
       words.push(w);
       units += unitsOf(w);
+      if (!(book.flags[k] & FLAG_SKIP)) skipped = false;
     }
     return {
       s, e, key: this.keyOf(s, e), voice: this.voice(), tag: this.smartTag(), words, units,
       gap: gapAfter(book.words[e], book.flags[e] & FLAG_PARA_END, this.settings.smart !== false),
-      data: null, silent: !words.some(Boolean),
+      data: null, silent: !words.some(Boolean), skipped,
     };
   }
 
@@ -390,7 +395,7 @@ export class KokoroVoice implements VoiceEngine {
   private async fetchPiece(p: Piece, gen: number) {
     if (p.data) return;
     if (p.silent) {
-      const wall = Math.min(1.5, ((p.e - p.s + 1) * 60) / this.settings.wpm);
+      const wall = p.skipped ? 0.05 : Math.min(1.5, ((p.e - p.s + 1) * 60) / this.settings.wpm);
       const audioS = wall * clamp(this.factor(), PB_MIN, PB_MAX);
       p.data = {
         url: URL.createObjectURL(silentWav(audioS)), starts: p.words.map((_, k) => (k * audioS) / p.words.length),

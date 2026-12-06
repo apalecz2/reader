@@ -4,3 +4,6 @@ export * from './reading';
 export * from './speech';
 export * from './hash';
 export * from './loaders';
+export * from './blocks';
+export * from './skipmap';
+export * from './readingPlan';

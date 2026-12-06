@@ -22,7 +22,11 @@ export async function epubBytes() {
   zip.file('OEBPS/nav.xhtml', XHTML(`<nav epub:type="toc"><ol><li><a href="text/c1.xhtml">Alpha Chapter</a></li><li><a href="text/c2.xhtml">Beta Chapter</a></li><li><a href="text/c3.xhtml">Gamma Chapter</a></li></ol></nav>`));
   zip.file('OEBPS/text/c1.xhtml', XHTML(`<h1>Alpha Chapter</h1>${para(8, 'Alpha')}`));
   zip.file('OEBPS/text/c2.xhtml', XHTML(`<h1>Beta Chapter</h1>${para(8, 'Beta')}`));
-  zip.file('OEBPS/text/c3.xhtml', XHTML(`<h1>Gamma Chapter</h1>${para(8, 'Gamma')}`));
+  zip.file('OEBPS/text/c3.xhtml', XHTML(`<h1>Gamma Chapter</h1>${para(4, 'Gamma')}
+<p>42</p>
+<p>Notes live at https://example.org/notes for readers.</p>
+<p>Some birds, e.g. ravens, talk back.</p>
+${para(4, 'Delta')}`));
   zip.file('OEBPS/css/book.css', 'h1 { color: #335; } p { text-indent: 1em; }');
   return zip.generateAsync({ type: 'nodebuffer' });
 }

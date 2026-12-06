@@ -1,0 +1,19 @@
+{
+  "name": "@reader/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  },
+  "dependencies": {
+    "@reader/ai": "0.1.0",
+    "@reader/shared": "0.1.0",
+    "fastify": "^5.0.0",
+    "zod": "^4.0.0"
+  }
+}

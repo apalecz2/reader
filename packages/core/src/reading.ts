@@ -2,7 +2,7 @@
  * navigation by sentence/paragraph/chapter, and stats. Ported from
  * prototypes/focal_reader/js/app.js. */
 import type { BookBase, TocEntry } from './book';
-import { CLAUSE_END, FLAG_PARA_END, SENTENCE_END } from './words';
+import { CLAUSE_END, FLAG_PARA_END, FLAG_SKIP, SENTENCE_END } from './words';
 
 /** Index of the focus (optimal recognition point) letter of a word. */
 export function pivotIndex(w: string): number {
@@ -23,8 +23,10 @@ export interface TimingSettings {
   ramp: boolean;
 }
 
-/** Milliseconds to show word i. `sinceStart` = words shown since play was pressed. */
+/** Milliseconds to show word i. `sinceStart` = words shown since play was pressed.
+ *  Skipped words (reading plan, FLAG_SKIP) take no time. */
 export function delayFor(book: Pick<BookBase, 'words' | 'flags'>, i: number, s: TimingSettings, sinceStart: number): number {
+  if (book.flags[i] & FLAG_SKIP) return 0;
   const base = 60000 / s.wpm;
   let m = 1;
   if (s.smart) {

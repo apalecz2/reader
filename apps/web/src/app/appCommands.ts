@@ -2,6 +2,7 @@
 import { registerCommands, type Command } from '../commands/commands';
 import { pickFile } from '../library/pick';
 import * as player from '../player/player';
+import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { applyPreset, showPanel, useWorkspace } from './workspace';
@@ -64,6 +65,18 @@ export function registerAppCommands() {
     { id: 'panel.chapters', title: 'Show Chapters', category: 'Panels', run: () => showPanel('chapters', true) },
     { id: 'panel.original', title: 'Show Original page', category: 'Panels', run: () => showPanel('original', true) },
     { id: 'panel.focal', title: 'Show Focal Reader', category: 'Panels', run: () => showPanel('focal') },
+    { id: 'panel.review', title: 'Show Clean-up review', category: 'Panels', run: () => showPanel('review', true) },
+    { id: 'clean.rules', title: 'Clean-up: run the rules', category: 'Clean-up', run: () => { void runClean({ rulesOnly: true }); }, when: hasBook },
+    { id: 'clean.ai', title: 'Clean-up: AI clean with the chosen profile', category: 'Clean-up', run: () => { showPanel('review'); void runClean(); }, when: hasBook },
+    {
+      id: 'clean.acceptAll', title: 'Clean-up: accept all pending marks', category: 'Clean-up', when: hasBook,
+      run: () => { const m = useClean.getState().map; const n = m ? decide(m.list().filter((x) => x.status === 'pending').map((x) => x.id), 'accepted') : 0; toast(`Accepted ${n} mark${n === 1 ? '' : 's'}`, 1500); },
+    },
+    { id: 'clean.undo', title: 'Clean-up: undo', category: 'Clean-up', run: undoClean, when: hasBook },
+    {
+      id: 'clean.apply', title: 'Clean-up: toggle skipping while reading', category: 'Clean-up',
+      run: () => { const on = !getSettings().clean.apply; useSettings.getState().set('clean', { apply: on }); toast(on ? 'Reading skips accepted marks' : 'Reading everything as printed', 1500); },
+    },
     { id: 'panel.settings', title: 'Show Settings', category: 'Panels', run: () => showPanel('settings', true) },
     { id: 'palette.open', title: 'Command palette', category: 'App', run: () => ui.openPalette() },
     { id: 'help.shortcuts', title: 'Keyboard shortcuts', category: 'App', run: () => ui.openShortcuts() },

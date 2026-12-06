@@ -3,7 +3,7 @@
  * these functions (directly or through commands). Ported from the playback parts
  * of prototypes/focal_reader/js/app.js. */
 import {
-  delayFor, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
+  delayFor, nextShown, prevShown, spokenAt, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
   prevChapter as prevChapterIdx, prevParagraph as prevParaIdx, prevSentence as prevSentIdx, unitsPerWord,
 } from '@reader/core';
 import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHost } from '@reader/voice';
@@ -11,6 +11,7 @@ import { positions } from '../library/db';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { autoEngine, createEngines, probeDevice } from '../voice/engines';
+import { getPlan, useClean } from '../state/clean';
 
 /* ------------------------------------------------------------ voice engines */
 const CAL_KEY = 'reader:voiceCal';
@@ -99,8 +100,25 @@ const T = { timer: 0 as ReturnType<typeof setTimeout> | 0, nextAt: 0, sinceStart
 
 function book() { return useReader.getState().book; }
 
-function schedule() {
+/** What is read: the book's words with the reading plan's flags (skips) when there is one. */
+function stream() {
   const b = book();
+  if (!b) return null;
+  const plan = getPlan();
+  return plan && plan.words === b.words ? { words: b.words, flags: plan.flags, plan } : { words: b.words, flags: b.flags, plan: null };
+}
+
+function voiceSource() {
+  const b = book()!, st = stream()!;
+  const plan = st.plan;
+  return {
+    words: b.words, flags: st.flags, lang: b.lang, unitsPerWord: unitsPerWord(b),
+    spoken: plan ? (k: number) => spokenAt(plan, k) : undefined, planVersion: plan?.version,
+  };
+}
+
+function schedule() {
+  const b = stream();
   if (!b) return;
   clearTimeout(T.timer);
   T.nextAt = performance.now() + delayFor(b, useReader.getState().index, getSettings().reader, T.sinceStart);
@@ -109,14 +127,15 @@ function schedule() {
 
 function tick() {
   const s = useReader.getState();
-  const b = s.book;
+  const b = stream();
   if (!s.playing || !b) return;
-  if (s.index >= b.words.length - 1) { pause(); toast('End of book', 1800); return; }
+  const next = nextShown(b.flags, s.index + 1); // skipped words (reading plan) are passed over
+  if (next >= b.words.length) { pause(); toast('End of book', 1800); return; }
   T.sinceStart++;
-  setIndex(s.index + 1);
+  setIndex(next);
   const now = performance.now();
   if (now - T.nextAt > 1000) T.nextAt = now; // fell behind (background tab etc.)
-  T.nextAt += delayFor(b, s.index + 1, getSettings().reader, T.sinceStart);
+  T.nextAt += delayFor(b, next, getSettings().reader, T.sinceStart);
   T.timer = setTimeout(tick, Math.max(0, T.nextAt - now));
 }
 
@@ -141,6 +160,9 @@ export function play() {
   const b = book();
   if (!b) return;
   if (useReader.getState().index >= b.words.length - 1) setIndex(0, true);
+  const flags = stream()!.flags;
+  const at = useReader.getState().index;
+  if (nextShown(flags, at) !== at && nextShown(flags, at) < b.words.length) setIndex(nextShown(flags, at), true);
   useReader.setState({ playing: true });
   T.sinceStart = 0;
   clearTimeout(T.timer);
@@ -148,7 +170,7 @@ export function play() {
   if (getSettings().voice.enabled) {
     engine = pickEngine();
     if (engine.capabilities().available) {
-      engine.start({ words: b.words, flags: b.flags, lang: b.lang, unitsPerWord: unitsPerWord(b) }, voiceSettings(engine));
+      engine.start(voiceSource(), voiceSettings(engine));
       return;
     }
   }
@@ -220,8 +242,8 @@ const nav = (fn: (b: NonNullable<ReturnType<typeof book>>, i: number) => number)
   const b = book();
   if (b) go(fn(b, useReader.getState().index));
 };
-export const prevWord = nav((_b, i) => i - 1);
-export const nextWord = nav((_b, i) => i + 1);
+export const prevWord = nav((_b, i) => Math.max(0, prevShown(stream()!.flags, i - 1)));
+export const nextWord = nav((b, i) => Math.min(b.words.length - 1, nextShown(stream()!.flags, i + 1)));
 export const rewind = nav((_b, i) => i - 10);
 export const prevSentence = nav(prevSentIdx);
 export const nextSentence = nav(nextSentIdx);
@@ -307,6 +329,17 @@ export function installPlayerLifecycle() {
     }
   });
   installMediaSession();
+  // Accepting or rejecting marks changes what is read: restart from here with the new plan.
+  let planTimer: ReturnType<typeof setTimeout> | undefined;
+  useClean.subscribe((s, p) => {
+    if ((s.plan?.version ?? '0') === (p.plan?.version ?? '0')) return;
+    clearTimeout(planTimer);
+    planTimer = setTimeout(() => {
+      if (!useReader.getState().playing) return;
+      pause();
+      play();
+    }, 400);
+  });
   // Learn what this device can do before the first play: WebGPU, and a voice server if any.
   void probeDevice().then(() => emitPace());
   const want = getSettings().voice.engine;

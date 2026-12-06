@@ -5,6 +5,7 @@ import { handleKey } from '../commands/commands';
 import { openFile } from '../library/open';
 import { pickFile } from '../library/pick';
 import { installPlayerLifecycle } from '../player/player';
+import { installClean } from '../state/clean';
 import { Icon } from '../panels/icons';
 import { useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
@@ -16,6 +17,7 @@ import { applyPreset, persistLayout, restoreLayout, setPanelDefs, showPanel, use
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
 installPlayerLifecycle();
+installClean();
 
 function useDarkMode(): boolean {
   const theme = useSettings((s) => s.settings.reader.theme);

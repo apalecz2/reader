@@ -4,7 +4,7 @@
 import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 
-export type PanelId = 'focal' | 'original' | 'library' | 'chapters' | 'settings';
+export type PanelId = 'focal' | 'original' | 'library' | 'chapters' | 'settings' | 'review';
 
 export interface PanelDef {
   id: PanelId;
@@ -27,6 +27,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
   { name: 'Read', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 240 }, { panels: ['focal'] }, { panels: ['original', 'library'], size: 520 }] } },
   { name: 'Listen', builtIn: true, spec: { columns: [{ panels: ['focal'] }] } },
   { name: 'Library', builtIn: true, spec: { columns: [{ panels: ['library'] }, { panels: ['focal'], size: 520 }] } },
+  { name: 'Process', builtIn: true, spec: { columns: [{ panels: ['review', 'library'], size: 380 }, { panels: ['original'] }, { panels: ['focal'], size: 380 }] } },
   { name: 'Browse', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 260 }, { panels: ['original'] }, { panels: ['focal'], size: 420 }] } },
 ];
 

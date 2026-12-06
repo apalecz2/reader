@@ -45,17 +45,39 @@ export const PageSettings = z.object({
   zoom: z.number().min(0.5).max(3).catch(1),
 });
 
+/** Categories on by default: tuned in skip_marker (README, "Recommended settings"). */
+export const DEFAULT_CLEAN_CATEGORIES = ['header_footer', 'page_number', 'url', 'footnote_marker', 'footnote_body', 'caption', 'toc',
+  'index', 'front_matter', 'citation', 'glued_marker', 'numbering', 'abbreviation'];
+
+/** AI clean-up (skip and reword marks). Keys and the server token are secrets kept apart from settings. */
+export const CleanSettings = z.object({
+  /** Reading uses accepted marks: skip and reword. */
+  apply: z.boolean().catch(true),
+  /** Run the free rules pass when a book is opened for the first time. */
+  autoRules: z.boolean().catch(true),
+  categories: z.array(z.string()).catch(DEFAULT_CLEAN_CATEGORIES),
+  instructions: z.string().catch('back matter for reference: glossary, further reading / bibliography, notes'),
+  /** AI profile id ('' = rules only). */
+  profile: z.string().catch(''),
+  /** Second-opinion reviewer profile ('' = none). */
+  reviewer: z.string().catch(''),
+  /** The reader server (apps/server); the dev server proxies /api to it. */
+  serverUrl: z.string().catch('/api'),
+});
+
 export const Settings = z.object({
   version: z.literal(SETTINGS_VERSION).catch(SETTINGS_VERSION),
   reader: ReaderSettings.catch(ReaderSettings.parse({})),
   voice: VoiceSettings.catch(VoiceSettings.parse({})),
   page: PageSettings.catch(PageSettings.parse({})),
+  clean: CleanSettings.catch(CleanSettings.parse({})),
 });
 
 export type Settings = z.infer<typeof Settings>;
 export type ReaderSettings = z.infer<typeof ReaderSettings>;
 export type VoiceSettingsT = z.infer<typeof VoiceSettings>;
 export type PageSettings = z.infer<typeof PageSettings>;
+export type CleanSettings = z.infer<typeof CleanSettings>;
 
 /** Recursive partial: the shape of a settings layer (device, per-book). */
 export type SettingsLayer = { [K in keyof Settings]?: Partial<Settings[K]> };
@@ -72,6 +94,7 @@ export function parseSettings(raw: unknown): Settings {
     reader: { ...(obj.reader as object) },
     voice: { ...(obj.voice as object) },
     page: { ...(obj.page as object) },
+    clean: { ...(obj.clean as object) },
   });
 }
 
@@ -80,7 +103,7 @@ export function resolveSettings(base: Settings, ...layers: (SettingsLayer | unde
   const out: Settings = structuredClone(base);
   for (const layer of layers) {
     if (!layer) continue;
-    for (const k of ['reader', 'voice', 'page'] as const) {
+    for (const k of ['reader', 'voice', 'page', 'clean'] as const) {
       if (layer[k]) Object.assign(out[k], layer[k]);
     }
   }
