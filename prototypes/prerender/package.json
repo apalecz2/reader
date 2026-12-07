@@ -1,0 +1,12 @@
+{
+  "name": "prerender-prototype",
+  "private": true,
+  "type": "module",
+  "description": "Pre-render prototype: not a workspace; runs on the repo's installed packages (npm install at the root).",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "e2e": "node e2e/run.mjs"
+  }
+}

@@ -18,6 +18,7 @@ has to be made in the others by hand.
 | [focal_reader](focal_reader/README.md) | RSVP speed reading of real books, with a library and the original page alongside | EPUB, PDF, TXT/MD, HTML | Browser only, no server | Base of the reader |
 | [focal_voice](focal_voice/README.md) | focal_reader plus the natural voice, with words in sync with the audio and good clarity at high speed | Same as focal_reader | Browser plus Python server, port 8765. Picks CoreML, CUDA, DirectML or CPU | Most complete reader |
 | [skip_marker](skip_marker/README.md) | AI-assisted marking of what not to read (headers, page numbers, notes, front matter…) and of what to say differently, reviewed like a diff on the real page | EPUB, PDF | Browser plus Python server, port 8766. `claude -p`, OpenAI-compatible APIs or the Anthropic API | Standalone. Not yet used by the reader |
+| [prerender](prerender/README.md) | A whole book's natural voice can be rendered ahead, stored as Opus on the device, and played back at any pace with the model unloaded | Sample, EPUB, PDF, TXT/MD, HTML | Browser only (Chrome/Edge, WebGPU or WASM). Optional voice server, port 8765. Uses the repo's `packages/*` unchanged | Feasibility prototype for Phase 5 ([findings](../docs/prerender-feasibility.md)) |
 
 How they fit together:
 1. `natural_voice` and `natural_voice_mac` led to the voice engine in `focal_voice`.
