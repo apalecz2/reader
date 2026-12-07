@@ -12,13 +12,14 @@ import { SettingsPanel } from '../panels/SettingsPanel';
 import type { PanelDef, PanelId } from './workspace';
 
 export const PANEL_DEFS: PanelDef[] = [
-  { id: 'focal', title: 'Focal Reader', defaultPosition: 'center' },
-  { id: 'original', title: 'Original', defaultPosition: 'right', size: 520 },
-  { id: 'library', title: 'Library', defaultPosition: 'center' },
-  { id: 'chapters', title: 'Chapters', defaultPosition: 'left', size: 260 },
-  { id: 'settings', title: 'Settings', defaultPosition: 'right', size: 360 },
-  { id: 'review', title: 'Clean-up', defaultPosition: 'left', size: 380 },
-  { id: 'lab', title: 'Voice Lab', defaultPosition: 'left', size: 440 },
+  // min sizes: the smallest each stays usable at (the focal word, controls and pace readout fit)
+  { id: 'focal', title: 'Focal Reader', defaultPosition: 'center', minWidth: 300, minHeight: 300 },
+  { id: 'original', title: 'Original', defaultPosition: 'right', size: 520, minWidth: 260, minHeight: 200 },
+  { id: 'library', title: 'Library', defaultPosition: 'center', minWidth: 260, minHeight: 200 },
+  { id: 'chapters', title: 'Chapters', defaultPosition: 'left', size: 260, minWidth: 170, minHeight: 140 },
+  { id: 'settings', title: 'Settings', defaultPosition: 'right', size: 360, minWidth: 280, minHeight: 200 },
+  { id: 'review', title: 'Clean-up', defaultPosition: 'left', size: 380, minWidth: 280, minHeight: 200 },
+  { id: 'lab', title: 'Voice Lab', defaultPosition: 'left', size: 440, minWidth: 300, minHeight: 240 },
 ];
 
 const wrap = (C: FunctionComponent): FunctionComponent<IDockviewPanelProps> => () => <div className="panel-root"><C /></div>;

@@ -1,6 +1,6 @@
 /* App shell: top bar, the dockable workspace, global keys, drag & drop, overlays. */
-import { DockviewReact, themeDark, themeLight, type DockviewReadyEvent } from 'dockview-react';
-import { useCallback, useEffect, useState } from 'react';
+import { DockviewReact, themeDark, themeLight, type DockviewReadyEvent, type IWatermarkPanelProps } from 'dockview-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleKey } from '../commands/commands';
 import { openFile } from '../library/open';
 import { pickFile } from '../library/pick';
@@ -13,7 +13,7 @@ import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
-import { applyPreset, persistLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
+import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
@@ -46,12 +46,44 @@ function VoiceChip() {
   );
 }
 
+/** Shown when every panel is closed: a way back, not a blank page. */
+function EmptyWorkspace(_: IWatermarkPanelProps) {
+  const active = useWorkspace((s) => s.activePreset);
+  return (
+    <div className="ws-empty">
+      <p>No panels are open.</p>
+      <div className="ws-empty-btns">
+        <button className="btn primary" onClick={() => showPanel('focal')}>Open the Focal Reader</button>
+        <button className="btn" onClick={resetLayout}>Reset to the {active || 'Read'} layout</button>
+      </div>
+    </div>
+  );
+}
+
+/** Layout presets. Always applies the choice, even the active preset (to undo changes to it). */
+function PresetPicker() {
+  const presets = useWorkspace((s) => s.presets);
+  const active = useWorkspace((s) => s.activePreset);
+  const modified = useWorkspace((s) => s.modified);
+  const compact = useWorkspace((s) => s.compact);
+  const label = active ? `${active}${modified ? ' (changed)' : ''}` : 'Layout';
+  return (
+    <label className="preset-picker" title={compact ? 'Workspace layout: compact while the window is narrow (it comes back when there’s room)' : 'Workspace layout preset'}>
+      <Icon name="layout" />
+      <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) applyPreset(e.target.value); e.target.blur(); }}>
+        <option value="" hidden>{label}</option>
+        {presets.map((p) => <option key={p.name} value={p.name}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export function App() {
   const dark = useDarkMode();
   const font = useSettings((s) => s.settings.reader.font);
   const loading = useReader((s) => s.loading);
-  const presets = useWorkspace((s) => s.presets);
-  const activePreset = useWorkspace((s) => s.activePreset);
+  const compact = useWorkspace((s) => s.compact);
+  const mainRef = useRef<HTMLElement>(null);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -106,8 +138,20 @@ export function App() {
 
   const onReady = useCallback((e: DockviewReadyEvent) => {
     restoreLayout(e.api);
+    fitToWidth(mainRef.current?.clientWidth ?? 0);
     let t: ReturnType<typeof setTimeout> | undefined;
     e.api.onDidLayoutChange(() => { clearTimeout(t); t = setTimeout(persistLayout, 300); });
+  }, []);
+
+  // compact layout on narrow windows; and keep the last layout if the tab closes mid-change
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(el.clientWidth)); });
+    ro.observe(el);
+    window.addEventListener('pagehide', persistLayout);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pagehide', persistLayout); };
   }, []);
 
   return (
@@ -123,18 +167,19 @@ export function App() {
         </div>
         <div className="spacer" />
         <VoiceChip />
-        <label className="preset-picker" title="Workspace layout preset">
-          <Icon name="layout" />
-          <select value={activePreset ?? ''} onChange={(e) => applyPreset(e.target.value)}>
-            {!activePreset && <option value="">Layout</option>}
-            {presets.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-          </select>
-        </label>
+        <PresetPicker />
         <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
         <button className="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
       </header>
-      <main className="workspace">
-        <DockviewReact components={PANEL_COMPONENTS} onReady={onReady} theme={dark ? themeDark : themeLight} />
+      <main className={'workspace' + (compact ? ' compact' : '')} ref={mainRef}>
+        <DockviewReact
+          components={PANEL_COMPONENTS}
+          onReady={onReady}
+          theme={dark ? themeDark : themeLight}
+          watermarkComponent={EmptyWorkspace}
+          defaultRenderer="always"
+          floatingGroupBounds="boundedWithinViewport"
+        />
       </main>
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}

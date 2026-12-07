@@ -117,6 +117,39 @@ try {
   await frame.locator('.w.cur').first().waitFor();
   check('original page highlights the current word', (await frame.locator('.w.cur').first().innerText()) === 'Alpha');
 
+  // workspace: panels keep their content when hidden or moved, and the layout can't be broken
+  {
+    const frameWords = () => page.evaluate(() => document.querySelector('.book-frame')?.contentDocument?.querySelectorAll('.w').length ?? 0);
+    const ws = () => page.evaluate(() => { const w = window.__reader.workspace.getState(); return { groups: w.api.groups.length, panels: w.api.panels.length, compact: w.compact, label: document.querySelector('.preset-picker option[value=""]').textContent }; });
+    const words0 = await frameWords();
+    await page.locator('.dv-tab', { hasText: 'Library' }).click();
+    await page.locator('.dv-tab', { hasText: 'Original' }).click();
+    await page.waitForTimeout(300);
+    check('workspace: the original page survives switching tabs', words0 > 100 && (await frameWords()) === words0, `${words0} → ${await frameWords()}`);
+    await page.evaluate(() => { const a = window.__reader.workspace.getState().api; a.getPanel('original').api.moveTo({ group: a.getPanel('focal').group, position: 'bottom' }); });
+    await page.waitForTimeout(300);
+    check('workspace: the original page survives being moved', (await frameWords()) === words0);
+    await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.api.setSize({ height: 40 }));
+    check('workspace: a panel can’t be crushed below its minimum', await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.height >= 300));
+    check('workspace: a changed layout says so', (await ws()).label === 'Read (changed)', (await ws()).label);
+    await page.locator('.preset-picker select').selectOption('Read');
+    let w = await ws();
+    check('workspace: choosing the active preset resets it', w.groups === 3 && w.label === 'Read', JSON.stringify(w));
+    await page.setViewportSize({ width: 600, height: 900 });
+    await page.waitForTimeout(300);
+    w = await ws();
+    check('workspace: a narrow window gets one tab group', w.compact && w.groups === 1 && w.panels === 4, JSON.stringify(w));
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await page.waitForTimeout(300);
+    w = await ws();
+    check('workspace: the full layout comes back when wide', !w.compact && w.groups === 3 && (await frameWords()) === words0, JSON.stringify(w));
+    await page.evaluate(() => { for (const p of [...window.__reader.workspace.getState().api.panels]) p.api.close(); });
+    await page.locator('.ws-empty').waitFor();
+    await page.locator('.ws-empty button', { hasText: 'Reset' }).click();
+    check('workspace: with every panel closed there is a way back', (await ws()).groups === 3);
+    await frame.locator('.w.cur').first().waitFor();
+  }
+
   // silent RSVP playback
   await page.keyboard.press('9'); // 900 wpm
   await page.keyboard.press('Space');

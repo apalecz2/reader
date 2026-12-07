@@ -15,8 +15,8 @@ Status as of 2026-12-06. Phases 1–4 are done and committed. This page compares
 | 7 | Summaries, quizzes and later features | Not started (design slots exist) | |
 
 Verification today:
-- 189 unit and golden tests (Vitest).
-- 50 end-to-end checks of the built app in headless Chrome (`apps/web/e2e/run.mjs`).
+- 193 unit and golden tests (Vitest).
+- 58 end-to-end checks of the built app in headless Chrome (`apps/web/e2e/run.mjs`).
 - A clean typecheck across all six projects.
 
 **Browser memory** was measured and reduced after Phase 4: see [performance.md](performance.md). The model unloads when idle, only one model is loaded at a time, and it is loaded with a single copy. The app also shows the voice's loading progress.
@@ -47,6 +47,13 @@ Verification today:
 - **Monorepo:** `apps/web` (React 19, Vite 7), `packages/core`, `packages/voice` and `packages/shared` (zod schemas), with Vitest projects.
 - **`packages/core`:** the prototype loaders (EPUB, PDF, TXT, HTML) ported to TypeScript. They run on the main thread (the HTML parsing needs `DOMParser`) and produce the word stream with paragraph-end flags. Golden tests check them against the prototype's output.
 - **Workspace:** dockview panels (Focal, Original, Library, Chapters, Settings), presets, a command palette, and a keymap that maps keys to command ids.
+  Hardened after Phase 4 (`apps/web/src/app/workspace.ts`):
+  - Panels keep their content when hidden behind a tab or moved, so the Original page no longer goes blank.
+  - Each panel has a minimum size, and floating panels stay inside the window.
+  - Stored layouts and presets are checked before loading, with the preset as fallback.
+  - Narrow windows get a compact single tab group, and the full layout returns when there's room.
+  - Closing every panel shows a way back.
+  - Choosing a preset always applies it, so a changed layout can be reset.
 - **Library:** Dexie storage. Books are identified by SHA-256 and keep their reading progress.
 - **Original panel:** a sandboxed EPUB frame and pdf.js pages, with the current word highlighted. Clicking a word jumps the reader there.
 - **Browser voices** (Web Speech).
@@ -177,7 +184,7 @@ These are small, and each can slot into whichever phase touches the same code.
 - [ ] **Quizzes:** a `quiz` AI task over the reading plan's chapter ranges. Results feed the speed profile next to the Lab's checks.
 - [ ] **Better multi-column PDF layout.**
 - [ ] **Non-English voices.** The phonemizer ships English data only, and the clarity data and Lab passages are English.
-- [ ] **A mobile layout.**
+- [ ] **A mobile layout.** Started: narrow windows get a compact single tab group (see Workspace above); touch-sized controls and a phone-first reader view are still to do.
 
 **Not planned:** OCR and a desktop app.
 

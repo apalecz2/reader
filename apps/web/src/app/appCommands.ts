@@ -5,7 +5,7 @@ import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { applyPreset, showPanel, useWorkspace } from './workspace';
+import { applyPreset, resetLayout, showPanel, useWorkspace } from './workspace';
 import { toast } from '../state/reader';
 
 const hasBook = () => !!useReader.getState().book;
@@ -108,6 +108,7 @@ export function registerAppCommands() {
       run: () => { const on = !getSettings().clean.apply; useSettings.getState().set('clean', { apply: on }); toast(on ? 'Reading skips accepted marks' : 'Reading everything as printed', 1500); },
     },
     { id: 'panel.settings', title: 'Show Settings', category: 'Panels', run: () => showPanel('settings', true) },
+    { id: 'layout.reset', title: 'Reset layout to its preset', category: 'Workspace', run: resetLayout },
     { id: 'palette.open', title: 'Command palette', category: 'App', run: () => ui.openPalette() },
     { id: 'help.shortcuts', title: 'Keyboard shortcuts', category: 'App', run: () => ui.openShortcuts() },
   ];

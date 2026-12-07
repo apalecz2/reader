@@ -140,6 +140,13 @@ export class BookView {
       const css = await this.bookCss(g);
       if (g !== this.gen) return false;
       this.doc.getElementById('focal-book-css')!.textContent = css;
+      // A frame moved in the DOM reloads as an empty page (browsers reload iframes when they're
+      // re-inserted). Rebuild then, back at the current word, instead of showing a blank page.
+      frame.addEventListener('load', () => {
+        if (g !== this.gen || this.book !== b || frame.contentDocument === this.doc) return;
+        const at = this.index;
+        void this.open(b).then((ok) => ok && this.show(at, { jump: true }));
+      });
       return true;
     }).catch((err) => { console.error(err); return false; });
     return this.ready;

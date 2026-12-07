@@ -84,6 +84,13 @@ button:disabled { opacity: .4; cursor: default; }
 .dockview-theme-light { --dv-background-color: var(--bg); --dv-group-view-background-color: var(--surface); --dv-tabs-and-actions-container-background-color: var(--surface-2); --dv-activegroup-visiblepanel-tab-background-color: var(--surface); --dv-separator-border: var(--border); --dv-paneview-header-border-color: var(--border); }
 .dockview-theme-dark { --dv-background-color: var(--bg); --dv-group-view-background-color: var(--surface); --dv-tabs-and-actions-container-background-color: var(--surface-2); --dv-activegroup-visiblepanel-tab-background-color: var(--surface); --dv-separator-border: var(--border); }
 .panel-root { height: 100%; overflow: hidden; display: flex; flex-direction: column; background: var(--surface); color: var(--text); }
+/* every panel closed: a way back */
+.ws-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--muted); background: var(--bg); }
+.ws-empty p { margin: 0; font-size: 15px; }
+.ws-empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* compact (narrow) workspace: one tab group; tabs scroll rather than squeeze */
+.workspace.compact .dv-tab { padding-left: 10px; padding-right: 6px; }
+.preset-picker select { max-width: 16ch; text-overflow: ellipsis; }
 .panel-empty { color: var(--muted); text-align: center; padding: 40px 16px; }
 
 /* ------------------------------------------------ focal reader */

@@ -1,7 +1,7 @@
 /* Settings: reading, voice and page options, plus workspace presets. */
 import { useEffect, useReducer, useState } from 'react';
 import { KokoroVoice, rankVoices, SPLITS, type VoiceEngine, type VoiceOption } from '@reader/voice';
-import { applyPreset, deletePreset, saveCurrentAsPreset, useWorkspace } from '../app/workspace';
+import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, useWorkspace } from '../app/workspace';
 import * as player from '../player/player';
 import { getSecrets, refreshServerProfiles, setSecrets, useClean } from '../state/clean';
 import { toast } from '../state/reader';
@@ -293,6 +293,7 @@ export function SettingsPanel() {
             const name = prompt('Name this layout preset:', active && !presets.find((p) => p.name === active)?.builtIn ? active : 'My layout');
             if (name) { saveCurrentAsPreset(name); toast(`Saved preset “${name}”`, 1400); }
           }}>Save current layout as preset…</button>
+          <button className="btn" onClick={resetLayout}>Reset layout</button>
         </div>
       </section>
     </div>
