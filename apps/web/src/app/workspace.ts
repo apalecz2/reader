@@ -357,7 +357,7 @@ export function persistLayout() {
 /* ------------------------------------------------------------ opening panels */
 /** Open a panel (or focus it if open). With `toggle`, close it when it's already the active tab. */
 export function showPanel(id: PanelId, toggle = false) {
-  const { api, compact } = useWorkspace.getState();
+  const { api } = useWorkspace.getState();
   if (!api || !panelDefs[id]) return;
   try {
     const existing = api.getPanel(id);
@@ -366,18 +366,14 @@ export function showPanel(id: PanelId, toggle = false) {
       existing.api.setActive();
       return;
     }
-    // next to the reader if it's docked, else next to any docked panel
-    const docked = (p: { group: { api: { location: { type: string } } } } | undefined) => !!p && p.group.api.location.type === 'grid';
-    const focal = api.getPanel('focal');
-    const ref = docked(focal) ? focal! : api.panels.find(docked);
-    if (!ref) { addPanel(api, id); return; }
-    const def = panelDefs[id];
-    if (compact) { addPanel(api, id, { referencePanel: ref.id, direction: 'within' }); return; }
-    const direction = def.defaultPosition === 'center' ? 'within' : def.defaultPosition;
-    const p = addPanel(api, id, { referencePanel: ref.id, direction });
-    if (def.size && direction !== 'within') {
-      p.group.api.setSize(direction === 'below' ? { height: Math.min(def.size, api.height * 0.5) } : { width: fitWidth(api, def.size) });
-    }
+    // as a tab in the active pane (if docked), else the reader's pane, else any docked pane:
+    // opening a panel never splits or reshapes the layout
+    const docked = (g: { api: { location: { type: string } } } | undefined) => !!g && g.api.location.type === 'grid';
+    const active = api.activeGroup;
+    const focalGroup = api.getPanel('focal')?.group;
+    const group = docked(active) ? active : docked(focalGroup) ? focalGroup : api.panels.find((p) => docked(p.group))?.group;
+    if (!group) { addPanel(api, id); return; }
+    addPanel(api, id, { referenceGroup: group, direction: 'within' });
   } catch (e) {
     console.warn('Could not open panel', id, e);
     toast('That panel couldn’t be placed; the layout was reset.', 2500);
