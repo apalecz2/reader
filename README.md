@@ -10,10 +10,10 @@ What's built so far against the plan, and the phases still to come: [docs/roadma
 
 | Path | What it is |
 |---|---|
-| [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Clean-up, Voice Lab, Settings panels), presets, command palette, remappable keys |
+| [apps/web](apps/web) | The app: React + Vite, dockview workspace (Focal, Original, Library, Chapters, Clean-up, Voice Lab, Saved speech, Settings panels), presets, command palette, remappable keys |
 | [apps/server](apps/server) | The self-hosted reader server (Fastify): AI jobs (including `claude -p`) with progress over SSE and cancel. Later auth, library and sync |
 | [packages/core](packages/core) | Framework-free TS: EPUB/PDF/TXT/HTML loaders, the word stream and flags, reading timing and navigation, chunks, the pacing curve, comprehension scoring. Ported from the prototypes and checked against them by golden tests |
-| [packages/voice](packages/voice) | The `VoiceEngine` interface; browser voices (Web Speech); Kokoro natural voice: the scheduler (`KokoroVoice`, from focal_voice's natural.js), synthesis with exact word timings (`KokoroCore`, from tts.py), the phonemizer port, and synthesizers for a WebGPU/WASM worker, the voice server and a fallback chain |
+| [packages/voice](packages/voice) | The `VoiceEngine` interface; browser voices (Web Speech); Kokoro natural voice: the scheduler (`KokoroVoice`, from focal_voice's natural.js), synthesis with exact word timings (`KokoroCore`, from tts.py), the phonemizer port, and synthesizers for a WebGPU/WASM worker, the voice server and a fallback chain; saved speech (render ahead, Opus in OPFS, playback with live fallback) |
 | [packages/ai](packages/ai) | The skip-clean pipeline ported from skip_marker (rules, prompts, validation, processors), model providers (Anthropic SDK, OpenAI-compatible, `claude -p` in `@reader/ai/node`), profiles, the task registry, direct and server transports, the eval CLI |
 | [packages/shared](packages/shared) | zod schemas shared by web and server: settings layers, library records, AI profiles and job API, the reserved summary record |
 | [workers/voice](workers/voice/server.py) | The self-hosted voice server (Python): focal_voice's Kokoro engine behind the same API, for devices without WebGPU and as a backup |
@@ -130,6 +130,27 @@ through the same `espeak_TextToPhonemes` call the Python prototype makes, so the
 (golden test: `packages/voice/test/espeak.test.ts`). Only the English data is shipped
 (`packages/voice/assets/espeak-en.bin`, 0.9 MB); regenerate it with
 `node packages/voice/scripts/make-espeak-en.mjs` after upgrading the package. espeak-ng is GPL-3.
+
+### Saved speech
+
+A book's natural voice can be saved on the device and played from there (the **Saved speech** panel, or
+the command *Save speech for this book*). Listening from saved speech needs no voice model, so about 2 GB
+less memory and no loading wait, and it plays at any pace on devices too slow to speak live. Design and
+measurements: [docs/prerender-feasibility.md](docs/prerender-feasibility.md).
+
+- **Saving** runs in the tab, from the reading position to the end of the book, then wraps round to the
+  start. It can be paused and resumed, and it follows playback when playback reaches a part that isn't
+  saved yet. The model is freed when saving stops, unless the reader is listening live from it.
+- **Storage:** one file per segment (about a sentence) in the origin private file system, as Opus
+  (24 kbps by default: about 63 MB for a 90,000-word novel). Each segment is keyed by its spoken words. So
+  accepting a clean-up mark only re-saves the segments it changes, and pause settings never require a new
+  copy, because pauses are added at playback.
+- **Playback:** when the open book has speech saved for the chosen voice, read aloud plays from it
+  (Settings → *Play saved speech*), stretched to the set pace from the Kokoro speed it was saved at. Parts
+  not saved yet are read by the live natural voice. With Automatic on a device with no live natural
+  voice, reading switches to the next engine at the first unsaved part.
+- Each voice × Speed-up (Kokoro speed) × quality is saved separately. Removing a book from the library
+  deletes its saved speech. Needs OPFS and WebCodecs (Chrome, Edge).
 
 ### Voice spike
 

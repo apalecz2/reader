@@ -18,6 +18,11 @@ describe('settings', () => {
     expect(parseSettings({ reader: { wpm: 99999 } }).reader.wpm).toBe(300);
   });
 
+  it('defaults saved speech on, stored as Opus 24 kbps', () => {
+    expect(defaultSettings().voice).toMatchObject({ useSaved: true, savedFormat: 'opus24' });
+    expect(parseSettings({ voice: { useSaved: false, savedFormat: 'wav' } }).voice).toMatchObject({ useSaved: false, savedFormat: 'opus24' });
+  });
+
   it('applies layers in order', () => {
     const s = resolveSettings(defaultSettings(), { reader: { wpm: 500 } }, { reader: { smart: false } }, undefined);
     expect(s.reader.wpm).toBe(500);

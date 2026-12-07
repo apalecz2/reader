@@ -10,7 +10,8 @@ import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHo
 import { positions } from '../library/db';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { autoEngine, createEngines, probeDevice, releaseUnusedModels } from '../voice/engines';
+import { autoEngine, chainOf, createEngines, pinModels, probeDevice, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
+import { hasSaved, installSavedSpeech } from '../voice/savedSpeech';
 import { getPlan, useClean } from '../state/clean';
 
 /* ------------------------------------------------------------ voice engines */
@@ -47,8 +48,9 @@ const host: VoiceHost = {
   onPace: () => emitPace(),
 };
 
-/** Engine registry: Kokoro in the browser (WebGPU / CPU), on the voice server, and browser voices. */
-const set = createEngines(host, calibration);
+/** Engine registry: Kokoro in the browser (WebGPU / CPU), on the voice server, saved speech, and browser voices.
+ * Saved speech falls back to the natural voice the settings would otherwise use, for parts not saved. */
+const set = createEngines(host, calibration, { savedLive: () => chainOf(set, pickLiveEngine()) });
 const engines: Record<string, VoiceEngine> = Object.fromEntries(set.all.map((e) => [e.id, e]));
 let engine: VoiceEngine = set.browser;
 /** Engines that gave up this session: Automatic skips them. */
@@ -58,11 +60,20 @@ export function voiceEngines(): VoiceEngine[] { return set.all; }
 export function currentEngine(): VoiceEngine { return engine; }
 export const engineSet = () => set;
 
-/** The engine the current settings select (Automatic resolved). */
-export function pickEngine(): VoiceEngine {
+/** The live engine the current settings select (Automatic resolved). */
+function pickLiveEngine(): VoiceEngine {
   const want = getSettings().voice.engine;
   if (want === 'auto') return autoEngine(set, failedEngines);
   return engines[want] || set.browser;
+}
+
+/** The engine the current settings select: saved speech when the open book has some for the
+ * natural voice (with Automatic, even where no natural voice runs live), else the live engine. */
+export function pickEngine(): VoiceEngine {
+  const live = pickLiveEngine();
+  const v = getSettings().voice;
+  const savedOk = v.useSaved && !failedEngines.has(set.saved.id) && hasSaved() && (v.engine === 'auto' || live !== set.browser);
+  return savedOk ? set.saved : live;
 }
 
 const isKokoro = (e: VoiceEngine) => e !== set.browser;
@@ -83,6 +94,17 @@ function voiceSettings(e: VoiceEngine = engine) {
 /** An engine gave up. Automatic moves on to the next choice; a chosen engine turns read aloud off. */
 function engineFailed(msg: string) {
   const failed = engine;
+  if (failed === set.saved) {
+    // reached a part that isn't saved (and nothing could make it live): carry on with the live engine
+    failedEngines.add(failed.id);
+    const was = useReader.getState().playing;
+    if (was) pause();
+    engine = pickEngine();
+    if (engine === set.browser && getSettings().voice.engine !== 'auto') { setVoiceEnabled(false); toast(msg, 6000); return; }
+    toast(`${msg} Continuing with: ${engine.label}.`, 6000);
+    if (was) play();
+    return;
+  }
   if (getSettings().voice.engine === 'auto' && failed !== set.browser) {
     failedEngines.add(failed.id);
     const was = useReader.getState().playing;
@@ -379,6 +401,18 @@ export function installPlayerLifecycle() {
   });
   setInterval(rampTick, RAMP_TICK_MS);
   installMediaSession();
+  installSavedSpeech({
+    source: () => (book() ? voiceSource() : null),
+    savedSynth: set.savedSynth,
+    renderSynth: () => renderSynth(set),
+    pinModels,
+    releaseModels: (synth) => {
+      // not while the reader is listening from that model
+      const listening = useReader.getState().playing && voiceActive() && chainOf(set, engine) === synth;
+      if (!listening) releaseModels(synth);
+    },
+    onSavingStarted: () => { failedEngines.delete(set.saved.id); emitPace(); },
+  });
   // Accepting or rejecting marks changes what is read: restart from here with the new plan.
   let planTimer: ReturnType<typeof setTimeout> | undefined;
   useClean.subscribe((s, p) => {

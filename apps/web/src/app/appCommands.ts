@@ -6,6 +6,7 @@ import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { applyPreset, resetLayout, showPanel, useWorkspace } from './workspace';
+import { isSaving, pauseSaving, startSaving } from '../voice/savedSpeech';
 import { toast } from '../state/reader';
 
 const hasBook = () => !!useReader.getState().book;
@@ -50,6 +51,15 @@ export function registerAppCommands() {
     { id: 'nav.rewind', title: 'Rewind 10 words', category: 'Navigate', run: player.rewind, when: hasBook },
     { id: 'voice.toggle', title: 'Toggle read aloud', category: 'Voice', run: () => player.setVoiceEnabled(!getSettings().voice.enabled) },
     { id: 'voice.reset', title: 'Reset voice calibration', category: 'Voice', run: player.resetVoice },
+    {
+      id: 'voice.save', title: 'Save speech for this book / pause saving', category: 'Voice', when: hasBook,
+      run: () => {
+        if (isSaving()) { pauseSaving(); toast('Saving speech paused', 1400); return; }
+        const why = startSaving();
+        toast(why ?? 'Saving this book’s speech · see Saved speech', why ? 4000 : 2200);
+      },
+    },
+    { id: 'panel.speech', title: 'Show Saved speech', category: 'Panels', run: () => showPanel('speech', true) },
     { id: 'view.smallerWord', title: 'Smaller word', category: 'View', run: () => setSize(-4) },
     { id: 'view.largerWord', title: 'Larger word', category: 'View', run: () => setSize(4) },
     { id: 'view.fullscreen', title: 'Toggle fullscreen', category: 'View', run: toggleFullscreen },

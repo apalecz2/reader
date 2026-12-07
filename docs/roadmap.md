@@ -149,8 +149,11 @@ These are small, and each can slot into whichever phase touches the same code.
 - [ ] **Audio cache in OPFS:** Opus via WebCodecs, stored with word timings.
   - Key: `(bookHash, segmentIdx, voice, nativeSpeed, planVersion)`.
   - Segment cuts are fixed per book, so caches stay valid. The reading plan's `planVersion` already feeds Kokoro's cache tags.
-- [ ] **A `kokoro-cached` engine:** plays cached segments, and falls back to live synthesis for any that are missing.
+- [x] **A `kokoro-cached` engine:** plays cached segments, and falls back to live synthesis for any that are missing. Shipped as saved speech (`packages/voice/src/saved`, engine id `kokoro-saved`). Segments are keyed by their spoken words rather than `planVersion` (see docs/prerender-feasibility.md).
 - [ ] **Pre-render:** a strong device renders a book in the background, with progress and pause/resume, and a storage budget and eviction.
+  - [x] Render ahead from the reading position, with progress, pause/resume and per-book delete (the Saved speech panel).
+  - [ ] A storage budget and automatic eviction, and removing segments orphaned by clean-up edits.
+  - [ ] The clarity check of Opus under stretch (Whisper WER at 450/600/750 wpm), to settle the default bitrate.
 - [ ] **PWA:** a service worker and manifest, offline reload of the app, and the model and voices kept in Cache Storage.
 - [ ] **Backup and restore as a zip:** books, progress, settings, skip maps and the speed profile. A server is never required to read.
 

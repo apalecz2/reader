@@ -1,13 +1,14 @@
 /* Settings: reading, voice and page options, plus workspace presets. */
 import { useEffect, useReducer, useState } from 'react';
 import { KokoroVoice, rankVoices, SPLITS, type VoiceEngine, type VoiceOption } from '@reader/voice';
-import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, useWorkspace } from '../app/workspace';
+import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, showPanel, useWorkspace } from '../app/workspace';
 import * as player from '../player/player';
 import { getSecrets, refreshServerProfiles, setSecrets, useClean } from '../state/clean';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { autoReason, deviceProfile } from '../voice/engines';
 import { describe, LoadBar } from '../voice/voiceStatus';
+import { savedSupported, useSavedSpeech } from '../voice/savedSpeech';
 
 function Row({ label, note, children, col }: { label: string; note?: string; children: React.ReactNode; col?: boolean }) {
   return (
@@ -110,7 +111,9 @@ export function SettingsPanel() {
 
   // The engine the settings select (Automatic resolved); re-render when its state changes.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
+  useSavedSpeech((s) => s.progress); // saved speech for the open book can change the engine
   const chosen: VoiceEngine = player.pickEngine();
+  const savedEngine = chosen === player.engineSet().saved;
   const kokoro = chosen instanceof KokoroVoice ? chosen : null;
   useEffect(() => {
     const load = () => { setVoices(chosen.voices()); refresh(); };
@@ -219,7 +222,7 @@ export function SettingsPanel() {
         <Row label="Read aloud" note="Speech sets the pace; words follow the voice">
           <input type="checkbox" checked={v.enabled} onChange={(e) => player.setVoiceEnabled(e.target.checked)} />
         </Row>
-        <Row label="Voice engine" col note={v.engine === 'auto' ? `Using ${chosen.label}: ${autoReason(player.engineSet(), chosen)}` : undefined}>
+        <Row label="Voice engine" col note={savedEngine ? 'This book’s speech is saved on this device, so it plays from there (Saved speech).' : v.engine === 'auto' ? `Using ${chosen.label}: ${autoReason(player.engineSet(), chosen)}` : undefined}>
           <select value={v.engine} onChange={(e) => setVoice({ engine: e.target.value })}>
             <option value="auto">Automatic (best for this device)</option>
             {player.voiceEngines().map((e) => <option key={e.id} value={e.id}>{e.label}{engineNote(e)}</option>)}
@@ -266,6 +269,15 @@ export function SettingsPanel() {
           <Row label={`Voice sync ${v.syncMs > 0 ? '+' : ''}${v.syncMs} ms`} col note="Move words earlier (+) if they trail the voice, e.g. on Bluetooth headphones.">
             <input type="range" min={-300} max={300} step={10} value={v.syncMs} onChange={(e) => set('voice', { syncMs: +e.target.value })} />
           </Row>
+        )}
+        {savedSupported() && (
+          <div className="row col stack">
+            <span>Saved speech<small>Save a book’s natural voice on this device to listen without loading the voice model, at any pace.</small></span>
+            <div className="row-btns">
+              <label className="inline-check"><input type="checkbox" checked={v.useSaved} onChange={(e) => setVoice({ useSaved: e.target.checked })} /> Play saved speech</label>
+              <button className="btn" onClick={() => showPanel('speech')}>Saved speech…</button>
+            </div>
+          </div>
         )}
         <Row label="Auto-match pace" note="Learns each voice’s real speed and sets it so the book averages your pace.">
           <input type="checkbox" checked={v.autoPace} onChange={(e) => setVoice({ autoPace: e.target.checked })} />

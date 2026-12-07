@@ -10,3 +10,8 @@ export { KokoroCore, type ModelRunner, type StyleSource } from './kokoro/core';
 export { KokoroPhonemizer, type EspeakBackend } from './kokoro/phonemize';
 export { kokoroVoiceLabel, isEnglishKokoroVoice, langForVoice, segmentEnds, SAMPLE_RATE } from './kokoro/timing';
 export { KOKORO_VOCAB } from './kokoro/vocab';
+export { spokenWord, voiceSegment, voiceSegments, type VoiceSegment } from './kokoro/segments';
+export * from './saved/codec';
+export * from './saved/store';
+export { Renderer, renderProgress, type RenderState, type RenderProgress, type RendererDeps } from './saved/renderer';
+export { SavedSynth, keySegments, type KeyedSegment, type SavedBinding, type SavedStats, type SavedSynthOptions } from './saved/savedSynth';

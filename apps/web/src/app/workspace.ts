@@ -18,7 +18,7 @@ import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast } from '../state/reader';
 
-export type PanelId = 'focal' | 'original' | 'library' | 'chapters' | 'settings' | 'review' | 'lab';
+export type PanelId = 'focal' | 'original' | 'library' | 'chapters' | 'settings' | 'review' | 'lab' | 'speech';
 
 export interface PanelDef {
   id: PanelId;

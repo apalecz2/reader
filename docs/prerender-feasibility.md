@@ -4,6 +4,8 @@ Tested on 2026-12-06 on an M2 MacBook (8 GB RAM) in headless Chrome. The test re
 
 **Should we build it?** Yes, as a progressive "render ahead" feature stored as Opus, not as an all-at-once full-book render stored as WAV. A typical novel would take about 63 MB and render in about 1 h 15 min with WebGPU. Listening to it afterwards would need about 365 MB of memory instead of 2.2 GB.
 
+**Status (2026-12-07):** built into the app as *saved speech*: see the README's "Saved speech" section, `packages/voice/src/saved/` and `apps/web/src/voice/savedSpeech.ts`. The `fixedKs` change below now lives in `packages/voice`'s `KokoroVoice`. Still open: the Opus clarity check, a storage budget with eviction, and cleaning up orphaned segments.
+
 **Try it:** the prototype in [`prototypes/prerender/`](../prototypes/prerender/README.md): `cd prototypes/prerender && npm run dev`, then open `http://localhost:5180/`. See "The prototype" below.
 
 ## How it was tested

@@ -29,14 +29,20 @@
  * multiple) the engine sets how far ahead it buffers, whether to split the first
  * sentence after play/seek, and as a last resort takes more of the speed-up from
  * Kokoro (shorter audio is cheaper to make) when playback would otherwise stall.
+ *
+ * Saved speech. A synthesizer may answer with audio made at a fixed Kokoro speed
+ * (SynthAudio.fixedKs); the set pace is then reached by stretching that audio, and it
+ * is never asked for again at another speed. A placeholder for a passage that has no
+ * audio (SynthAudio.unavailable) isn't kept, and playback stops when it reaches it.
  */
-import { CLAUSE_END, FLAG_PARA_END, FLAG_SKIP, spokenForm, unitsOf } from '@reader/core';
+import { CLAUSE_END, FLAG_PARA_END, unitsOf } from '@reader/core';
 import type {
   CalibrationStore, PaceInfo, VoiceCapabilities, VoiceEngine, VoiceHost, VoiceOption, VoiceSettings, VoiceSource,
 } from '../engine';
 import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { silentWav, StaleError, type SynthAudio, type SynthInfo, type Synthesizer } from './synth';
 import { fastStartEnd, gapAfter, kokoroVoiceLabel, segmentEndOf, segmentEnds } from './timing';
+import { voiceSegment } from './segments';
 
 const PB_MIN = 0.5, PB_MAX = 4;          // browser playback-rate range (pitch preserved)
 const KS_MIN = 0.7, KS_NATURAL = 1.3, KS_MAX = 2.5; // Kokoro speed range
@@ -198,7 +204,9 @@ export class KokoroVoice implements VoiceEngine {
   pace(): PaceInfo {
     const info = this.synth.info();
     const f = this.source ? this.factor() : 1;
-    const ks = this.source ? this.chooseKs() : 1;
+    // while a passage plays, report the speed it really plays at (saved audio keeps its own)
+    const playing = this.active && this.cur?.data && !this.cur.silent ? this.cur.data : null;
+    const ks = playing ? playing.ks : this.source ? this.chooseKs() : 1;
     const pb = clamp(f / ks, PB_MIN, PB_MAX);
     let detail = `Natural voice (Kokoro, ${this.voice()}) on ${info.device || 'this device'}`;
     if (info.rtf) detail += `, synthesizing at ${info.rtf.toFixed(1)}× realtime`;
@@ -319,7 +327,7 @@ export class KokoroVoice implements VoiceEngine {
   }
 
   private pbFor(p: Piece) { return clamp(this.factor() / (p.data ? p.data.ks : 1), PB_MIN, PB_MAX); }
-  private suits(p: Piece) { return !p.data || p.silent || Math.abs(p.data.ks - this.chooseKs()) < 0.12; }
+  private suits(p: Piece) { return !p.data || p.silent || p.data.fixedKs != null || Math.abs(p.data.ks - this.chooseKs()) < 0.12; }
   private atCeiling() { return !!this.source && this.factor() > KS_MAX * PB_MAX * 1.01; }
 
   private learn(p: Piece) {
@@ -386,19 +394,13 @@ export class KokoroVoice implements VoiceEngine {
 
   private newPiece(s: number, e: number): Piece {
     const book = this.source!;
-    const words: string[] = [];
+    const { words, silent, skipped } = voiceSegment(book, s, e);
     let units = 0;
-    let skipped = true;
-    for (let k = s; k <= e; k++) {
-      const w = book.spoken ? book.spoken(k) : spokenForm(book.words[k]);
-      words.push(w);
-      units += unitsOf(w);
-      if (!(book.flags[k] & FLAG_SKIP)) skipped = false;
-    }
+    for (const w of words) units += unitsOf(w);
     return {
       s, e, key: this.keyOf(s, e), voice: this.voice(), tag: this.smartTag(), words, units,
       gap: Math.round(gapAfter(book.words[e], book.flags[e] & FLAG_PARA_END, this.settings.smart !== false) * (this.settings.pauseScale ?? 1)),
-      data: null, silent: !words.some(Boolean), skipped,
+      data: null, silent, skipped,
     };
   }
 
@@ -440,8 +442,9 @@ export class KokoroVoice implements VoiceEngine {
       { signal: this.abort!.signal, prio: p === this.queue[0] ? 0 : 1, sid: this.sid, gen },
     );
     if (gen !== this.gen) { URL.revokeObjectURL(audio.url); throw new StaleError(); }
-    p.data = { ...audio, ks };
-    this.slog('seg', { s: p.s, e: p.e, ks, audio: +audio.audioS.toFixed(2), synthMs: Math.round(audio.synthMs), cached: !!audio.cached });
+    p.data = { ...audio, ks: audio.fixedKs ?? ks };
+    this.slog('seg', { s: p.s, e: p.e, ks: p.data.ks, audio: +audio.audioS.toFixed(2), synthMs: Math.round(audio.synthMs), cached: !!audio.cached, unavailable: audio.unavailable });
+    if (audio.unavailable) return; // a placeholder: never cached, so a later play asks again
     this.learn(p);
     this.cachePut(p);
   }
@@ -566,6 +569,16 @@ export class KokoroVoice implements VoiceEngine {
     if (!this.active || !this.waiting || this.unlockPending) return;
     const p = this.queue[0];
     if (!p || !p.data) { this.setBuffering(true); return; }
+    if (p.data.unavailable) {
+      // the end of the audio there is: stop at its first word (the player may carry on another way)
+      const reason = p.data.unavailable;
+      const at = this.seekTo ?? p.s;
+      this.slog('unavailable', { s: p.s, e: p.e });
+      this.halt();
+      this.host.setIndex(at);
+      this.host.onFailed(reason);
+      return;
+    }
     this.waiting = false;
     this.setBuffering(false);
     this.playPiece(p, this.seekTo == null ? p.s : this.seekTo);

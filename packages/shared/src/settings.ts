@@ -63,6 +63,10 @@ export const VoiceSettings = z.object({
   pauseScale: z.number().min(0).max(3).catch(1),
   /** Natural voice on this device: free the model's memory (≈2 GB) after this many idle minutes; 0 = keep it loaded. */
   unloadAfterMin: z.number().min(0).max(240).catch(5),
+  /** Natural voice: play speech saved on this device when the book has some (no model needed). */
+  useSaved: z.boolean().catch(true),
+  /** Natural voice: how saved speech is stored (Opus bitrate; docs/prerender-feasibility.md). */
+  savedFormat: z.enum(['opus16', 'opus24', 'opus32']).catch('opus24'),
 });
 
 export const PageSettings = z.object({

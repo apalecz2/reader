@@ -6,6 +6,7 @@ import { setBookState, toast, useReader } from '../state/reader';
 import { library, positions } from './db';
 import { makeCover } from './covers';
 import { SAMPLE_TEXT } from './sample';
+import { deleteBookSpeech } from '../voice/savedSpeech';
 
 // pdf.js (~1 MB with its worker) is only fetched when a PDF is opened
 configurePdf(async () => {
@@ -118,6 +119,7 @@ export async function openFromLibrary(id: string): Promise<boolean> {
 
 export async function removeBook(id: string): Promise<void> {
   await library.remove(id).catch((e) => console.warn(e));
+  await deleteBookSpeech(id);
   if (useReader.getState().bookId === id) useReader.setState({ bookId: null });
   emit();
 }

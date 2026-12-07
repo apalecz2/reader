@@ -12,8 +12,8 @@ export type VoicePhase = 'none' | 'idle' | 'loading' | 'ready' | 'offline' | 'er
 
 export interface VoiceStatus {
   phase: VoicePhase;
-  /** On this device (a model in a worker) or the voice server. */
-  where: 'device' | 'server' | null;
+  /** On this device (a model in a worker), the voice server, or speech saved on this device. */
+  where: 'device' | 'server' | 'saved' | null;
   /** Short label for the chip ("Voice 42%", "Voice ready"). */
   short: string;
   /** One line for the loading panel and Settings. */
@@ -44,6 +44,13 @@ function overall(info: SynthInfo): number | null {
 export function describe(engine: VoiceEngine | null, unloadAfterMin: number): VoiceStatus {
   if (!(engine instanceof KokoroVoice)) {
     return { phase: 'none', where: null, short: '', line: '', detail: '', progress: null, engine: null };
+  }
+  if (engine.id === 'kokoro-saved') {
+    return {
+      phase: 'ready', where: 'saved', engine, short: 'Saved voice', progress: null,
+      line: 'Playing this book’s speech saved on this device: no voice model needed.',
+      detail: 'Saved speech plays at any pace without loading the voice model. Parts not saved yet are read by the live natural voice, if this device has one.',
+    };
   }
   const [main, ...backups] = engine.sources();
   const info = main.info;

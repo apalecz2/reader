@@ -3,10 +3,14 @@
  * Per the voice spike (tools/voice-spike/results/summary.md): Kokoro in the browser on
  * WebGPU matches the Python prototype (≈4× realtime, exact timings), so it's the default
  * where WebGPU is available. Without WebGPU the self-hosted voice server is used; Kokoro
- * on the CPU (WASM, ≈1.7× realtime) only at low speeds; otherwise browser voices. */
+ * on the CPU (WASM, ≈1.7× realtime) only at low speeds; otherwise browser voices.
+ *
+ * Saved speech (a book's natural voice rendered ahead and stored on this device) is one more
+ * engine, `saved`. It isn't chosen by name: the player uses it over the natural voice whenever
+ * the open book has speech saved for the chosen voice (see player.pickEngine). */
 import {
-  BrowserVoice, ChainSynth, KokoroVoice, ServerSynth, WorkerSynth,
-  type CalibrationStore, type VoiceEngine, type VoiceHost,
+  BrowserVoice, ChainSynth, CLARITY, isEnglishKokoroVoice, KokoroVoice, SavedSynth, ServerSynth, WorkerSynth,
+  type CalibrationStore, type Synthesizer, type VoiceEngine, type VoiceHost,
 } from '@reader/voice';
 import { getSettings, useSettings } from '../state/settings';
 
@@ -51,7 +55,13 @@ export interface Engines {
   web: KokoroVoice;
   server: KokoroVoice;
   wasm: KokoroVoice;
+  /** Plays speech saved on this device (falls back to a live natural voice). */
+  saved: KokoroVoice;
+  savedSynth: SavedSynth;
   serverSynth: ServerSynth;
+  /** Where each natural-voice engine's audio comes from. */
+  chains: { web: ChainSynth; server: ChainSynth; wasm: ChainSynth };
+  /** The engines that can be chosen by name (saved speech is used automatically). */
   all: VoiceEngine[];
 }
 
@@ -91,21 +101,68 @@ function sharedSynths() {
 /** The model workers on this device (for the memory readout). */
 export const modelSynths = (): WorkerSynth[] => { const s = sharedSynths(); return [s.webSynth, s.wasmSynth]; };
 
+/** Models kept loaded whatever the reader plays: one is saving a book's speech. */
+const pinned = new Set<Synthesizer>();
+const workersOf = (s: Synthesizer): Synthesizer[] => s.parts?.() ?? [s];
+
+/** Keep the models behind `synth` loaded (while saving speech with it), or let them go. */
+export function pinModels(synth: Synthesizer, on: boolean): void {
+  for (const w of workersOf(synth)) { if (on) pinned.add(w); else pinned.delete(w); }
+}
+
 /** Unload any model `keep` doesn't use (called when the reader switches engines). */
 export function releaseUnusedModels(keep: VoiceEngine): void {
   const s = sharedSynths();
   const uses = (w: WorkerSynth) => (keep.id === 'kokoro-web' && w === s.webSynth) || (keep.id === 'kokoro-wasm' && w === s.wasmSynth);
-  for (const w of [s.webSynth, s.wasmSynth]) if (!uses(w) && !w.busy()) w.unload(); // busy: the Voice Lab is playing from it
+  // busy: the Voice Lab is playing from it; pinned: saving speech with it
+  for (const w of [s.webSynth, s.wasmSynth]) if (!uses(w) && !w.busy() && !pinned.has(w)) w.unload();
 }
 
-export function createEngines(host: VoiceHost, cal: CalibrationStore): Engines {
+/** Free the models behind `synth` now, unless something else is using them. */
+export function releaseModels(synth: Synthesizer): void {
+  for (const w of workersOf(synth)) if (w instanceof WorkerSynth && !w.busy() && !pinned.has(w)) w.unload();
+}
+
+/** The Kokoro voices saved speech can be made in (English, as the clarity tests cover). */
+const KOKORO_VOICES = Object.keys(CLARITY).filter(isEnglishKokoroVoice).sort();
+
+export function createEngines(host: VoiceHost, cal: CalibrationStore, opts: { savedLive?: () => Synthesizer | null } = {}): Engines {
   const { serverSynth, webSynth, wasmSynth } = sharedSynths();
   const browser = new BrowserVoice(host, cal);
   // A passage that fails on WebGPU is made by the server, if there is one.
-  const web = new KokoroVoice(new ChainSynth('kokoro-web', 'Natural voice · this device (WebGPU)', [webSynth, serverSynth]), host, cal);
-  const server = new KokoroVoice(new ChainSynth('kokoro-server', 'Natural voice · voice server', [serverSynth]), host, cal);
-  const wasm = new KokoroVoice(new ChainSynth('kokoro-wasm', 'Natural voice · this device (CPU, slower)', [wasmSynth]), host, cal);
-  return { browser, web, server, wasm, serverSynth, all: [web, server, wasm, browser] };
+  const chains = {
+    web: new ChainSynth('kokoro-web', 'Natural voice · this device (WebGPU)', [webSynth, serverSynth]),
+    server: new ChainSynth('kokoro-server', 'Natural voice · voice server', [serverSynth]),
+    wasm: new ChainSynth('kokoro-wasm', 'Natural voice · this device (CPU, slower)', [wasmSynth]),
+  };
+  const web = new KokoroVoice(chains.web, host, cal);
+  const server = new KokoroVoice(chains.server, host, cal);
+  const wasm = new KokoroVoice(chains.wasm, host, cal);
+  const savedSynth = new SavedSynth({
+    live: opts.savedLive ?? (() => null), voices: KOKORO_VOICES,
+    missingMessage: 'This part of the book isn’t saved yet, and no natural voice is available here to read it.',
+  });
+  const saved = new KokoroVoice(savedSynth, host, cal);
+  return { browser, web, server, wasm, saved, savedSynth, serverSynth, chains, all: [web, server, wasm, browser] };
+}
+
+/** The natural voice's audio source behind an engine (null for browser voices). */
+export function chainOf(e: Engines, engine: VoiceEngine): ChainSynth | null {
+  return engine === e.web ? e.chains.web : engine === e.server ? e.chains.server : engine === e.wasm ? e.chains.wasm : null;
+}
+
+/** What saves a book's speech here: the chosen natural voice, or (Automatic) the best one this
+ * device has regardless of pace: rendering ahead has no deadline, so even the CPU will do. */
+export function renderSynth(e: Engines): ChainSynth | null {
+  const want = getSettings().voice.engine;
+  const chosen = e.all.find((v) => v.id === want);
+  if (chosen) return chainOf(e, chosen);
+  const bigEnough = profile.memoryGB == null || profile.memoryGB >= 4;
+  if (profile.webgpu && bigEnough && e.web.capabilities().available) return e.chains.web;
+  const st = e.serverSynth.info().status;
+  if ((st === 'ready' || st === 'loading') && e.server.capabilities().available) return e.chains.server;
+  if (bigEnough && e.wasm.capabilities().available) return e.chains.wasm;
+  return null;
 }
 
 /** The engine "Automatic" resolves to now. `skip` holds engines that failed this session. */
@@ -122,6 +179,7 @@ export function autoEngine(e: Engines, skip: Set<string>): VoiceEngine {
 
 /** Why Automatic chose what it did (for Settings). */
 export function autoReason(e: Engines, chosen: VoiceEngine): string {
+  if (chosen === e.saved) return 'this book’s speech is saved on this device';
   if (chosen === e.web) return `WebGPU available${profile.adapter ? ` (${profile.adapter})` : ''}`;
   if (chosen === e.server) return 'no WebGPU here; the voice server is reachable';
   if (chosen === e.wasm) return `no WebGPU or voice server; pace ≤ ${WASM_AUTO_MAX_WPM} wpm`;

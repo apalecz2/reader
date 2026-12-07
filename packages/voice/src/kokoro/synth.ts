@@ -25,6 +25,12 @@ export interface SynthAudio {
   /** Starts come from the model's durations (not estimated). */
   exact: boolean;
   cached?: boolean;
+  /** The audio was made at this Kokoro speed whatever was asked (saved speech): the
+   *  scheduler reaches the set pace by stretching it rather than asking again. */
+  fixedKs?: number;
+  /** There is no audio for this passage (e.g. that part of the book isn't saved and no live
+   *  voice can make it): a placeholder. Playback stops when it reaches it, with this reason. */
+  unavailable?: string;
 }
 
 export type SynthStatus = 'idle' | 'loading' | 'ready' | 'offline' | 'error' | 'unavailable';
