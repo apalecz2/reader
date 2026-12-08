@@ -14,10 +14,10 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY prototypes/focal_voice prototypes/focal_voice
 COPY workers/voice workers/voice
 COPY tools/voice-assets tools/voice-assets
-RUN useradd --uid 1000 --create-home voice \
+RUN useradd --uid 1000 --create-home reader \
  && mkdir -p prototypes/focal_voice/models /web-models \
- && chown voice:voice prototypes/focal_voice/models /web-models
-USER voice
+ && chown reader:reader prototypes/focal_voice/models /web-models
+USER reader
 EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=5s \
   CMD python -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8765/api/status', timeout=4)" || exit 1
