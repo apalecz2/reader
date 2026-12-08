@@ -13,5 +13,6 @@ export { KOKORO_VOCAB } from './kokoro/vocab';
 export { spokenWord, voiceSegment, voiceSegments, type VoiceSegment } from './kokoro/segments';
 export * from './saved/codec';
 export * from './saved/store';
+export * from './saved/remote';
 export { Renderer, renderProgress, type RenderState, type RenderProgress, type RendererDeps } from './saved/renderer';
 export { SavedSynth, keySegments, type KeyedSegment, type SavedBinding, type SavedStats, type SavedSynthOptions } from './saved/savedSynth';

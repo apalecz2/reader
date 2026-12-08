@@ -1,24 +1,31 @@
-/* App shell: top bar, the dockable workspace, global keys, drag & drop, overlays. */
+/* App shell: two pages. The library (LibraryPage), and the workspace on one document: top bar
+ * (back to the library, the clean-up and recording loaded), the dockable panels, global keys,
+ * drag & drop, overlays. */
 import { DockviewReact, themeDark, themeLight, type DockviewReadyEvent, type IWatermarkPanelProps } from 'dockview-react';
+import { kokoroVoiceLabel } from '@reader/voice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleKey } from '../commands/commands';
-import { openFile } from '../library/open';
-import { pickFile } from '../library/pick';
+import { useServer } from '../library/api';
+import { LibraryPage } from '../library/LibraryPage';
+import { addFiles, pickFile } from '../library/pick';
 import { installPlayerLifecycle } from '../player/player';
-import { installClean } from '../state/clean';
+import { installClean, useClean } from '../state/clean';
 import { Icon } from '../panels/icons';
 import { useReader } from '../state/reader';
+import { chooseCleanup, chooseRecording, installSession, isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
+import { navigate, readRoute, useRoute } from './route';
 import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
 installPlayerLifecycle();
 installClean();
+installSession();
 
 function useDarkMode(): boolean {
   const theme = useSettings((s) => s.settings.reader.theme);
@@ -43,6 +50,43 @@ function VoiceChip() {
       <span>{v.short}</span>
       {v.phase === 'loading' && <LoadBar value={v.progress} />}
     </button>
+  );
+}
+
+/** What the workspace has loaded: the clean-up and the recording (a recording belongs to one clean-up). */
+function SessionPickers() {
+  const doc = useSession((s) => s.doc);
+  const docId = useSession((s) => s.docId);
+  const cleanupId = useSession((s) => s.cleanupId);
+  const recordingId = useSession((s) => s.recordingId);
+  const save = useClean((s) => s.save);
+  if (!docId || isSample() || !doc) return null;
+  const recs = doc.recordings.filter((r) => r.cleanupId === cleanupId);
+  return (
+    <div className="session-pickers">
+      <label title="The clean-up read with (skip and reword marks)">
+        <Icon name="page" />
+        <select aria-label="Clean-up" value={cleanupId ?? ''} onChange={(e) => {
+          if (e.target.value === '+') { showPanel('review'); e.target.value = cleanupId ?? ''; return; }
+          chooseCleanup(e.target.value || null);
+        }}>
+          <option value="">No clean-up</option>
+          {doc.cleanups.map((c) => <option key={c.id} value={c.id}>{c.name}{c.id === cleanupId && save === 'unsaved' ? ' •' : ''}</option>)}
+          <option value="+">New clean-up…</option>
+        </select>
+      </label>
+      <label title="The recording listened from">
+        <Icon name="voice" />
+        <select aria-label="Recording" value={recordingId ?? ''} onChange={(e) => {
+          if (e.target.value === '+') { showPanel('speech'); e.target.value = recordingId ?? ''; return; }
+          chooseRecording(e.target.value || null);
+        }}>
+          <option value="">No recording</option>
+          {recs.map((r) => <option key={r.id} value={r.id}>{kokoroVoiceLabel(r.voice)} ×{r.ks.toFixed(2)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</option>)}
+          <option value="+">New recording…</option>
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -78,10 +122,22 @@ function PresetPicker() {
   );
 }
 
+/** The two pages. */
 export function App() {
+  const route = useRoute((s) => s.route);
   const dark = useDarkMode();
   const font = useSettings((s) => s.settings.reader.font);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.font = font;
+  }, [dark, font]);
+  return route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />;
+}
+
+function Workspace({ dark }: { dark: boolean }) {
   const loading = useReader((s) => s.loading);
+  const title = useReader((s) => s.book?.title);
+  const online = useServer((s) => s.online);
   const compact = useWorkspace((s) => s.compact);
   const mainRef = useRef<HTMLElement>(null);
   const [palette, setPalette] = useState(false);
@@ -90,11 +146,6 @@ export function App() {
 
   ui.openPalette = () => setPalette(true);
   ui.openShortcuts = () => setShortcuts((v) => !v);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.documentElement.dataset.font = font;
-  }, [dark, font]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (!palette) handleKey(e); };
@@ -114,8 +165,8 @@ export function App() {
       e.preventDefault();
       depth = 0;
       setDragging(false);
-      const f = e.dataTransfer!.files[0];
-      if (f && await openFile(f)) showPanel('focal');
+      const ids = await addFiles([...e.dataTransfer!.files]);
+      if (ids.length === 1) { navigate(readRoute(ids[0])); showPanel('focal'); }
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragover', over);
@@ -157,10 +208,12 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><span>Re</span><b>a</b><span>d</span></div>
-        <button className="btn" title="Open a book (O)" onClick={() => pickFile().then((ok) => ok && showPanel('focal'))}><Icon name="open" /><span>Open</span></button>
+        <button className="btn" title="Library (H)" onClick={() => navigate({ page: 'library' })}><Icon name="library" /><span>Library</span></button>
+        <div className="top-title" title={title}>{title || ''}</div>
+        <SessionPickers />
+        {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back">Server unreachable</span>}
         <div className="top-panels">
-          <button className="icon-btn" title="Library (H)" aria-label="Library" onClick={() => showPanel('library', true)}><Icon name="library" /></button>
+          <button className="icon-btn" title="Add a book (O)" aria-label="Add a book" onClick={() => pickFile().then((ok) => ok && showPanel('focal'))}><Icon name="open" /></button>
           <button className="icon-btn" title="Chapters (T)" aria-label="Chapters" onClick={() => showPanel('chapters', true)}><Icon name="toc" /></button>
           <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
           <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => showPanel('settings', true)}><Icon name="settings" /></button>
@@ -186,7 +239,7 @@ export function App() {
       {loading && (
         <div className="loading"><div className="loading-card"><div>{loading.text}</div><div className="bar"><i style={{ width: Math.round(loading.fraction * 100) + '%' }} /></div></div></div>
       )}
-      {dragging && <div className="drop"><div>Drop to open</div></div>}
+      {dragging && <div className="drop"><div>Drop to add to the library and open</div></div>}
     </div>
   );
 }

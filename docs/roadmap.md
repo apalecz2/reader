@@ -1,6 +1,6 @@
 # Reader: plan status and roadmap
 
-Status as of 2026-12-06. Phases 1–4 are done and committed. This page compares what has been built with the [original plan](#appendix-the-original-plan-in-brief) and lists everything still to do.
+Status as of 2026-12-07. Phases 1–4 are done and committed. The [regroup](#regroup-one-home-server-replaces-phase-6) replaced Phase 6 with a single home-server setup. This page compares what has been built with the [original plan](#appendix-the-original-plan-in-brief) and lists everything still to do.
 
 ## At a glance
 
@@ -8,10 +8,10 @@ Status as of 2026-12-06. Phases 1–4 are done and committed. This page compares
 |---|---|---|---|
 | 1 | Foundation and the browser-voice spike | Done | `23f5be5` |
 | 2 | Voice engines, scheduler and sync | Done | `c88129b`, `c37d111` |
-| 3 | Cleaning: AI skip and reword marks, the reader server, `claude -p` | Done | `32c8661` |
+| 3 | Cleaning: AI skip and reword marks, the reader server (`claude -p`, since replaced by claude-runner) | Done | `32c8661` |
 | 4 | Comprehension tools: Voice Lab, speed profiles, reading options | Done | `04261b3` |
-| 5 | Caching and offline use | Not started | |
-| 6 | Accounts, sync, storage and the managed AI profile | Not started | |
+| 5 | Caching and offline use | Partly done by the regroup (read-only device cache) | |
+| 6 | ~~Accounts, sync, storage and the managed AI profile~~ Replaced by the regroup: one home server, a server library, AI through claude-runner | Done | |
 | 7 | Summaries, quizzes and later features | Not started (design slots exist) | |
 
 Verification today:
@@ -101,9 +101,9 @@ Verification today:
 - **Eval CLI:** `npm run eval -w @reader/ai`.
 
 **Verification**
+- (History: BYOK and `claude -p` were removed in the regroup; AI now runs only through claude-runner.)
 - Rules alone: 100% precision and 47% recall on the synthetic fixture, identical to Python.
 - `claude-cli-haiku` through the server transport: 99% precision and 100% recall, in 6 s and one call (about $0.002). The plan's target was 100%/100%. The prototype reached that in 5 of 5 runs with its default instructions, which this run didn't use. Run-to-run variance in the model is the likely cause.
-- BYOK direct Haiku has not been run (it needs an API key).
 
 ### Phase 4: Comprehension tools ✅
 
@@ -138,7 +138,7 @@ These are small, and each can slot into whichever phase touches the same code.
 - [ ] Per-book settings overrides, as a stored layer through `resolveSettings`, with a UI to set them.
 - [ ] A Playwright voice-sync check: median word offset ≤2 ms, no skipped or out-of-order words, for each shipped Kokoro engine.
 - [ ] Re-run the clarity WER table through the shipped engine; it should stay within noise of `clarity-tests.html`. This can run on the Phase 4 `Scorer` interface once Whisper scoring exists.
-- [ ] Run the eval with BYOK direct Haiku (needs `ANTHROPIC_API_KEY`).
+- [ ] Run the eval through claude-runner (`--profile runner-haiku`) and compare with the `claude-cli-haiku` result above.
 - [ ] The GPL-3 decision on espeak-ng (see above).
 - [ ] Optional: Whisper scoring in the Voice Lab (transformers.js).
 
@@ -159,21 +159,34 @@ These are small, and each can slot into whichever phase touches the same code.
 
 **Verification:** an offline reload passes the e2e suite with the network off, and cached audio plays with the same word timings as live synthesis.
 
-### Phase 6: Accounts and sync
+### Regroup: one home server (replaces Phase 6)
 
-**Goal:** the same library on several devices, and AI without bringing your own keys.
+**Goal:** one setup for one user. The app runs on a home server reached over Tailscale; the desktop GPU
+does the voice work in its browser; the server stores everything and stays light.
 
-- [ ] **Server modules** (Fastify plugins):
-  - `auth`: sessions and passkeys. It replaces the owner token without changing the job API.
-  - `library`: Postgres via Drizzle. Book files go in MinIO or S3, deduplicated by hash.
-  - `sync`: last-writer-wins per field for progress and settings. Skip decisions merge by mark id; the speed profile merges by run id and A/B trial.
-- [ ] **A per-book "local only" toggle.**
-- [ ] **A `voice` module:** a job queue feeding `workers/voice`, with results in S3 in the client cache format. This gives a shared audio cache for pre-rendered books.
-- [ ] **A `managed` AI profile:** server-held provider keys, per-user metering and quotas, and "Standard / Best quality" presets for non-technical users. It is picked automatically when offered; BYOK moves under Advanced.
-- [ ] **Per-user access checks** on every query.
-- [ ] **docker-compose:** the server, Postgres and MinIO, plus the voice worker as an option.
+**Built**
+- **Library on the server** (`apps/server/src/{db,library}.ts`, `plugins/library.ts`): SQLite
+  (`node:sqlite`) plus files. A document (id = SHA-256 of its file) has 0..N clean-ups (SkipMap JSON with
+  a revision; a stale save gets 409) and 0..N recordings (each tied to one clean-up or none; Opus segments
+  as files). Reading position and the last clean-up and recording are kept per document.
+- **One origin:** the reader server serves the built app, `/api/v1`, `/models/`, and proxies `/voice-api`,
+  with the cross-origin isolation headers. No login: Tailscale is the access control.
+- **Web:** a Library page and a workspace on one document (`/read/<id>?c=&r=`), with clean-up and recording
+  pickers on the card and in the top bar. Devices keep a read-only cache (Dexie for books and clean-ups,
+  OPFS for recording segments). The old browser-only library can be moved to the server in one step.
+- **AI:** only through the reader server to claude-runner (`ClaudeRunner` in `@reader/ai/server`).
+  Removed: BYOK keys, AI in the browser, `claude -p`, the Anthropic and OpenAI-compatible providers, the
+  tool processor.
+- **Recordings** are made only in the browser, never by the voice server.
+- **Voice server:** loads on first use, runs the model in a child process that ends after 2 idle minutes,
+  2 threads at low priority, a bounded queue. The client shows it as sleeping.
+- **Deployment:** `deploy/compose.yml` with the reader and voice images.
 
-**Verification:** two profiles sync progress, settings, skip decisions and the speed profile, and user B cannot read user A's books or audio.
+**Still to do**
+- [ ] Build and run the images on the home server; open from the desktop and a phone (record on the
+  desktop, play on the phone).
+- [ ] A recording check in the end-to-end run (needs the exported model files on the test machine).
+- [ ] Settings are still per device (localStorage). Sync them if that turns out to matter.
 
 ### Phase 7: Later
 
@@ -200,6 +213,6 @@ The full plan is at `~/.claude/plans/plan-out-the-full-modular-wombat-of-ca83b40
 - One interface per capability, with swappable implementations: `VoiceEngine`, providers and transports, panels, and later `StorageAdapter`. New features register an implementation instead of changing callers.
 - Everything crossing the client/server boundary is a versioned zod schema in `packages/shared`.
 - Long-running work is a job: `POST /v1/jobs`, progress over SSE, cancellable.
-- Server modules are Fastify plugins, enabled in config.
+- Server modules are Fastify plugins.
 - A word's index is its identity everywhere: RSVP, the page highlight, the voice, skip maps and progress.
-- BYOK keys never leave the browser; server keys never reach it.
+- No AI keys anywhere in the app: the reader server calls claude-runner, which holds the Claude sign-in.

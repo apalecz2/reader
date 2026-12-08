@@ -1,0 +1,60 @@
+# The reader on a home server, reached over Tailscale. See README.md › Home server.
+#
+#   cd deploy
+#   mkdir -p secrets && printf '%s' '<reader key from add_client.py>' > secrets/claude_runner_key
+#   docker compose up -d --build
+#   docker compose run --rm reader-voice python -m focal_voice.download_models            # once
+#   docker compose run --rm -v reader_web-models:/web-models reader-voice \
+#     python tools/voice-assets/export.py --out /web-models                              # once
+#   tailscale serve --bg --https=443 http://127.0.0.1:8787
+#
+# The reader publishes its port on 127.0.0.1 only: Tailscale is the access control.
+
+name: reader
+
+services:
+  reader:
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      READER_MODELS_DIR: /models
+      READER_VOICE_URL: http://reader-voice:8765
+      CLAUDE_RUNNER_URL: http://claude-runner:8000
+      CLAUDE_RUNNER_KEY_FILE: /run/secrets/claude_runner_key
+      READER_JOB_CONCURRENCY: "1"
+    secrets:
+      - claude_runner_key
+    volumes:
+      - data:/data                  # books, clean-ups, recordings (reader.db + files): back this up
+      - web-models:/models:ro       # the in-browser voice's model files
+    networks: [default, services]
+    depends_on: [reader-voice]
+
+  reader-voice:
+    build:
+      context: ..
+      dockerfile: workers/voice/Dockerfile
+    restart: unless-stopped
+    # a fallback for devices without WebGPU: kept small, and it frees its model when idle
+    cpus: 2
+    mem_limit: 3g
+    volumes:
+      - voice-models:/app/prototypes/focal_voice/models
+    networks: [default]             # reachable only by the reader
+
+volumes:
+  data:
+  web-models:
+  voice-models:
+
+secrets:
+  claude_runner_key:
+    file: ./secrets/claude_runner_key
+
+networks:
+  services:
+    external: true                  # where claude-runner lives (http://claude-runner:8000)

@@ -1,20 +1,20 @@
-/* The `ai` plugin: AI profiles, and AI tasks as jobs.
+/* The `ai` routes (registered under /api): AI profiles, and AI tasks as jobs.
  *
  *   GET  /v1/ai/profiles          profiles this server can run, with readiness
  *   POST /v1/jobs                 {task, input} → {id}
  *   GET  /v1/jobs/:id             state (+ result when done)
  *   GET  /v1/jobs/:id/events      SSE: every event from the start (or after Last-Event-ID)
- *   POST /v1/jobs/:id/cancel      stop it (kills a running claude -p)
+ *   POST /v1/jobs/:id/cancel      stop it
  *
- * The pipeline is packages/ai's, the same code the browser runs for BYOK. */
+ * The pipeline is packages/ai's; model calls go to claude-runner (config.runner). */
 import { readFileSync } from 'node:fs';
 import { getTask, RunContext } from '@reader/ai';
-import { envKeys, readiness, SERVER_PROFILES } from '@reader/ai/node';
+import { readiness, runnerHealth, SERVER_PROFILES } from '@reader/ai/server';
 import { AIProfile, JobCreate } from '@reader/shared';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import type { ServerConfig } from '../config';
-import { JobManager, Semaphore } from '../jobs';
+import { JobManager } from '../jobs';
 
 export interface AiPluginOptions {
   config: ServerConfig;
@@ -22,7 +22,8 @@ export interface AiPluginOptions {
   profiles?: AIProfile[];
   /** Readiness override (tests). */
   ready?: (p: AIProfile) => AIProfile;
-  env?: NodeJS.ProcessEnv;
+  /** fetch for claude-runner (tests). */
+  fetch?: typeof fetch;
 }
 
 function loadProfiles(o: AiPluginOptions): AIProfile[] {
@@ -30,29 +31,32 @@ function loadProfiles(o: AiPluginOptions): AIProfile[] {
   if (o.config.profilesFile) {
     const raw = JSON.parse(readFileSync(o.config.profilesFile, 'utf8'));
     const list = Array.isArray(raw) ? raw : Object.entries(raw).map(([id, p]) => ({ id, label: id, ...(p as object) }));
-    return z.array(AIProfile).parse(list.map((p: Record<string, unknown>) => ({ transport: 'server', ...p })));
+    return z.array(AIProfile).parse(list);
   }
   return SERVER_PROFILES;
 }
 
 export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: FastifyInstance, o) => {
-  const env = o.env ?? process.env;
+  const runner = o.config.runner;
   const profiles = loadProfiles(o);
   const jobs = new JobManager(o.config.jobConcurrency, o.config.jobTtlMs);
-  const claude = new Semaphore(o.config.claudeConcurrency);
   app.addHook('onClose', async () => jobs.close());
 
-  // readiness (claude on PATH, keys set), re-checked at most once a minute
+  // readiness (runner configured and healthy), re-checked at most once a minute
   let checked: { at: number; list: AIProfile[] } | null = null;
-  const current = (): AIProfile[] => {
+  const current = async (): Promise<AIProfile[]> => {
     if (!checked || Date.now() - checked.at > 60_000) {
-      const check = o.ready ?? ((p: AIProfile) => readiness(p, env));
-      checked = { at: Date.now(), list: profiles.map((p) => ({ ...check(p), transport: 'server' as const })) };
+      let check = o.ready;
+      if (!check) {
+        const health = runner.url && runner.key ? await runnerHealth(runner.url, o.fetch) : undefined;
+        check = (p: AIProfile) => readiness(p, runner, health);
+      }
+      checked = { at: Date.now(), list: profiles.map(check) };
     }
     return checked.list;
   };
 
-  app.get('/v1/ai/profiles', async () => ({ profiles: current() }));
+  app.get('/v1/ai/profiles', async () => ({ profiles: await current() }));
 
   app.post('/v1/jobs', async (req, reply) => {
     const body = JobCreate.safeParse(req.body);
@@ -62,19 +66,17 @@ export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: Fastify
     const input = task.input.safeParse(body.data.input);
     if (!input.success) return reply.code(400).send({ error: `invalid input: ${input.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}` });
 
-    const list = current();
+    const list = await current();
     const named = ['profile', 'reviewer'].map((k) => (input.data as Record<string, unknown>)[k]).filter((v): v is string => typeof v === 'string');
     for (const id of named) {
       const p = list.find((x) => x.id === id);
       if (!p) return reply.code(400).send({ error: `unknown AI profile '${id}'` });
       if (p.ready === false) return reply.code(409).send({ error: `${p.label}: ${p.status}` });
     }
-    const usesClaude = named.some((id) => list.find((x) => x.id === id)?.type === 'claude-cli');
-    const keys = envKeys(env);
     const job = jobs.start(task.id, {
-      limits: usesClaude ? [claude] : [],
       run: (j, signal) => task.run(input.data, new RunContext((e) => j.emit(e), signal), {
-        keys, profile: (id) => list.find((x) => x.id === id),
+        runner: runner.url && runner.key ? { url: runner.url, key: runner.key } : undefined,
+        metadata: { job: j.id }, fetch: o.fetch, profile: (id) => list.find((x) => x.id === id),
       }),
     });
     req.log.info({ job: job.id, task: task.id, profiles: named }, 'job started');

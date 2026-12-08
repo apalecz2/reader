@@ -7,7 +7,7 @@ import {
   prevChapter as prevChapterIdx, prevParagraph as prevParaIdx, prevSentence as prevSentIdx, unitsPerWord,
 } from '@reader/core';
 import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHost } from '@reader/voice';
-import { positions } from '../library/db';
+import { syncPosition } from '../library/library';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { autoEngine, chainOf, createEngines, pinModels, probeDevice, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
@@ -48,8 +48,8 @@ const host: VoiceHost = {
   onPace: () => emitPace(),
 };
 
-/** Engine registry: Kokoro in the browser (WebGPU / CPU), on the voice server, saved speech, and browser voices.
- * Saved speech falls back to the natural voice the settings would otherwise use, for parts not saved. */
+/** Engine registry: Kokoro in the browser (WebGPU / CPU), on the voice server, a loaded recording, and browser voices.
+ * A recording falls back to the natural voice the settings would otherwise use, for parts not recorded. */
 const set = createEngines(host, calibration, { savedLive: () => chainOf(set, pickLiveEngine()) });
 const engines: Record<string, VoiceEngine> = Object.fromEntries(set.all.map((e) => [e.id, e]));
 let engine: VoiceEngine = set.browser;
@@ -67,12 +67,12 @@ function pickLiveEngine(): VoiceEngine {
   return engines[want] || set.browser;
 }
 
-/** The engine the current settings select: saved speech when the open book has some for the
- * natural voice (with Automatic, even where no natural voice runs live), else the live engine. */
+/** The engine to play with: the loaded recording when it has something in it (it reads any part
+ * not recorded yet live), else the live engine the settings select. */
 export function pickEngine(): VoiceEngine {
   const live = pickLiveEngine();
   const v = getSettings().voice;
-  const savedOk = v.useSaved && !failedEngines.has(set.saved.id) && hasSaved() && (v.engine === 'auto' || live !== set.browser);
+  const savedOk = !failedEngines.has(set.saved.id) && hasSaved() && (v.engine === 'auto' || live !== set.browser);
   return savedOk ? set.saved : live;
 }
 
@@ -190,7 +190,7 @@ export function savePosition() {
   const { bookId, index, book: b } = useReader.getState();
   if (!b || !bookId) return;
   T.lastSave = performance.now();
-  positions.set(bookId, index);
+  syncPosition(bookId, index);
 }
 
 export function play() {
@@ -390,7 +390,6 @@ export function installPlayerLifecycle() {
   window.addEventListener('beforeunload', () => { savePosition(); engine.stop(); });
   useSettings.subscribe((s, prev) => {
     if (s.settings.reader.keepAwake !== prev.settings.reader.keepAwake) updateWakeLock();
-    if (s.settings.voice.serverUrl !== prev.settings.voice.serverUrl) set.serverSynth.setBase(s.settings.voice.serverUrl);
     const v = s.settings.voice, pv = prev.settings.voice;
     if (s.settings.reader.smart !== prev.settings.reader.smart || v.syncMs !== pv.syncMs ||
       v.kokoroCap !== pv.kokoroCap || v.stretchMax !== pv.stretchMax || v.pauseScale !== pv.pauseScale) {

@@ -51,8 +51,6 @@ export const VoiceSettings = z.object({
   /** Kokoro voice id such as af_heart ('' = the engine's default). */
   kokoroVoice: z.string().catch(''),
   autoPace: z.boolean().catch(true),
-  /** Address of the self-hosted voice server (workers/voice); the dev server proxies /voice-api. */
-  serverUrl: z.string().catch('/voice-api'),
   /** Shift words earlier (+) or later (−), ms: output latency the browser doesn't report (Bluetooth). */
   syncMs: z.number().min(-500).max(500).catch(0),
   /** Natural voice: Kokoro speaks up to this speed, then the browser stretches (clarity tests: 1.3). */
@@ -63,9 +61,7 @@ export const VoiceSettings = z.object({
   pauseScale: z.number().min(0).max(3).catch(1),
   /** Natural voice on this device: free the model's memory (≈2 GB) after this many idle minutes; 0 = keep it loaded. */
   unloadAfterMin: z.number().min(0).max(240).catch(5),
-  /** Natural voice: play speech saved on this device when the book has some (no model needed). */
-  useSaved: z.boolean().catch(true),
-  /** Natural voice: how saved speech is stored (Opus bitrate; docs/prerender-feasibility.md). */
+  /** New recordings: how speech is stored (Opus bitrate; docs/prerender-feasibility.md). */
   savedFormat: z.enum(['opus16', 'opus24', 'opus32']).catch('opus24'),
 });
 
@@ -78,20 +74,18 @@ export const PageSettings = z.object({
 export const DEFAULT_CLEAN_CATEGORIES = ['header_footer', 'page_number', 'url', 'footnote_marker', 'footnote_body', 'caption', 'toc',
   'index', 'front_matter', 'citation', 'glued_marker', 'numbering', 'abbreviation'];
 
-/** AI clean-up (skip and reword marks). Keys and the server token are secrets kept apart from settings. */
+/** Clean-up (skip and reword marks). AI runs on the reader server; the browser holds no keys. */
 export const CleanSettings = z.object({
   /** Reading uses accepted marks: skip and reword. */
   apply: z.boolean().catch(true),
-  /** Run the free rules pass when a book is opened for the first time. */
+  /** Run the free rules pass on every book added to the library (its first clean-up). */
   autoRules: z.boolean().catch(true),
   categories: z.array(z.string()).catch(DEFAULT_CLEAN_CATEGORIES),
   instructions: z.string().catch('back matter for reference: glossary, further reading / bibliography, notes'),
-  /** AI profile id ('' = rules only). */
+  /** AI profile id on the server ('' = rules only). */
   profile: z.string().catch(''),
   /** Second-opinion reviewer profile ('' = none). */
   reviewer: z.string().catch(''),
-  /** The reader server (apps/server); the dev server proxies /api to it. */
-  serverUrl: z.string().catch('/api'),
 });
 
 export const Settings = z.object({

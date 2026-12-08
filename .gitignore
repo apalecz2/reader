@@ -31,3 +31,6 @@ tools/voice-spike/public/ref/
 tools/voice-assets/out/
 tools/espeak-wasm/.emsdk/
 tools/espeak-wasm/.src/
+
+# deployment secrets
+deploy/secrets/

@@ -1,8 +1,10 @@
-/* End-to-end check of the built app in the installed Google Chrome (headless).
+/* End-to-end check of the built app, served by the reader server, in the installed Google Chrome (headless).
  *   npm run build && node apps/web/e2e/run.mjs
- * Speech is replaced by a scripted fake so read-aloud can be checked without audio. */
-import { spawn } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+ * Speech is replaced by a scripted fake so read-aloud can be checked without audio, and
+ * claude-runner by a small fake HTTP service. The library lives in a temporary data folder. */
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +13,7 @@ import { epubBytes, pdfBytes } from './fixtures.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = resolve(here, '..');
+const root = resolve(web, '../..');
 const PORT = 4179;
 const URL = `http://localhost:${PORT}/`;
 
@@ -20,37 +23,41 @@ const pdfPath = join(tmp, 'e2e-doc.pdf');
 writeFileSync(epubPath, await epubBytes());
 writeFileSync(pdfPath, pdfBytes());
 
-// The reader server (apps/server) with a fake `claude` on its PATH, so a claude -p job runs for real
-// minus the model: the fake marks the paragraph "Delta paragraph 2" as a caption.
-const API_PORT = 4180;
-const binDir = join(tmp, 'bin');
-mkdirSync(binDir);
-writeFileSync(join(binDir, 'claude'), `#!/usr/bin/env node
-if (process.argv.includes('--version')) { console.log('0.0.0 (fake)'); process.exit(0); }
-let input = '';
-process.stdin.on('data', (d) => input += d).on('end', () => {
-  const m = input.match(/^#(\\d+) [^\\n]*Delta paragraph 2 has/m);
-  const marks = m ? [{ from: +m[1], to: +m[1], category: 'caption', reason: 'fake claude', confidence: 0.9 }] : [];
-  setTimeout(() => process.stdout.write(JSON.stringify({ result: '', structured_output: { marks }, usage: { input_tokens: 500, output_tokens: 20 }, total_cost_usd: 0 })), 300);
+// A fake claude-runner: it marks the paragraph "Delta paragraph 2" as a caption.
+const RUNNER_KEY = 'e2e-key';
+const runnerCalls = [];
+const runner = createServer((req, res) => {
+  const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+  if (req.method === 'GET' && req.url === '/healthz') return send(200, { ok: true });
+  if (req.method !== 'POST' || req.url !== '/v1/run') return send(404, { detail: 'not found' });
+  if (req.headers['x-runner-key'] !== RUNNER_KEY) return send(401, { detail: 'bad key' });
+  let body = '';
+  req.on('data', (d) => body += d).on('end', () => {
+    const r = JSON.parse(body);
+    runnerCalls.push(r);
+    const m = String(r.input ?? '').match(/^#(\d+) [^\n]*Delta paragraph 2 has/m);
+    const marks = m ? [{ from: +m[1], to: +m[1], category: 'caption', reason: 'fake runner', confidence: 0.9 }] : [];
+    setTimeout(() => send(200, { job_id: 'j' + runnerCalls.length, status: 'succeeded', result: '', structured: { marks }, usage: { input_tokens: 500, output_tokens: 20 }, cost_usd: 0 }), 300);
+  });
 });
-`);
-chmodSync(join(binDir, 'claude'), 0o755);
-const apiServer = spawn('npm', ['run', 'start', '-w', '@reader/server'], {
-  cwd: resolve(web, '../..'), stdio: 'pipe',
-  env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, READER_PORT: String(API_PORT), READER_HOST: '127.0.0.1', READER_OWNER_TOKEN: '' },
-});
-await new Promise((res, rej) => {
-  const t = setTimeout(() => rej(new Error('reader server did not start')), 20000);
-  const on = (d) => { if (/listening/i.test(String(d))) { clearTimeout(t); res(); } };
-  apiServer.stdout.on('data', on);
-  apiServer.stderr.on('data', on);
-});
+await new Promise((res) => runner.listen(0, '127.0.0.1', res));
+const RUNNER_URL = `http://127.0.0.1:${runner.address().port}`;
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: web, stdio: 'pipe', env: { ...process.env, READER_SERVER: `http://127.0.0.1:${API_PORT}` } });
+// The reader server: the built app, the library (in a temporary folder) and AI jobs, on one origin.
+const models = join(root, 'tools/voice-assets/out');
+const server = spawn('npm', ['run', 'start', '-w', '@reader/server'], {
+  cwd: root, stdio: 'pipe', shell: process.platform === 'win32',
+  env: {
+    ...process.env, READER_PORT: String(PORT), READER_HOST: '127.0.0.1', READER_DATA_DIR: join(tmp, 'data'),
+    READER_WEB_DIR: join(web, 'dist'), ...(existsSync(models) ? { READER_MODELS_DIR: models } : {}),
+    CLAUDE_RUNNER_URL: RUNNER_URL, CLAUDE_RUNNER_KEY: RUNNER_KEY, READER_VOICE_URL: process.env.READER_VOICE_URL ?? '',
+  },
+});
 await new Promise((res, rej) => {
-  const t = setTimeout(() => rej(new Error('preview server did not start')), 20000);
-  server.stdout.on('data', (d) => { if (String(d).includes(String(PORT))) { clearTimeout(t); res(); } });
-  server.stderr.on('data', (d) => process.stderr.write(d));
+  const t = setTimeout(() => rej(new Error('reader server did not start')), 30000);
+  const on = (d) => { if (/listening/i.test(String(d))) { clearTimeout(t); res(); } };
+  server.stdout.on('data', on);
+  server.stderr.on('data', on);
 });
 
 const results = [];
@@ -94,23 +101,36 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // a missing voice server is expected (it's optional): only other failures count
-  page.on('console', (m) => { if (m.type() === 'error' && !(m.location()?.url || '').includes('/voice-api/')) errors.push(m.text()); });
+  // expected misses: the optional voice server, a file not yet uploaded (HEAD before upload), absent model files
+  const expected = (url) => /\/voice-api\/|\/api\/v1\/documents\/[0-9a-f]+\/file$|\/models\//.test(url);
+  page.on('console', (m) => { if (m.type() === 'error' && !expected(m.location()?.url || '')) errors.push(`${m.text()} (${m.location()?.url})`); });
   const state = () => page.evaluate(() => { const s = window.__reader.reader.getState(); return { index: s.index, playing: s.playing, bookId: s.bookId, title: s.book?.title, words: s.book?.words.length, kind: s.book?.kind }; });
   const word = () => page.locator('.word').textContent();
 
+  // the library page: add the EPUB, then open it from its card
   await page.goto(URL);
-  await page.waitForSelector('.dv-tab');
-  const tabs = await page.locator('.dv-tab').allInnerTexts();
-  check('default Read layout opens its panels', ['Chapters', 'Focal Reader', 'Original', 'Library'].every((t) => tabs.some((x) => x.includes(t))), tabs.join(', '));
-
-  // open the EPUB through the file picker
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.topbar .btn', { hasText: 'Open' }).click()]);
+  await page.locator('.library-page').waitFor();
+  check('the app opens on the Library page', page.url() === URL && (await page.locator('.dv-tab').count()) === 0);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.home-actions .btn', { hasText: 'Add books' }).click()]);
   await chooser.setFiles(epubPath);
+  await page.locator('.book-card .book-name', { hasText: 'E2E Test Book' }).waitFor({ timeout: 20000 });
+  const lib = () => page.evaluate(() => window.__reader.library.getState().docs);
+  let docs = await lib();
+  const docId = docs[0]?.id;
+  check('adding a book uploads it with a Rules clean-up', docs.length === 1 && docs[0].cleanups.length === 1 && docs[0].cleanups[0].origin === 'rules' && docs[0].lastCleanupId === docs[0].cleanups[0].id,
+    JSON.stringify(docs.map((d) => ({ title: d.title, cleanups: d.cleanups.map((c) => c.name) }))));
+  check('the card offers its clean-up', (await page.locator('.book-load select').first().inputValue()) === docs[0].cleanups[0].id);
+  await page.locator('.book-card .book-open').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book');
+  await page.waitForSelector('.dv-tab');
+  check('opening a book goes to its workspace', new globalThis.URL(page.url()).pathname === `/read/${docId}`, page.url());
+  const tabs = await page.locator('.dv-tab').allInnerTexts();
+  check('default Read layout opens its panels', ['Chapters', 'Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library')), tabs.join(', '));
   let s = await state();
   check('EPUB opens', s.words > 100, `${s.words} words`);
   check('focal shows the first word', (await word()).trim() === 'Alpha', await word());
   check('chapters panel lists the TOC', (await page.locator('.toc-item').count()) === 3);
+  check('the workspace picks the Rules clean-up', await page.locator('.session-pickers select[aria-label="Clean-up"]').inputValue() === docs[0].cleanups[0].id);
 
   // the original page renders in its frame with the current word highlighted
   const frame = page.frameLocator('.book-frame');
@@ -122,7 +142,8 @@ try {
     const frameWords = () => page.evaluate(() => document.querySelector('.book-frame')?.contentDocument?.querySelectorAll('.w').length ?? 0);
     const ws = () => page.evaluate(() => { const w = window.__reader.workspace.getState(); return { groups: w.api.groups.length, panels: w.api.panels.length, compact: w.compact, label: document.querySelector('.preset-picker option[value=""]').textContent }; });
     const words0 = await frameWords();
-    await page.locator('.dv-tab', { hasText: 'Library' }).click();
+    await page.evaluate(() => { const a = window.__reader.workspace.getState().api; a.getPanel('original').api.moveTo({ group: a.getPanel('chapters').group }); });
+    await page.locator('.dv-tab', { hasText: 'Chapters' }).click();
     await page.locator('.dv-tab', { hasText: 'Original' }).click();
     await page.waitForTimeout(300);
     check('workspace: the original page survives switching tabs', words0 > 100 && (await frameWords()) === words0, `${words0} → ${await frameWords()}`);
@@ -138,7 +159,7 @@ try {
     await page.setViewportSize({ width: 600, height: 900 });
     await page.waitForTimeout(300);
     w = await ws();
-    check('workspace: a narrow window gets one tab group', w.compact && w.groups === 1 && w.panels === 4, JSON.stringify(w));
+    check('workspace: a narrow window gets one tab group', w.compact && w.groups === 1 && w.panels === 3, JSON.stringify(w));
     await page.setViewportSize({ width: 1500, height: 900 });
     await page.waitForTimeout(300);
     w = await ws();
@@ -219,44 +240,49 @@ try {
       `${(info.report.match(/ resume /g) || []).length} resumes · phonemes ${info.st?.exactPhonemes === false ? 'approximate' : 'exact'} · ${info.st?.device || '?'} · ${info.st?.rtf ? info.st.rtf.toFixed(1) + '× realtime · ' : ''}first words after ${firstMs} ms · ${from} → ${to}`);
     return info;
   };
-  await natural('kokoro-web', 'natural voice in the browser (WebGPU) drives the words', 60000, /WebGPU/);
-  const serverUp = await page.evaluate(() => fetch('/voice-api/api/status').then((r) => r.ok).catch(() => false));
-  if (serverUp) await natural('kokoro-server', 'natural voice from the voice server drives the words', 60000, /server/);
-  else console.log('- natural voice from the voice server: skipped (start workers/voice/server.py to include it)');
-  check('the default natural voice is am_eric (clearest at speed)', await page.evaluate(() => window.__reader.engine().voice?.()) === 'am_eric',
-    await page.evaluate(() => window.__reader.engine().voice?.()));
-  await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto' }));
-  const autoId = await page.evaluate(() => window.__reader.pickEngine().id);
-  check('Automatic picks the WebGPU natural voice on this device', autoId === 'kokoro-web', autoId);
+  // the model files come from tools/voice-assets/export.py; without them the natural voice can't be checked
+  const haveModels = await page.evaluate(() => fetch('/models/kokoro-timed-fp32.onnx', { method: 'HEAD' }).then((r) => r.ok).catch(() => false));
+  if (!haveModels) console.log('- natural voice: skipped (no model files: run tools/voice-assets/export.py)');
+  else {
+    await natural('kokoro-web', 'natural voice in the browser (WebGPU) drives the words', 60000, /WebGPU/);
+    const serverUp = await page.evaluate(() => fetch('/voice-api/api/status').then((r) => r.ok).catch(() => false));
+    if (serverUp) await natural('kokoro-server', 'natural voice from the voice server drives the words', 60000, /server/);
+    else console.log('- natural voice from the voice server: skipped (start workers/voice/server.py to include it)');
+    check('the default natural voice is am_eric (clearest at speed)', await page.evaluate(() => window.__reader.engine().voice?.()) === 'am_eric',
+      await page.evaluate(() => window.__reader.engine().voice?.()));
+    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto' }));
+    const autoId = await page.evaluate(() => window.__reader.pickEngine().id);
+    check('Automatic picks the WebGPU natural voice on this device', autoId === 'kokoro-web', autoId);
 
-  // memory: the model unloads (≈2 GB back) and reloads from this device, with its status in view
-  {
-    const status = () => page.evaluate(() => { const st = window.__reader.pickEngine().status(); return { status: st.status, stage: st.stage, unloaded: !!st.unloaded, cached: !!st.cached }; });
-    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-web', enabled: true }));
-    await page.waitForSelector('.voice-chip[data-phase=ready]', { timeout: 5000 }).catch(() => {});
-    check('the top bar shows the natural voice is ready', (await page.locator('.voice-chip').textContent().catch(() => '')).includes('Voice ready'));
-    await page.evaluate(() => window.__reader.pickEngine().unload());
-    let st = await status();
-    check('unloading frees the model', st.status === 'idle' && st.unloaded && !(await page.evaluate(() => window.__reader.pickEngine().holdsModel())), JSON.stringify(st));
-    check('the top bar says the voice was unloaded', (await page.locator('.voice-chip').textContent()).includes('unloaded'));
-    const stored = st.cached; // a private (incognito) context has no room to store the 325 MB model
-    const seen = new Set();
-    const watch = setInterval(() => { status().then((s) => s.stage && seen.add(s.stage)).catch(() => {}); }, 50);
-    await page.evaluate(() => { void window.__reader.pickEngine().prepare(); });
-    const panel = await page.waitForSelector('.voice-loading', { timeout: 5000 }).then(() => page.locator('.voice-loading').innerText()).catch(() => '');
-    check('while it loads, the reader says so with progress', /Loading the natural voice/.test(panel) && (await page.locator('.voice-chip[data-phase=loading]').count()) === 1, panel.replace(/\s+/g, ' ').slice(0, 90));
-    await page.waitForSelector('.voice-chip[data-phase=ready]', { timeout: 60000 });
-    clearInterval(watch);
-    st = await status();
-    check(stored ? 'it loads again from this device (no download)' : 'it loads again (this context can’t store the model, so it downloads)',
-      st.status === 'ready' && (stored ? !seen.has('download') : seen.has('download')), [...seen].join(' → '));
-    // only one model at a time: loading the CPU model unloads the WebGPU one
-    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-wasm' }));
-    await page.evaluate(() => window.__reader.pickEngine().prepare());
-    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-web' }));
-    st = await status();
-    check('loading a second model unloads the first', st.status === 'idle' && !(await page.evaluate(() => window.__reader.pickEngine().holdsModel())), JSON.stringify(st));
-    await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto', enabled: false }));
+    // memory: the model unloads (≈2 GB back) and reloads from this device, with its status in view
+    {
+      const status = () => page.evaluate(() => { const st = window.__reader.pickEngine().status(); return { status: st.status, stage: st.stage, unloaded: !!st.unloaded, cached: !!st.cached }; });
+      await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-web', enabled: true }));
+      await page.waitForSelector('.voice-chip[data-phase=ready]', { timeout: 5000 }).catch(() => {});
+      check('the top bar shows the natural voice is ready', (await page.locator('.voice-chip').textContent().catch(() => '')).includes('Voice ready'));
+      await page.evaluate(() => window.__reader.pickEngine().unload());
+      let st = await status();
+      check('unloading frees the model', st.status === 'idle' && st.unloaded && !(await page.evaluate(() => window.__reader.pickEngine().holdsModel())), JSON.stringify(st));
+      check('the top bar says the voice was unloaded', (await page.locator('.voice-chip').textContent()).includes('unloaded'));
+      const stored = st.cached; // a private (incognito) context has no room to store the 325 MB model
+      const seen = new Set();
+      const watch = setInterval(() => { status().then((s) => s.stage && seen.add(s.stage)).catch(() => {}); }, 50);
+      await page.evaluate(() => { void window.__reader.pickEngine().prepare(); });
+      const panel = await page.waitForSelector('.voice-loading', { timeout: 5000 }).then(() => page.locator('.voice-loading').innerText()).catch(() => '');
+      check('while it loads, the reader says so with progress', /Loading the natural voice/.test(panel) && (await page.locator('.voice-chip[data-phase=loading]').count()) === 1, panel.replace(/\s+/g, ' ').slice(0, 90));
+      await page.waitForSelector('.voice-chip[data-phase=ready]', { timeout: 60000 });
+      clearInterval(watch);
+      st = await status();
+      check(stored ? 'it loads again from this device (no download)' : 'it loads again (this context can’t store the model, so it downloads)',
+        st.status === 'ready' && (stored ? !seen.has('download') : seen.has('download')), [...seen].join(' → '));
+      // only one model at a time: loading the CPU model unloads the WebGPU one
+      await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-wasm' }));
+      await page.evaluate(() => window.__reader.pickEngine().prepare());
+      await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'kokoro-web' }));
+      st = await status();
+      check('loading a second model unloads the first', st.status === 'idle' && !(await page.evaluate(() => window.__reader.pickEngine().holdsModel())), JSON.stringify(st));
+      await page.evaluate(() => window.__reader.settings.getState().set('voice', { engine: 'auto', enabled: false }));
+    }
   }
 
   // clean-up: the rules ran on open; review them in the Process layout
@@ -267,7 +293,7 @@ try {
   });
   await page.waitForFunction(() => (window.__reader.clean.getState().map?.counts().pending ?? 0) >= 3, null, { timeout: 10000 });
   let c = await clean();
-  check('rules mark the page number, URL and abbreviation on open', c.pending >= 3, `${c.pending} pending`);
+  check('the rules clean-up marks the page number, URL and abbreviation', c.pending >= 3, `${c.pending} pending`);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
   await page.locator('.palette input').fill('layout process');
   await page.keyboard.press('Enter');
@@ -312,16 +338,32 @@ try {
   const said = (await page.evaluate(() => window.speechSynthesis.spoken)).join(' ');
   check('read aloud speaks the edited rewording', said.includes('for instance') && !said.includes('e.g.'), said.slice(0, 120));
 
-  // an AI clean as a job on the reader server (claude -p, faked)
-  await page.waitForFunction(() => window.__reader.clean.getState().serverProfiles.some((p) => p.id === 'claude-cli-haiku' && p.ready), null, { timeout: 10000 });
-  await page.locator('.review-line select').first().selectOption('claude-cli-haiku');
+  // the Rules clean-up's edits are saved on the server
+  await page.waitForFunction(() => window.__reader.clean.getState().save === 'saved', null, { timeout: 10000 });
+  const rulesId = await page.evaluate(() => window.__reader.clean.getState().cleanup?.id);
+  const saved = await page.evaluate((id) => fetch(`/api/v1/cleanups/${id}`).then((r) => r.json()), rulesId);
+  check('clean-up edits are saved on the server', saved.rev > 1 && saved.map.marks.filter((m) => m.status === 'accepted').length >= 3, `rev ${saved.rev}`);
+
+  // an AI clean as a job on the reader server, through (fake) claude-runner, into a new clean-up
+  await page.waitForFunction(() => window.__reader.clean.getState().profiles.some((p) => p.id === 'runner-haiku' && p.ready), null, { timeout: 10000 });
+  await page.locator('.review-line select[aria-label="AI profile"]').selectOption('runner-haiku');
+  await page.locator('.review-line select[aria-label="Where the marks go"]').selectOption('new');
   await page.locator('.review-line .btn', { hasText: 'AI clean' }).click();
   await page.waitForFunction(() => { const c = window.__reader.clean.getState(); return !c.run.running && c.run.msg.startsWith('Done'); }, null, { timeout: 15000 });
-  c = await clean();
-  check('AI clean runs as a server job (claude -p)', c.pending === 1 && c.sources.some((s) => s.includes('claude-cli')), JSON.stringify(c));
+  const ai = await page.evaluate(() => { const c = window.__reader.clean.getState(); return { id: c.cleanup?.id, name: c.cleanup?.name, origin: c.cleanup?.origin, captions: c.map.list().filter((m) => m.category === 'caption').length }; });
+  check('AI clean runs through claude-runner into a new clean-up', ai.id !== rulesId && ai.origin === 'ai' && ai.captions === 1 && runnerCalls.length >= 1
+    && runnerCalls[0].profile === 'reader-clean' && runnerCalls[0].model === 'haiku', JSON.stringify(ai));
+  check('the workspace picker follows to the new clean-up', await page.locator('.session-pickers select[aria-label="Clean-up"]').inputValue() === ai.id);
   await page.locator('.mark-row').first().click();
   await page.locator('.review').press('r');
   check('reject with r', (await clean()).rejected === 1);
+  // back to the Rules clean-up: its accepted marks come back from the server
+  await page.locator('.session-pickers select[aria-label="Clean-up"]').selectOption(rulesId);
+  await page.waitForFunction((id) => window.__reader.clean.getState().cleanup?.id === id && !!window.__reader.clean.getState().map, rulesId, { timeout: 10000 });
+  c = await clean();
+  check('switching clean-ups loads the chosen one', c.accepted >= 3 && c.pending === 0, JSON.stringify(c));
+  check('the choice is remembered for the book', (await page.evaluate(() => window.__reader.session.getState().cleanupId)) === rulesId
+    && new globalThis.URL(page.url()).searchParams.get('c') === rulesId, page.url());
 
   // reading options: chunks and word style
   const setReader = (patch) => page.evaluate((p) => window.__reader.settings.getState().set('reader', p), patch);
@@ -414,25 +456,47 @@ try {
   const listenTabs = await page.locator('.dv-tab').allInnerTexts();
   check('command palette applies the Listen preset', listenTabs.length === 1 && listenTabs[0].includes('Focal'), listenTabs.join(', '));
 
-  // reload: layout, position and library persist
+  // reload: the same document, clean-up, layout and position come back
   const before = await state();
   await page.waitForTimeout(500);
-  await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
   await page.reload();
+  await page.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book', null, { timeout: 15000 });
   await page.waitForSelector('.dv-tab');
   const tabsAfter = await page.locator('.dv-tab').allInnerTexts();
   check('layout persists across reload', tabsAfter.length === 1, tabsAfter.join(', '));
-  await page.keyboard.press('h'); // library
-  await page.locator('.book-open').first().waitFor();
+  await page.waitForFunction((id) => window.__reader.clean.getState().cleanup?.id === id, rulesId, { timeout: 10000 }).catch(() => {});
+  let after = await state();
+  check('reload reopens the document with its clean-up and position', after.index === before.index
+    && (await page.evaluate(() => window.__reader.clean.getState().cleanup?.id)) === rulesId, `${before.index} → ${after.index}`);
+  // leaving for the library sends the position to the server
+  await page.keyboard.press('h');
+  await page.locator('.library-page .book-open').first().waitFor();
+  check('H goes to the Library page', new globalThis.URL(page.url()).pathname === '/');
   check('library lists the book with progress', (await page.locator('.book-card.reading .book-name').innerText()).includes('E2E Test Book'));
-  await page.locator('.book-open').first().click();
+  await page.waitForFunction((i) => fetch('/api/v1/documents').then((r) => r.json()).then((d) => d.documents[0]?.position?.index === i), before.index, { timeout: 8000, polling: 500 }).catch(() => {});
+  docs = await page.evaluate(() => fetch('/api/v1/documents').then((r) => r.json()).then((d) => d.documents));
+  check('the reading position is kept on the server', docs[0]?.position?.index === before.index && docs[0]?.lastCleanupId === rulesId, JSON.stringify(docs[0]?.position));
+  // another device (a fresh browser context, nothing cached) opens it where it was left
+  {
+    const ctx2 = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+    await ctx2.addInitScript(FAKE_SPEECH);
+    const p2 = await ctx2.newPage();
+    await p2.goto(URL);
+    await p2.locator('.book-card .book-open').first().click();
+    await p2.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book', null, { timeout: 15000 });
+    await p2.waitForFunction(() => !!window.__reader.clean.getState().map, null, { timeout: 10000 });
+    const o = await p2.evaluate(() => ({ index: window.__reader.reader.getState().index, cleanup: window.__reader.clean.getState().cleanup?.id, accepted: window.__reader.clean.getState().map.counts().accepted }));
+    check('another device opens the book where it was left, with its clean-up', o.index === before.index && o.cleanup === rulesId && o.accepted >= 3, JSON.stringify(o));
+    await ctx2.close();
+  }
+  await page.locator('.book-card .book-open').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book !== null);
-  const after = await state();
+  after = await state();
   check('reading position resumes', after.index === before.index, `${before.index} → ${after.index}`);
 
-  // PDF: back to Read layout, open the PDF, page renders with a highlight
+  // PDF: back to Read layout, add the PDF from the workspace (it opens), page renders with a highlight
   await page.locator('.preset-picker select').selectOption('Read');
-  const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.topbar .btn', { hasText: 'Open' }).click()]);
+  const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.topbar .icon-btn[aria-label="Add a book"]').click()]);
   await chooser2.setFiles(pdfPath);
   await page.waitForFunction(() => window.__reader.reader.getState().book?.kind === 'pdf');
   s = await state();
@@ -452,8 +516,10 @@ try {
   check('run completed', false, e.stack || String(e));
 } finally {
   await browser?.close();
-  server.kill();
-  apiServer.kill();
+  // npm runs the server in a child process (through a shell on Windows): end the whole tree
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
+  else server.kill();
+  runner.close();
 }
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

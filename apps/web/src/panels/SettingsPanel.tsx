@@ -3,7 +3,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { KokoroVoice, rankVoices, SPLITS, type VoiceEngine, type VoiceOption } from '@reader/voice';
 import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, showPanel, useWorkspace } from '../app/workspace';
 import * as player from '../player/player';
-import { getSecrets, refreshServerProfiles, setSecrets, useClean } from '../state/clean';
+import { refreshProfiles, useClean } from '../state/clean';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { autoReason, deviceProfile } from '../voice/engines';
@@ -50,54 +50,24 @@ function KokoroStatus({ engine }: { engine: KokoroVoice }) {
   );
 }
 
-/** A secret field: shows whether it's set, never the value. */
-function SecretRow({ label, note, value, onSave }: { label: string; note: string; value: string; onSave(v: string): void }) {
-  const [draft, setDraft] = useState('');
-  return (
-    <Row label={label} col note={note}>
-      <div className="secret">
-        <input className="text" type="password" autoComplete="off" spellCheck={false} placeholder={value ? '•••••••• (saved)' : 'not set'}
-          value={draft} onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { onSave(draft.trim()); setDraft(''); } }} />
-        <button className="btn" disabled={!draft.trim()} onClick={() => { onSave(draft.trim()); setDraft(''); }}>Save</button>
-        {value && <button className="btn" onClick={() => onSave('')}>Remove</button>}
-      </div>
-    </Row>
-  );
-}
-
 function AISection() {
   const { settings, set } = useSettings();
   const c = settings.clean;
-  const serverStatus = useClean((s) => s.serverStatus);
-  useClean((s) => s.secretsRev);
-  const secrets = getSecrets();
-  const key = (ref: string, v: string) => {
-    const keys = { ...secrets.keys };
-    if (v) keys[ref] = v; else delete keys[ref];
-    setSecrets({ keys });
-    toast(v ? 'Key saved in this browser' : 'Key removed', 1400);
-  };
+  const status = useClean((s) => s.profilesStatus);
+  const profiles = useClean((s) => s.profiles);
   return (
     <section>
       <h3>Clean-up &amp; AI</h3>
       <Row label="Skip accepted marks while reading" note="Off reads everything as printed">
         <input type="checkbox" checked={c.apply} onChange={(e) => set('clean', { apply: e.target.checked })} />
       </Row>
-      <Row label="Run the free rules on new books" note="Page numbers, URLs and note markers, found without AI">
+      <Row label="Run the free rules on new books" note="Page numbers, URLs and note markers, found without AI, as a book’s first clean-up">
         <input type="checkbox" checked={c.autoRules} onChange={(e) => set('clean', { autoRules: e.target.checked })} />
       </Row>
-      <SecretRow label="Anthropic API key" value={secrets.keys.anthropic ?? ''} onSave={(v) => key('anthropic', v)}
-        note="For the Claude profiles that run in this browser. Stored only on this device and sent only to Anthropic." />
-      <SecretRow label="Gemini API key" value={secrets.keys.gemini ?? ''} onSave={(v) => key('gemini', v)}
-        note="For the Gemini profiles. Stored only on this device and sent only to Google." />
-      <Row label="Reader server" col note={serverStatus || 'Runs AI jobs on your own server, including claude -p (npm run server).'}>
-        <input className="text" defaultValue={c.serverUrl} spellCheck={false}
-          onBlur={(e) => { const u = e.target.value.trim(); if (u !== c.serverUrl) set('clean', { serverUrl: u }); }} />
-      </Row>
-      <SecretRow label="Server owner token" value={secrets.serverToken} onSave={(v) => { setSecrets({ serverToken: v }); toast(v ? 'Token saved' : 'Token removed', 1200); }}
-        note="READER_OWNER_TOKEN from the server's environment. Not needed when the server runs on this computer without one." />
-      <div className="row-btns"><button className="btn" onClick={() => void refreshServerProfiles()}>Check server</button></div>
+      <div className="row col stack">
+        <span>AI clean-up<small>{status || `Runs on the reader server through claude-runner: ${profiles.filter((p) => p.ready).map((p) => p.label).join(', ')}.`}</small></span>
+        <div className="row-btns"><button className="btn" onClick={() => void refreshProfiles()}>Check again</button></div>
+      </div>
     </section>
   );
 }
@@ -111,7 +81,7 @@ export function SettingsPanel() {
 
   // The engine the settings select (Automatic resolved); re-render when its state changes.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  useSavedSpeech((s) => s.progress); // saved speech for the open book can change the engine
+  useSavedSpeech((s) => s.progress); // a loaded recording changes the engine
   const chosen: VoiceEngine = player.pickEngine();
   const savedEngine = chosen === player.engineSet().saved;
   const kokoro = chosen instanceof KokoroVoice ? chosen : null;
@@ -222,7 +192,7 @@ export function SettingsPanel() {
         <Row label="Read aloud" note="Speech sets the pace; words follow the voice">
           <input type="checkbox" checked={v.enabled} onChange={(e) => player.setVoiceEnabled(e.target.checked)} />
         </Row>
-        <Row label="Voice engine" col note={savedEngine ? 'This book’s speech is saved on this device, so it plays from there (Saved speech).' : v.engine === 'auto' ? `Using ${chosen.label}: ${autoReason(player.engineSet(), chosen)}` : undefined}>
+        <Row label="Voice engine" col note={savedEngine ? 'A recording of this book is loaded, so it plays from there (Recording).' : v.engine === 'auto' ? `Using ${chosen.label}: ${autoReason(player.engineSet(), chosen)}` : undefined}>
           <select value={v.engine} onChange={(e) => setVoice({ engine: e.target.value })}>
             <option value="auto">Automatic (best for this device)</option>
             {player.voiceEngines().map((e) => <option key={e.id} value={e.id}>{e.label}{engineNote(e)}</option>)}
@@ -245,12 +215,6 @@ export function SettingsPanel() {
             {voices.map((o) => <option key={o.id} value={o.id}>{o.label}{kokoro && clear.has(o.id) ? ' · clear at speed' : ''}</option>)}
           </select>
         </Row>
-        {(v.engine === 'auto' || v.engine === 'kokoro-server' || v.engine === 'kokoro-web') && (
-          <Row label="Voice server" col note="The self-hosted voice server (workers/voice). Used when this device can't run the natural voice, and as a backup for it.">
-            <input className="text" defaultValue={v.serverUrl} spellCheck={false}
-              onBlur={(e) => { const u = e.target.value.trim() || '/voice-api'; if (u !== v.serverUrl) setVoice({ serverUrl: u }); }} />
-          </Row>
-        )}
         {kokoro && (
           <Row label="Speed-up" col note={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap)?.note ?? 'Custom split (Voice Lab)'}>
             <select value={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax)?.id ?? ''}
@@ -272,11 +236,8 @@ export function SettingsPanel() {
         )}
         {savedSupported() && (
           <div className="row col stack">
-            <span>Saved speech<small>Save a book’s natural voice on this device to listen without loading the voice model, at any pace.</small></span>
-            <div className="row-btns">
-              <label className="inline-check"><input type="checkbox" checked={v.useSaved} onChange={(e) => setVoice({ useSaved: e.target.checked })} /> Play saved speech</label>
-              <button className="btn" onClick={() => showPanel('speech')}>Saved speech…</button>
-            </div>
+            <span>Recordings<small>Record a book’s natural voice once (on a device with a GPU), then listen on any device without loading the voice model, at any pace.</small></span>
+            <div className="row-btns"><button className="btn" onClick={() => showPanel('speech')}>Recording…</button></div>
           </div>
         )}
         <Row label="Auto-match pace" note="Learns each voice’s real speed and sets it so the book averages your pace.">

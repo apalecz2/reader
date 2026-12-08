@@ -440,3 +440,30 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .speech-item.current > span { font-weight: 600; }
 .speech-item small { font-weight: 400; }
 .settings .inline-check { flex: 1; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+
+/* ------------------------------------------------ library page, session pickers */
+.library-page { height: 100vh; height: 100dvh; max-width: 1200px; margin: 0 auto; }
+.library-page .brand { margin-bottom: 6px; }
+.library-banner { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.library-banner.warn { border-color: var(--warn); color: var(--warn); }
+.library-banner .bar { flex-basis: 100%; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.library-banner .bar i { display: block; height: 100%; background: var(--accent); }
+.book-card { display: flex; flex-direction: column; gap: 6px; }
+.book-card .book-open { height: auto; }
+.book-load { display: flex; gap: 6px; align-items: flex-end; padding: 0 2px; }
+.book-load label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.book-load select { width: 100%; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; }
+.book-manage { border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px 8px; background: var(--surface); font-size: 12.5px; }
+.book-manage-h { font-weight: 650; margin: 6px 0 2px; }
+.book-manage-row { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--border); }
+.book-manage-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.book-manage-row small { color: var(--muted); }
+.book-manage-row.muted { color: var(--muted); }
+.btn.small { padding: 2px 8px; font-size: 12px; }
+.top-title { min-width: 0; max-width: 28ch; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-pickers { display: flex; gap: 6px; min-width: 0; }
+.session-pickers label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); min-width: 0; }
+.session-pickers select { max-width: 22ch; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-overflow: ellipsis; }
+.offline-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--warn); color: var(--warn); white-space: nowrap; }
+.speech-list { margin-top: 8px; }
+@media (max-width: 760px) { .top-title { display: none; } .session-pickers select { max-width: 14ch; } }

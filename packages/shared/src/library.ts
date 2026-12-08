@@ -1,45 +1,124 @@
-/* Library records. Stored in IndexedDB now and synced by the server later, so they
- * live here, versioned, rather than in the web app. A book's id is the SHA-256 of
- * its file: the same book has the same id on every device. */
+/* Library records, shared by the web app and the server (which holds the only real copy;
+ * devices cache it). A document's id is the SHA-256 of its file. Each document has zero or
+ * more clean-ups (sets of skip and reword marks) and zero or more recordings (saved speech);
+ * a recording belongs to one clean-up, or to none (the document as is). */
 import { z } from 'zod';
 
 export const BookKind = z.enum(['epub', 'pdf', 'text', 'html']);
-
-export const BookMeta = z.object({
-  id: z.string(),                 // sha-256 hex of the file
-  name: z.string(),               // file name
-  size: z.number(),
-  kind: BookKind,
-  title: z.string(),
-  author: z.string().default(''),
-  words: z.number(),
-  /** Chapter labels and start words, for library cards (pages-only TOCs are omitted). */
-  toc: z.array(z.object({ l: z.string(), w: z.number() })).default([]),
-  cover: z.string().nullable().default(null), // data URL thumbnail
-  addedAt: z.number(),
-  lastOpened: z.number(),
-  /** A copy of the file is stored locally. */
-  stored: z.boolean().default(false),
-  finishedAt: z.number().nullable().default(null),
-  /** Keep this book on this device only (never synced). Used once sync exists. */
-  localOnly: z.boolean().default(false),
-});
-export type BookMeta = z.infer<typeof BookMeta>;
+export type BookKind = z.infer<typeof BookKind>;
 
 export const ReadingPosition = z.object({
   index: z.number().int().min(0),
-  at: z.number(),                 // ms epoch, for last-writer-wins sync
+  at: z.number(),                 // ms epoch: the newer position wins
 });
 export type ReadingPosition = z.infer<typeof ReadingPosition>;
 
-/** Reserved for summaries (built later): anchored to word ranges like skip maps. */
-export const SummaryRecord = z.object({
-  bookId: z.string(),
-  scope: z.enum(['chapter', 'book']),
-  sourceRanges: z.array(z.tuple([z.number(), z.number()])),
-  model: z.string(),
-  promptVersion: z.number(),
-  text: z.string(),
-  createdAt: z.number(),
+/** What the browser reads from a file when adding it (parsing happens in the browser). */
+export const DocumentUpload = z.object({
+  name: z.string().max(500),
+  size: z.number().int().min(0),
+  kind: BookKind,
+  title: z.string().max(1000),
+  author: z.string().max(1000).default(''),
+  words: z.number().int().min(0),
+  /** Chapter labels and start words, for library cards (pages-only TOCs are omitted). */
+  toc: z.array(z.object({ l: z.string(), w: z.number() })).max(5000).default([]),
+  /** Small data-URL thumbnail. */
+  cover: z.string().max(400_000).nullable().default(null),
 });
-export type SummaryRecord = z.infer<typeof SummaryRecord>;
+export type DocumentUpload = z.infer<typeof DocumentUpload>;
+
+export const CleanupOrigin = z.enum(['rules', 'ai', 'manual', 'copy']);
+export type CleanupOrigin = z.infer<typeof CleanupOrigin>;
+
+export const CleanupInfo = z.object({
+  id: z.string(),
+  documentId: z.string(),
+  name: z.string(),
+  origin: CleanupOrigin,
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  /** Bumped on every save: a save must name the rev it started from. */
+  rev: z.number().int(),
+  /** Marks in it (all states). */
+  marks: z.number().int(),
+});
+export type CleanupInfo = z.infer<typeof CleanupInfo>;
+
+/** A clean-up with its marks (packages/core SkipMapJSON; null = nothing saved yet). */
+export const Cleanup = CleanupInfo.extend({ map: z.unknown().nullable() });
+export type Cleanup = z.infer<typeof Cleanup>;
+
+export const CleanupCreate = z.object({
+  name: z.string().min(1).max(200),
+  origin: CleanupOrigin.default('manual'),
+  /** Start as a copy of this clean-up. */
+  from: z.string().optional(),
+});
+export type CleanupCreate = z.infer<typeof CleanupCreate>;
+
+export const SavedFormatId = z.enum(['opus16', 'opus24', 'opus32', 'pcm']);
+
+export const RecordingInfo = z.object({
+  id: z.string(),
+  documentId: z.string(),
+  /** The clean-up it speaks (null: the document without one). */
+  cleanupId: z.string().nullable(),
+  voice: z.string(),
+  /** Kokoro speed it was made at (playback stretches it to the reader's pace). */
+  ks: z.number(),
+  format: SavedFormatId,
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  /** Segments stored, and their bytes. */
+  stored: z.number().int(),
+  bytes: z.number().int(),
+  /** Segments and words with something to say (from the recording's details; 0 before the first save). */
+  segments: z.number().int(),
+  words: z.number().int(),
+});
+export type RecordingInfo = z.infer<typeof RecordingInfo>;
+
+export const RecordingCreate = z.object({
+  cleanupId: z.string().nullable(),
+  voice: z.string().min(1).max(100),
+  ks: z.number().min(0.5).max(3),
+  format: SavedFormatId,
+});
+export type RecordingCreate = z.infer<typeof RecordingCreate>;
+
+/** Everything needed to open a recording: its details (SavedMeta JSON) and which segments exist. */
+export const RecordingIndex = z.object({
+  info: RecordingInfo,
+  meta: z.unknown().nullable(),
+  sizes: z.record(z.string(), z.number()),
+});
+export type RecordingIndex = z.infer<typeof RecordingIndex>;
+
+/** A document as the library lists it. */
+export const DocumentInfo = DocumentUpload.extend({
+  id: z.string(),
+  addedAt: z.number(),
+  lastOpened: z.number(),
+  finishedAt: z.number().nullable(),
+  position: ReadingPosition.nullable(),
+  /** What was loaded last time: the default when it is next opened. */
+  lastCleanupId: z.string().nullable(),
+  lastRecordingId: z.string().nullable(),
+  cleanups: z.array(CleanupInfo),
+  recordings: z.array(RecordingInfo),
+});
+export type DocumentInfo = z.infer<typeof DocumentInfo>;
+
+/** Reading state; each field is optional. A position only replaces a newer one's absence. */
+export const DocumentPatch = z.object({
+  position: ReadingPosition.optional(),
+  lastOpened: z.number().optional(),
+  finishedAt: z.number().nullable().optional(),
+  lastCleanupId: z.string().nullable().optional(),
+  lastRecordingId: z.string().nullable().optional(),
+});
+export type DocumentPatch = z.infer<typeof DocumentPatch>;
+
+/** Segment keys are content hashes (packages/voice segmentKey): safe as file names. */
+export const SEGMENT_KEY = /^[A-Za-z0-9_-]{1,80}$/;

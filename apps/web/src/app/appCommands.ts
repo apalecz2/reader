@@ -1,12 +1,14 @@
 /* The app's built-in commands. Keys come from commands.ts's keymap. */
 import { registerCommands, type Command } from '../commands/commands';
 import { pickFile } from '../library/pick';
+import { navigate } from './route';
 import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { applyPreset, resetLayout, showPanel, useWorkspace } from './workspace';
-import { isSaving, pauseSaving, startSaving } from '../voice/savedSpeech';
+import { isSaving, newRecording, pauseSaving, startSaving } from '../voice/savedSpeech';
+import { useSession } from '../state/session';
 import { toast } from '../state/reader';
 
 const hasBook = () => !!useReader.getState().book;
@@ -52,14 +54,14 @@ export function registerAppCommands() {
     { id: 'voice.toggle', title: 'Toggle read aloud', category: 'Voice', run: () => player.setVoiceEnabled(!getSettings().voice.enabled) },
     { id: 'voice.reset', title: 'Reset voice calibration', category: 'Voice', run: player.resetVoice },
     {
-      id: 'voice.save', title: 'Save speech for this book / pause saving', category: 'Voice', when: hasBook,
-      run: () => {
-        if (isSaving()) { pauseSaving(); toast('Saving speech paused', 1400); return; }
-        const why = startSaving();
-        toast(why ?? 'Saving this book’s speech · see Saved speech', why ? 4000 : 2200);
+      id: 'voice.save', title: 'Record this book / pause recording', category: 'Voice', when: hasBook,
+      run: async () => {
+        if (isSaving()) { pauseSaving(); toast('Recording paused', 1400); return; }
+        const why = useSession.getState().recordingId ? startSaving() : await newRecording();
+        toast(why ?? 'Recording this book · see Recording', why ? 4000 : 2200);
       },
     },
-    { id: 'panel.speech', title: 'Show Saved speech', category: 'Panels', run: () => showPanel('speech', true) },
+    { id: 'panel.speech', title: 'Show Recording', category: 'Panels', run: () => showPanel('speech', true) },
     { id: 'view.smallerWord', title: 'Smaller word', category: 'View', run: () => setSize(-4) },
     { id: 'view.largerWord', title: 'Larger word', category: 'View', run: () => setSize(4) },
     { id: 'view.fullscreen', title: 'Toggle fullscreen', category: 'View', run: toggleFullscreen },
@@ -70,8 +72,8 @@ export function registerAppCommands() {
         useSettings.getState().set('reader', { theme: dark ? 'light' : 'dark' });
       },
     },
-    { id: 'library.open', title: 'Open a book…', category: 'Library', run: () => { void pickFile(); } },
-    { id: 'panel.library', title: 'Show Library', category: 'Panels', run: () => showPanel('library', true) },
+    { id: 'library.open', title: 'Add a book…', category: 'Library', run: () => { void pickFile(); } },
+    { id: 'panel.library', title: 'Go to the Library', category: 'Library', run: () => navigate({ page: 'library' }) },
     { id: 'panel.chapters', title: 'Show Chapters', category: 'Panels', run: () => showPanel('chapters', true) },
     { id: 'panel.original', title: 'Show Original page', category: 'Panels', run: () => showPanel('original', true) },
     { id: 'panel.focal', title: 'Show Focal Reader', category: 'Panels', run: () => showPanel('focal') },

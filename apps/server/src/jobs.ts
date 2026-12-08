@@ -67,7 +67,7 @@ export class Job {
 }
 
 export interface RunJob {
-  /** Extra limits (e.g. one claude -p at a time), acquired after the global slot. */
+  /** Extra limits (e.g. one call to a shared service at a time), acquired after the global slot. */
   limits?: Semaphore[];
   run(job: Job, signal: AbortSignal): Promise<unknown>;
 }

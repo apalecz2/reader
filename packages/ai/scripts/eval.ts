@@ -1,9 +1,9 @@
 /* Score AI profiles against hand-labelled books. Port of skip_marker/eval.
  *
  *   npm run eval -w @reader/ai                                     rules only, every fixture
- *   npm run eval -w @reader/ai -- --profile anthropic-haiku         BYOK profile (ANTHROPIC_API_KEY)
- *   npm run eval -w @reader/ai -- --profile claude-cli-haiku        claude -p on this machine
- *   npm run eval -w @reader/ai -- --server http://127.0.0.1:8787 --token T --profile claude-cli-haiku
+ *   npm run eval -w @reader/ai -- --profile runner-haiku            via claude-runner from this process
+ *                                                                  (CLAUDE_RUNNER_URL, CLAUDE_RUNNER_KEY)
+ *   npm run eval -w @reader/ai -- --server http://127.0.0.1:8787/api --profile runner-haiku
  *                                                                  as a job on the reader server
  *
  * A fixture is <name>.blocks.json (the app's "Export blocks") plus <name>.gold.json:
@@ -16,9 +16,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AIProfile, SkipCleanInput, SkipCleanResult } from '@reader/shared';
 import {
-  CATEGORIES, DIRECT_PROFILES, DirectTransport, Doc, score, ServerTransport, type AITransport, type DocJSON,
+  CATEGORIES, DirectTransport, Doc, score, ServerTransport, type AITransport, type DocJSON,
 } from '../src';
-import { envKeys, SERVER_PROFILES } from '../src/node';
+import { SERVER_PROFILES } from '../src/server';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -36,11 +36,13 @@ const votes = parseInt(opt('--votes') ?? '1', 10);
 
 let transport: AITransport;
 const server = opt('--server');
-if (server) transport = new ServerTransport({ base: server, token: opt('--token') ?? process.env.READER_OWNER_TOKEN });
+if (server) transport = new ServerTransport({ base: server });
 else {
-  // local: browser profiles with keys from the environment, plus claude -p
-  const list: AIProfile[] = [...DIRECT_PROFILES, ...SERVER_PROFILES];
-  transport = new DirectTransport({ keys: envKeys(), profile: (id) => list.find((p) => p.id === id) });
+  // in this process: the server's profiles, calling claude-runner directly
+  const list: AIProfile[] = SERVER_PROFILES;
+  const runner = process.env.CLAUDE_RUNNER_URL && process.env.CLAUDE_RUNNER_KEY
+    ? { url: process.env.CLAUDE_RUNNER_URL, key: process.env.CLAUDE_RUNNER_KEY } : undefined;
+  transport = new DirectTransport({ runner, metadata: { purpose: 'eval' }, profile: (id) => list.find((p) => p.id === id) });
 }
 
 const pct = (x: number | null) => (x === null ? '  –  ' : `${(x * 100).toFixed(0).padStart(4)}%`);

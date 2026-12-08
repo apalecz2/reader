@@ -1,7 +1,8 @@
 /* Where a task runs.
- *   DirectTransport  in this browser (or process): BYOK keys, never sent anywhere but the provider.
- *   ServerTransport  as a job on the reader server (POST /v1/jobs, progress over SSE, cancel).
- *                    The only way to use claude -p, and later the managed profile. */
+ *   ServerTransport  as a job on the reader server (POST /api/v1/jobs, progress over SSE,
+ *                    cancel). The browser's only way to run AI.
+ *   DirectTransport  in this process (the eval script and tests): the task runs here with the
+ *                    environment it is given. Never used by the web app. */
 import type { AIProfile, JobEvent, TaskId } from '@reader/shared';
 import { Cancelled, RunContext } from './base';
 import { getTask, type TaskEnv } from './tasks';
@@ -61,10 +62,8 @@ export async function* readSSE(body: ReadableStream<Uint8Array>): AsyncGenerator
 }
 
 export interface ServerOptions {
-  /** Server root, e.g. '/api' or 'https://reader.example.com'. */
+  /** The API root, e.g. '/api' (same origin) or 'http://127.0.0.1:8787/api'. */
   base: string;
-  /** Owner token (Phase 3); a session cookie later. */
-  token?: string;
   fetch?: typeof fetch;
 }
 
@@ -78,7 +77,7 @@ export class ServerTransport implements AITransport {
 
   private url(p: string) { return this.o.base.replace(/\/+$/, '') + p; }
   private headers(json = false): Record<string, string> {
-    return { ...(json ? { 'Content-Type': 'application/json' } : {}), ...(this.o.token ? { Authorization: `Bearer ${this.o.token}` } : {}) };
+    return json ? { 'Content-Type': 'application/json' } : {};
   }
   private get f() { return this.o.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)); }
 
@@ -86,7 +85,6 @@ export class ServerTransport implements AITransport {
     if (r.ok) return r;
     let msg = `HTTP ${r.status}`;
     try { msg = (await r.json()).error || msg; } catch { /* not JSON */ }
-    if (r.status === 401) msg = 'The server needs the owner token (Settings → AI).';
     throw new ServerError(msg, r.status);
   }
 

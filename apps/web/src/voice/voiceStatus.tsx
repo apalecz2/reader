@@ -12,7 +12,7 @@ export type VoicePhase = 'none' | 'idle' | 'loading' | 'ready' | 'offline' | 'er
 
 export interface VoiceStatus {
   phase: VoicePhase;
-  /** On this device (a model in a worker), the voice server, or speech saved on this device. */
+  /** On this device (a model in a worker), the voice server, or a recording. */
   where: 'device' | 'server' | 'saved' | null;
   /** Short label for the chip ("Voice 42%", "Voice ready"). */
   short: string;
@@ -47,9 +47,9 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   }
   if (engine.id === 'kokoro-saved') {
     return {
-      phase: 'ready', where: 'saved', engine, short: 'Saved voice', progress: null,
-      line: 'Playing this book’s speech saved on this device: no voice model needed.',
-      detail: 'Saved speech plays at any pace without loading the voice model. Parts not saved yet are read by the live natural voice, if this device has one.',
+      phase: 'ready', where: 'saved', engine, short: 'Recording', progress: null,
+      line: 'Playing this book’s recording: no voice model needed.',
+      detail: 'A recording plays at any pace without loading the voice model. Parts not recorded yet are read by the live natural voice, if this device has one.',
     };
   }
   const [main, ...backups] = engine.sources();
@@ -65,9 +65,11 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   if (where === 'server') {
     switch (info.status) {
       case 'ready': return { ...base, phase: 'ready', short: 'Voice ready', line: `Voice server ready on ${info.device || 'the server'}.`, detail: 'The natural voice is made by your voice server.', progress: null };
-      case 'loading': return { ...base, phase: 'loading', short: 'Voice…', line: 'The voice server is loading its model…', detail: 'Reading aloud starts as soon as the server is ready.', progress: null };
-      case 'offline': return { ...base, phase: 'offline', short: 'Voice offline', line: 'The voice server isn’t reachable.', detail: 'Start it with: python3 workers/voice/server.py', progress: null };
-      case 'idle': return { ...base, phase: 'idle', short: 'Voice', line: 'Checks the voice server when you press play.', detail: '', progress: null };
+      case 'loading': return { ...base, phase: 'loading', short: 'Voice…', line: 'The voice server is loading its model…', detail: 'Reading aloud starts as soon as the server is ready (a few seconds).', progress: null };
+      case 'offline': return { ...base, phase: 'offline', short: 'Voice offline', line: 'The voice server isn’t reachable.', detail: 'Check that the reader-voice service is running (or start python3 workers/voice/server.py).', progress: null };
+      case 'idle': return info.asleep
+        ? { ...base, phase: 'idle', short: 'Voice (sleeping)', line: 'Voice server sleeping: it starts on first use.', detail: 'The server frees its model when nobody listens, so the first words take a few seconds.', progress: null }
+        : { ...base, phase: 'idle', short: 'Voice', line: 'Checks the voice server when you press play.', detail: '', progress: null };
       default: return { ...base, phase: 'error', short: 'Voice error', line: info.error || 'The voice server isn’t available.', detail: info.error || '', progress: null };
     }
   }

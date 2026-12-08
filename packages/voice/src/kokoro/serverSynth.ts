@@ -2,7 +2,9 @@
  *   GET  {base}/api/status → { status, voices, default, device, rtf, timings, … }
  *   POST {base}/api/synth  ← { words, voice, speed, gap, sid, gen, prio }
  *        → WAV, with X-Starts / X-Speech-S / X-Audio-S / X-Synth-Ms / X-Rtf / X-Timing headers
- * 503 while the model loads; 409 when a newer request from the same session replaced it. */
+ * The server loads its model on the first request and unloads it when idle ('idle' status:
+ * asleep, still usable). 503 while the model loads or the server is busy; 409 when a newer
+ * request from the same session replaced it. */
 import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { isEnglishKokoroVoice } from './timing';
 import { Listeners, OfflineError, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
@@ -48,13 +50,14 @@ export class ServerSynth implements Synthesizer {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json() as { status: string; voices?: string[]; default?: string; device?: string; rtf?: number; error?: string };
         const voices = (j.voices || []).filter(isEnglishKokoroVoice);
+        const asleep = j.status === 'idle';
         this.set({
-          status: j.status === 'ready' ? 'ready' : j.status === 'loading' ? 'loading' : 'error',
+          status: j.status === 'ready' ? 'ready' : j.status === 'loading' ? 'loading' : asleep ? 'idle' : 'error', asleep,
           voices, defaultVoice: j.default && voices.includes(j.default) ? j.default : voices[0] || DEFAULT_KOKORO_VOICE,
           device: j.device ? `server · ${j.device}` : 'server', rtf: j.rtf || this.state.rtf, error: j.error || undefined,
         });
       } catch {
-        this.set({ status: 'offline', error: 'The voice server isn’t responding.' });
+        this.set({ status: 'offline', asleep: false, error: 'The voice server isn’t responding.' });
       } finally {
         clearTimeout(t);
         this.checking = null;
@@ -64,13 +67,13 @@ export class ServerSynth implements Synthesizer {
       // deployments have no voice server, and each failed check logs a console error.
       this.offlineChecks = s === 'offline' ? this.offlineChecks + 1 : 0;
       const offlineMs = Math.min(300000, 15000 * 2 ** Math.max(0, this.offlineChecks - 1));
-      this.poll = setTimeout(() => void this.refresh(), s === 'loading' ? 1000 : s === 'ready' ? 30000 : offlineMs);
+      this.poll = setTimeout(() => void this.refresh(), s === 'loading' ? 1000 : s === 'ready' || s === 'idle' ? 30000 : offlineMs);
     })();
     return this.checking;
   }
 
   prepare(): Promise<void> {
-    return this.state.status === 'ready' ? Promise.resolve() : this.refresh();
+    return this.state.status === 'ready' || this.state.asleep ? Promise.resolve() : this.refresh();
   }
 
   async synth(req: SynthRequest, opts: SynthOptions): Promise<SynthAudio> {
@@ -88,7 +91,7 @@ export class ServerSynth implements Synthesizer {
       }
       if (r.status === 409) throw new StaleError();
       if (r.status === 503) {
-        this.set({ status: 'loading' });
+        this.set({ status: 'loading', asleep: false });
         await new Promise((res) => setTimeout(res, 800));
         continue;
       }
@@ -101,7 +104,7 @@ export class ServerSynth implements Synthesizer {
       const blob = await r.blob();
       if (opts.signal.aborted) throw new StaleError();
       const rtf = +(r.headers.get('X-Rtf') || 0);
-      if (this.state.status !== 'ready' || (rtf && rtf !== this.state.rtf)) this.set({ status: 'ready', ...(rtf ? { rtf } : {}) });
+      if (this.state.status !== 'ready' || (rtf && rtf !== this.state.rtf)) this.set({ status: 'ready', asleep: false, ...(rtf ? { rtf } : {}) });
       return {
         url: URL.createObjectURL(blob), starts,
         speechS: +(r.headers.get('X-Speech-S') || 0), audioS: +(r.headers.get('X-Audio-S') || 0),

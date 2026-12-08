@@ -69,7 +69,11 @@ export class Cancelled extends Error {
 export class ModelError extends Error {
   /** Retrying won't help (bad key, unknown model, refusal). */
   fatal: boolean;
-  constructor(message: string, fatal = false) { super(message); this.name = 'ModelError'; this.fatal = fatal; }
+  /** The service said when to try again (seconds). */
+  retryAfterS?: number;
+  constructor(message: string, fatal = false, retryAfterS?: number) {
+    super(message); this.name = 'ModelError'; this.fatal = fatal; this.retryAfterS = retryAfterS;
+  }
 }
 
 export interface RunEvent {
@@ -147,7 +151,7 @@ export async function retry<T>(fn: () => Promise<T>, ctx?: RunContext, attempts 
       return await fn();
     } catch (e) {
       if (!(e instanceof ModelError) || k === attempts - 1 || e.fatal) throw e;
-      const wait = baseS * 2 ** k;
+      const wait = e.retryAfterS ?? baseS * 2 ** k;
       ctx?.log(`${e.message}; retrying in ${wait.toFixed(0)}s`);
       await sleep(wait * 1000, ctx?.signal);
     }

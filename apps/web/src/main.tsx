@@ -9,8 +9,16 @@ import { useWorkspace } from './app/workspace';
 import { useClean } from './state/clean';
 import { useLab } from './lab/profile';
 import { PASSAGES } from './lab/passages';
+import { useSession } from './state/session';
+import { useLibrary } from './library/library';
+import { navigate, useRoute } from './app/route';
+import { useSavedSpeech } from './voice/savedSpeech';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
 // test hook (read-only state access for the end-to-end run)
-(window as any).__reader = { reader: useReader, settings: useSettings, workspace: useWorkspace, clean: useClean, lab: useLab, passages: PASSAGES, engine: player.currentEngine, pickEngine: player.pickEngine, go: player.go };
+(window as any).__reader = {
+  reader: useReader, settings: useSettings, workspace: useWorkspace, clean: useClean, lab: useLab, passages: PASSAGES,
+  session: useSession, library: useLibrary, route: useRoute, navigate, saved: useSavedSpeech,
+  engine: player.currentEngine, pickEngine: player.pickEngine, go: player.go,
+};

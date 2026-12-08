@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+.git
+.data
+data
+deploy/secrets
+prototypes/*/models
+tools/voice-assets/out
+tools/voice-spike/public/models
+**/*.onnx
+**/*.bin

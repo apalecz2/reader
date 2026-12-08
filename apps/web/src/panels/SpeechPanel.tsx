@@ -1,13 +1,15 @@
-/* Saved speech: save the open book's natural voice on this device, then listen from it with
- * no voice model loaded, at any pace. Shows how much is saved (a strip of the book: click to
- * jump), saving speed and time left, the storage it takes, and every book saved here. */
+/* Recording: record the open book's natural voice (on this device, kept on the reader server),
+ * then listen from it on any device with no voice model loaded, at any pace. Shows how much is
+ * recorded (a strip of the book: click to jump), recording speed and time left, and its size. */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { kokoroVoiceLabel, SAVED_FORMATS, type SavedRender } from '@reader/voice';
+import { kokoroVoiceLabel, SAVED_FORMATS } from '@reader/voice';
 import * as player from '../player/player';
+import { useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
+import { chooseRecording, isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import {
-  deleteRender, pauseSaving, refreshRenders, savedProfile, savedSupported, startSaving, useSavedSpeech,
+  newRecording, newRecordingProfile, pauseSaving, pruneRecording, savedSupported, startSaving, unusedSegments, useSavedSpeech,
 } from '../voice/savedSpeech';
 import { LoadBar } from '../voice/voiceStatus';
 
@@ -72,163 +74,161 @@ function Coverage() {
   }, [draw]);
   return (
     <div className="speech-coverage">
-      <canvas ref={ref} role="img" aria-label="How much of the book is saved; click to jump there"
+      <canvas ref={ref} role="img" aria-label="How much of the book is recorded; click to jump there"
         onClick={(e) => {
           const b = e.currentTarget.getBoundingClientRect();
           if (n) player.go(Math.round(((e.clientX - b.left) / b.width) * (n - 1)));
         }} />
-      <small className="speech-legend"><i className="ok" /> saved <i className="warn" /> saving now <i className="acc" /> you are here</small>
+      <small className="speech-legend"><i className="ok" /> recorded <i className="warn" /> recording now <i className="acc" /> you are here</small>
     </div>
   );
 }
 
-/** The open book: how much is saved, and saving it. */
+/** No recording loaded: make one, or load one of this clean-up's. */
+function NoRecording() {
+  const doc = useSession((s) => s.doc);
+  const cleanupId = useSession((s) => s.cleanupId);
+  const cleanupName = useClean((s) => s.cleanup?.name);
+  useSettings((s) => s.settings.voice);
+  const [busy, setBusy] = useState(false);
+  const p = newRecordingProfile();
+  const mine = doc?.recordings.filter((r) => r.cleanupId === cleanupId) ?? [];
+  const make = async () => {
+    setBusy(true);
+    const why = await newRecording();
+    setBusy(false);
+    if (why) toast(why, 5000);
+  };
+  return (
+    <>
+      <p className="speech-note">
+        No recording is loaded. A new one reads {cleanupId ? <>the clean-up <b>{cleanupName ?? '…'}</b></> : 'the book as printed (no clean-up)'} in {kokoroVoiceLabel(p.voice)} at
+        Kokoro ×{p.ks.toFixed(2)}, {formatLabel(p.format)}. It is made on this device and kept on the server, so any device can play it.
+      </p>
+      <div className="row-btns"><button className="btn primary" disabled={busy} onClick={() => void make()}>Record this book</button></div>
+      {mine.length > 0 && (
+        <div className="speech-list">
+          {mine.map((r) => (
+            <div key={r.id} className="speech-item">
+              <span>{kokoroVoiceLabel(r.voice)}<small>×{r.ks.toFixed(2)} · {formatLabel(r.format)} · {fmtBytes(r.bytes)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</small></span>
+              <button className="btn" onClick={() => chooseRecording(r.id)}>Load</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The loaded recording: how much is recorded, and recording it. */
 function ThisBook() {
-  const { store, renderer, progress, error } = useSavedSpeech();
+  const { store, renderer, progress, error, recording } = useSavedSpeech();
   const title = useReader((s) => s.book?.title);
-  const v = useSettings((s) => s.settings.voice);
   const [, refresh] = useReducer((x: number) => x + 1, 0);
-  // the model loading for saving reports progress through the synthesizer
+  // the model loading for recording reports progress through the synthesizer
   useEffect(() => renderer?.synth.onInfo(refresh), [renderer]);
 
-  if (!title) return <p className="speech-note">Open a book to save its speech.</p>;
-  if (error) return <p className="speech-note warn">Saved speech couldn’t be opened: {error}</p>;
-  if (!store || !progress) return <p className="speech-note">Checking this book’s saved speech…</p>;
+  if (!title) return <p className="speech-note">Open a book to record it.</p>;
+  if (error) return <p className="speech-note warn">The recording couldn’t be opened: {error}</p>;
+  if (!store || !progress || !recording) return <p className="speech-note">Opening the recording…</p>;
 
-  const p = savedProfile();
   const bytes = store.bytes();
   const pct = progress.wordsTotal ? progress.wordsDone / progress.wordsTotal : 0;
   const stats = store.meta.stats;
   const wordsPerMin = stats && stats.renderMs > 0 ? stats.words / (stats.renderMs / 60000) : 0;
   const xrt = stats && stats.renderMs > 0 ? stats.audioS / (stats.renderMs / 1000) : 0;
   const left = progress.wordsTotal - progress.wordsDone;
-  const perWord = progress.wordsDone ? bytes / progress.wordsDone : SAVED_FORMATS.find((f) => f.id === p.format)?.bytesPerWord ?? 705;
+  const perWord = progress.wordsDone ? bytes / progress.wordsDone : SAVED_FORMATS.find((f) => f.id === recording.format)?.bytesPerWord ?? 705;
   const state = renderer?.state ?? (progress.done && !left ? 'done' : 'idle');
   const running = state === 'loading' || state === 'rendering';
   const info = renderer?.synth.info();
   const done = progress.total > 0 && left === 0;
+  const unused = unusedSegments();
 
-  const save = () => { const why = startSaving(); if (why) toast(why, 4000); };
+  const save = () => { const why = startSaving(); if (why) toast(why, 5000); };
+  const prune = async () => {
+    try { toast(`Removed ${await pruneRecording()} unused parts`, 2000); } catch (e) { toast(`Couldn’t remove them: ${(e as Error).message}`, 4000); }
+  };
 
   return (
     <>
       <div className="row col stack">
-        <span>{title}<small>{kokoroVoiceLabel(p.voice)} · Kokoro ×{p.ks.toFixed(2)} · {formatLabel(p.format)}</small></span>
+        <span>{kokoroVoiceLabel(recording.voice)}<small>Kokoro ×{recording.ks.toFixed(2)} · {formatLabel(recording.format)}{store.readOnly ? ' · read-only: the server can’t be reached' : ''}</small></span>
         <Coverage />
         <small>
-          {done ? 'The whole book is saved' : `${(pct * 100).toFixed(pct > 0 && pct < 0.1 ? 1 : 0)}% saved`}
+          {done ? 'The whole book is recorded' : `${(pct * 100).toFixed(pct > 0 && pct < 0.1 ? 1 : 0)}% recorded`}
           {' · '}{fmtBytes(bytes)}{!done && ` · about ${fmtBytes(perWord * progress.wordsTotal)} for the whole book`}
         </small>
       </div>
       <div className="row col stack">
         {running && info?.status === 'loading' && (
-          <><small>Loading the voice model to save with{info.progress != null ? ` · ${Math.round(info.progress * 100)}%` : '…'}</small><LoadBar value={info.progress ?? null} /></>
+          <><small>Loading the voice model to record with{info.progress != null ? ` · ${Math.round(info.progress * 100)}%` : '…'}</small><LoadBar value={info.progress ?? null} /></>
         )}
         {state === 'rendering' && (
           <small>
-            Saving with {renderer!.synth.label.replace(/^Natural voice · /, '')}
+            Recording with {renderer!.synth.label.replace(/^Natural voice · /, '')}
             {xrt ? ` at ${xrt.toFixed(1)}× realtime` : ''}{wordsPerMin && left ? ` · about ${fmtDur((left / wordsPerMin) * 60)} left` : ''}.
             {' '}It keeps going while you read or listen, as long as this tab stays open.
           </small>
         )}
-        {state === 'paused' && <small>Paused. Everything saved so far is kept.</small>}
-        {state === 'error' && <small className="warn">Saving stopped: {renderer!.error}</small>}
+        {state === 'paused' && <small>Paused. Everything recorded so far is kept.</small>}
+        {state === 'error' && <small className="warn">Recording stopped: {renderer!.error}</small>}
         {state !== 'error' && !running && !done && progress.done === 0 && (
           <small>
-            Saves from where you are, then the rest of the book{wordsPerMin ? `, in about ${fmtDur((left / wordsPerMin) * 60)}` : ''}.
-            The voice model (about 2 GB of memory) is loaded while saving and freed when it stops.
+            Records from where you are, then the rest of the book{wordsPerMin ? `, in about ${fmtDur((left / wordsPerMin) * 60)}` : ''}.
+            The voice model (about 2 GB of memory) is loaded while recording and freed when it stops.
           </small>
         )}
+        {unused > 0 && <small>{unused} recorded part{unused === 1 ? ' is' : 's are'} no longer read (the clean-up changed since).</small>}
         <div className="row-btns">
           {running
-            ? <button className="btn" onClick={pauseSaving}>Pause saving</button>
-            : !done && <button className="btn primary" onClick={save}>{progress.done ? 'Resume saving' : 'Save speech for this book'}</button>}
+            ? <button className="btn" onClick={pauseSaving}>Pause recording</button>
+            : !done && !store.readOnly && <button className="btn primary" onClick={save}>{progress.done ? 'Resume recording' : 'Start recording'}</button>}
+          {unused > 0 && !running && !store.readOnly && <button className="btn" onClick={() => void prune()}>Remove unused parts</button>}
+          <button className="btn" onClick={() => chooseRecording(null)}>Unload</button>
         </div>
       </div>
     </>
   );
 }
 
-function Renders() {
-  const renders = useSavedSpeech((s) => s.renders);
-  const bookId = useReader((s) => s.bookId);
-  const [quota, setQuota] = useState<{ usage: number; quota: number } | null>(null);
-  const [persisted, setPersisted] = useState<boolean | null>(null);
-  useEffect(() => {
-    void navigator.storage?.estimate?.().then((e) => setQuota({ usage: e.usage ?? 0, quota: e.quota ?? 0 }));
-    void navigator.storage?.persisted?.().then(setPersisted);
-  }, [renders]);
-  const remove = async (r: SavedRender) => {
-    if (!confirm(`Delete the saved speech of “${r.title}” (${kokoroVoiceLabel(r.voice)}, ${fmtBytes(r.bytes)})?`)) return;
-    await deleteRender(r);
-    toast('Saved speech deleted', 1400);
-  };
-  const total = renders.reduce((a, r) => a + r.bytes, 0);
-  return (
-    <section>
-      <h3>On this device</h3>
-      {!renders.length && <p className="speech-note">No saved speech yet.</p>}
-      {renders.map((r) => (
-        <div key={r.bookId + r.voice + r.ks + r.format} className={'speech-item' + (r.bookId === bookId ? ' current' : '')}>
-          <span>
-            {r.title || 'Untitled'}
-            <small>
-              {kokoroVoiceLabel(r.voice)} · ×{r.ks.toFixed(2)} · {formatLabel(r.format)} · {fmtBytes(r.bytes)}
-              {r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}% saved` : ''}
-            </small>
-          </span>
-          <button className="icon-btn small" title="Delete this saved speech" aria-label={`Delete saved speech of ${r.title}`} onClick={() => void remove(r)}>×</button>
-        </div>
-      ))}
-      <p className="speech-note">
-        {renders.length > 0 && <>Saved speech: {fmtBytes(total)}. </>}
-        {quota && <>This site stores {fmtBytes(quota.usage)} of {fmtBytes(quota.quota)} allowed (books and the voice model included). </>}
-        {persisted === false && 'The browser may clear it if the disk gets full.'}
-      </p>
-      {persisted === false && (
-        <div className="row-btns"><button className="btn" onClick={() => void navigator.storage.persist().then(setPersisted)}>Keep it when storage is low</button></div>
-      )}
-    </section>
-  );
-}
-
 export function SpeechPanel() {
   const { settings, set } = useSettings();
   const v = settings.voice;
-  useEffect(() => { void refreshRenders(); }, []);
+  const recordingId = useSession((s) => s.recordingId);
+  const docId = useSession((s) => s.docId);
 
   if (!savedSupported()) {
     return (
       <div className="settings">
-        <p className="speech-note">Saving speech needs a browser that can store files for a site and encode Opus audio (a recent Chrome or Edge). This browser can still read aloud live.</p>
+        <p className="speech-note">Recordings need a browser that can encode and decode Opus audio (a recent Chrome or Edge). This browser can still read aloud live.</p>
       </div>
     );
+  }
+  if (!docId || isSample()) {
+    return <div className="settings"><p className="speech-note">Recordings are kept with books in your library. Add a book to record it.</p></div>;
   }
   const novel = (bpw: number) => fmtBytes(bpw * 90000);
   return (
     <div className="settings speech">
       <section>
-        <h3>This book</h3>
-        <ThisBook />
+        <h3>Recording</h3>
+        {recordingId ? <ThisBook /> : <NoRecording />}
       </section>
       <section>
-        <h3>Listening</h3>
-        <label className="row">
-          <span>Play saved speech<small>When this book has some, the natural voice plays from it: no voice model in memory, no wait to start, any pace. Parts not saved yet are read live.</small></span>
-          <input type="checkbox" checked={v.useSaved} onChange={(e) => { set('voice', { useSaved: e.target.checked }); player.voiceSettingsChanged(); }} />
-        </label>
+        <h3>New recordings</h3>
         <label className="row col">
-          <span>Quality<small>Size of a typical novel (90,000 words). A different quality is saved separately.</small></span>
+          <span>Quality<small>Size of a typical novel (90,000 words).</small></span>
           <select value={v.savedFormat} onChange={(e) => set('voice', { savedFormat: e.target.value as typeof v.savedFormat })}>
             {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · about {novel(f.bytesPerWord)}</option>)}
           </select>
         </label>
         <p className="speech-note">
-          Speech is saved in the voice chosen in Settings, at the speed the voice speaks before the browser speeds it up (Settings → Speed-up),
-          and stretched to your pace as it plays: one copy covers reading up to about 600 wpm clearly. Pauses aren’t saved, so pause settings never need a new copy.
+          A recording uses the voice chosen in Settings, at the speed the voice speaks before the browser speeds it up (Settings → Speed-up),
+          and is stretched to your pace as it plays: one recording covers reading up to about 600 wpm clearly. Pauses aren’t recorded, so pause settings never need a new one.
+          It belongs to the clean-up it was made with.
         </p>
       </section>
-      <Renders />
     </div>
   );
 }
