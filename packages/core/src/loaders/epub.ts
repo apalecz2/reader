@@ -1,7 +1,6 @@
 /* EPUB 2/3 loader. */
 import JSZip from 'jszip';
 import type { HtmlBook, Progress, TocEntry } from '../book';
-import { extractSizeRules, type SizeRule } from '../words';
 import { buildHtmlBook, sectionToc } from './html';
 import { byTag, cleanLabel, dirname, fragmentOf, parseXML, resolvePath } from './paths';
 
@@ -62,23 +61,22 @@ export async function loadEpub(file: Blob & { name: string }, onProgress?: Progr
   if (!cover || !/^image\//.test(cover.type)) cover = items.find((m) => /^image\//.test(m.type) && /cover/i.test(m.id + ' ' + m.path));
   book.coverPath = cover && /^image\//.test(cover.type) ? cover.path : null;
 
-  // sizing rules from the book's linked stylesheets (so images keep their intended size)
-  const cssCache = new Map<string, SizeRule[]>();
-  for (const s of book.sections) {
-    const linked: SizeRule[] = [];
-    for (const p of s.cssPaths) {
-      if (!cssCache.has(p)) cssCache.set(p, extractSizeRules((await readText(p)) || ''));
-      linked.push(...cssCache.get(p)!);
-    }
-    s.sizeRules = linked.concat(s.sizeRules); // inline <style> comes after links
-  }
+  // (The page view loads the book's own stylesheets whole, so linked sheets aren't parsed
+  // here: that used to copy every sizing rule into every section, for nothing to read.)
 
   // ---- table of contents
   const pathToSection: Record<string, number> = {};
   book.sections.forEach((s, i) => { if (!(s.path in pathToSection)) pathToSection[s.path] = i; });
   const target = (path: string, frag: string) => {
-    const si = pathToSection[path];
-    if (si === undefined) return -1;
+    const first = pathToSection[path];
+    if (first === undefined) return -1;
+    // a long file is split into parts that follow each other: find the one with the anchor
+    let si = first;
+    if (frag) {
+      for (let k = first; k < book.sections.length && book.sections[k].path === path; k++) {
+        if (book.sections[k].anchors[frag] !== undefined) { si = k; break; }
+      }
+    }
     const s = book.sections[si];
     const local = frag && s.anchors[frag] !== undefined ? s.anchors[frag] : 0;
     return Math.min(s.start + local, Math.max(0, book.words.length - 1));

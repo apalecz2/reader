@@ -46,9 +46,15 @@ The worker reports every step: download or reading from this device (with byte c
   - freeing the worker on failure.
 - Six new e2e checks: the chip; unloading frees the model; the loading panel shows progress; the model reloads; loading a second model unloads the first.
 
+**Reading path (2026-12-08)**
+- **Long files are split for the page view.** A section over `MAX_SECTION_WORDS` (2,500) is cut into parts at block boundaries (`packages/core/src/loaders/html.ts`), wrapped in copies of its containers so the book's CSS still matches. The parts' words must equal the whole section's, or it isn't split. Measured on a 65,000-word single-file book: 8,390 elements in the page view instead of 72,850, first render 23 ms instead of 245 ms, highlighting a word 0.06 ms instead of 0.5 ms (worst 0.4 ms instead of 9 ms).
+- **Compact PDF word boxes.** `PdfBook.rects` is one `Float32Array` with `rectStart` offsets (`wordRects(book, i)`), about 5× smaller.
+- **The Speech panel's coverage strip** redraws when the marker moves (1/2000 of the book), not on every word. It drew every segment of the book per word, even with its tab hidden.
+- **The clean-up blocks cache** no longer keeps the previous book alive after another is opened.
+- **EPUB loading** no longer parses every linked stylesheet into per-section sizing rules that nothing read.
+
 **Not done:**
 - Change 4 (smaller weights). It needs the timing gate.
-- Compact PDF word boxes. That changes `PdfBook`'s type across the core and the tests.
 - Reading each opened file once. The duplicate is a temporary copy of the book file, tens of MB at most.
 - The two "found along the way" items at the end.
 

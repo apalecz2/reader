@@ -1,6 +1,6 @@
 /* PDF page view: renders the page being read with pdf.js and highlights the current
  * word from its boxes. Ported from the PDF parts of prototypes/focal_reader/js/app.js. */
-import type { PdfBook } from '@reader/core';
+import { wordRects, type PdfBook } from '@reader/core';
 import type { MarkOverlay } from './bookView';
 
 export interface PdfViewApi {
@@ -111,7 +111,7 @@ export class PdfView {
       const st = m.state[i];
       const sel = !!m.selected && i >= m.selected[0] && i < m.selected[1];
       if (!st && !sel) continue;
-      const r = book.rects[i] || [];
+      const r = wordRects(book, i);
       const title = st ? m.title(i) : null;
       for (let j = 0; j + 3 < r.length; j += 4) {
         const v = this.vp.convertToViewportRectangle([r[j], r[j + 1], r[j + 2], r[j + 3]]);
@@ -182,7 +182,7 @@ export class PdfView {
   private highlight() {
     const book = this.book;
     if (!book || !this.vp || this.renderedPage !== book.pageOfWord(this.index)) return;
-    const r = book.rects[this.index] || [];
+    const r = wordRects(book, this.index);
     let k = 0;
     for (let j = 0; j + 3 < r.length; j += 4, k++) {
       const v = this.vp.convertToViewportRectangle([r[j], r[j + 1], r[j + 2], r[j + 3]]);
@@ -216,11 +216,11 @@ export class PdfView {
     const [px, py] = this.vp.convertToPdfPoint(e.clientX - box.left, e.clientY - box.top);
     const pg = book.pages[this.renderedPage];
     let best = -1, bestD = Infinity;
+    const { rects, rectStart } = book;
     for (let i = pg.start; i < pg.start + pg.count; i++) {
-      const r = book.rects[i];
-      for (let j = 0; j + 3 < r.length; j += 4) {
-        const dx = Math.max(r[j] - px, 0, px - r[j + 2]);
-        const dy = Math.max(r[j + 1] - py, 0, py - r[j + 3]);
+      for (let j = rectStart[i]; j + 3 < rectStart[i + 1]; j += 4) {
+        const dx = Math.max(rects[j] - px, 0, px - rects[j + 2]);
+        const dy = Math.max(rects[j + 1] - py, 0, py - rects[j + 3]);
         const d = dx + dy * 3;
         if (d < bestD) { bestD = d; best = i; }
       }

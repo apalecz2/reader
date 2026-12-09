@@ -361,6 +361,8 @@ export function installClean() {
     const changed = book !== lastBook || docId !== lastDoc || cleanupId !== lastCleanup;
     const firstDoc = doc !== lastDocInfo && !lastDocInfo;
     lastBook = book; lastDoc = docId; lastCleanup = cleanupId; lastDocInfo = doc;
+    // the blocks hold their book (words, zip, pages): don't keep the last one alive
+    if (blocksCache && blocksCache.book !== book) blocksCache = null;
     if (changed || firstDoc) {
       if (!book || !docId || useReader.getState().bookId !== docId) { void load(null, null, null); return; }
       void load(book, docId, cleanupId);

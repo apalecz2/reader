@@ -33,8 +33,11 @@ const formatLabel = (f: string) => SAVED_FORMATS.find((x) => x.id === f)?.label 
 function Coverage() {
   const ref = useRef<HTMLCanvasElement>(null);
   const { store, segments, renderer, progress } = useSavedSpeech();
-  const index = useReader((s) => s.index);
   const n = useReader((s) => s.book?.words.length ?? 0);
+  // The strip draws every segment of the book, so it redraws only when the marker can move
+  // (1/2000 of the book), not on every word read (the panel stays mounted when hidden).
+  const step = Math.max(1, Math.floor(n / 2000));
+  const index = useReader((s) => Math.floor(s.index / step) * step);
   const draw = useCallback(() => {
     const c = ref.current;
     if (!c || !store || !n) return;

@@ -47,9 +47,9 @@ type Partial_ = Omit<BookBlock, 'id' | 'text' | 'repeats'>;
 
 /* ------------------------------------------------------------ PDF */
 async function pdfBlocks(book: PdfBook): Promise<{ blocks: Partial_[]; small: Record<number, number> }> {
-  const { words, rects, pages } = book;
+  const { words, rects, rectStart, pages } = book;
   const heights: number[] = [];
-  for (let i = 0; i < rects.length; i += 7) { const r = rects[i]; if (r) heights.push(r[3] - r[1]); }
+  for (let i = 0; i < words.length; i += 7) { const o = rectStart[i]; if (rectStart[i + 1] > o) heights.push(rects[o + 3] - rects[o + 1]); }
   const bodyH = median(heights) || 10;
   interface Line { w0: number; w1: number; top: number; bottom: number; x0: number; x1: number; hs: number[]; y0s: number[]; h?: number }
   interface Para { w0: number; w1: number; page: number; y: number; y2: number; h: number; last: Line; maxX1: number; lines: number; edge: boolean }
@@ -69,9 +69,9 @@ async function pdfBlocks(book: PdfBook): Promise<{ blocks: Partial_[]; small: Re
     let line: Line | null = null;
     let prev: { y0: number; x1: number; h: number } | null = null;
     for (let i = pg.start; i < pg.start + pg.count; i++) {
-      const r = rects[i];
-      const x0 = r[0], y0 = r[1], y1 = r[3], h = y1 - y0;
-      const lx1 = r[r.length - 2], ly0 = r[r.length - 3];
+      const o = rectStart[i], end = rectStart[i + 1];
+      const x0 = rects[o], y0 = rects[o + 1], y1 = rects[o + 3], h = y1 - y0;
+      const lx1 = rects[end - 2], ly0 = rects[end - 3];
       let fresh = !line;
       if (prev) {
         const tol = 0.5 * Math.max(h, prev.h);
@@ -96,8 +96,8 @@ async function pdfBlocks(book: PdfBook): Promise<{ blocks: Partial_[]; small: Re
     for (const ln of lines) {
       const lh = median(ln.hs), ly = median(ln.y0s);
       for (let i = ln.w0; i < ln.w1; i++) {
-        const r = rects[i], h = r[3] - r[1];
-        if (h < 0.8 * lh && r[1] > ly + 0.2 * lh && /^(\d{1,3}|[*†‡§¶]{1,3})$/.test(words[i])) small[i] = round(h / lh, 2);
+        const o = rectStart[i], h = rects[o + 3] - rects[o + 1];
+        if (h < 0.8 * lh && rects[o + 1] > ly + 0.2 * lh && /^(\d{1,3}|[*†‡§¶]{1,3})$/.test(words[i])) small[i] = round(h / lh, 2);
       }
     }
 

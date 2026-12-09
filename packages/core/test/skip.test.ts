@@ -39,7 +39,7 @@ function fakePdf(): PdfBook {
     pages.push({ start, count: words.length - start });
   }
   return {
-    kind: 'pdf', title: 'T', author: '', words, flags: new Uint8Array(words.length), toc: [], rects, pages,
+    kind: 'pdf', title: 'T', author: '', words, flags: new Uint8Array(words.length), toc: [], ...core.packRects(rects), pages,
     pdf: { numPages: 5, getPage: async () => ({ view: [0, 0, 612, 792], cleanup() {} }) } as any,
     pageOfWord: () => 0,
   };
@@ -58,7 +58,9 @@ describe('blocks', () => {
   it('PDF blocks match the prototype', async () => {
     const book = fakePdf();
     const a = await core.buildBlocks(book, 'fp');
-    const b = await w.Blocks.build(book, 'fp');
+    // the prototype keeps an array of boxes per word
+    const rects = Array.from({ length: book.words.length }, (_, i) => Array.from(core.wordRects(book, i)));
+    const b = await w.Blocks.build({ ...book, rects }, 'fp');
     expect(a).toEqual(JSON.parse(JSON.stringify(b)));
     expect(a.blocks.find((x) => x.text === 'The Mill at Harrow Creek')?.repeats).toBe(5);
     expect(Object.keys(a.small).length).toBe(5);
