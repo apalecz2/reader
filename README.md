@@ -38,7 +38,7 @@ mkdir -p secrets && printf '%s' '<reader key>' > secrets/claude_runner_key   # s
 docker compose up -d --build
 # once: the voice model for the server, then the files the browser voice downloads
 docker compose run --rm reader-voice python -m focal_voice.download_models
-docker compose run --rm -v reader_web-models:/web-models reader-voice python tools/voice-assets/export.py --out /web-models
+docker compose run --rm -v reader_web-models:/web-models reader-voice python tools/voice-assets/export.py --out /web-models --copy
 # serve it on the tailnet with HTTPS (WebGPU, the device cache and recording need a secure origin)
 tailscale serve --bg --https=443 http://127.0.0.1:8787
 ```

@@ -5,7 +5,7 @@
 #   docker compose up -d --build
 #   docker compose run --rm reader-voice python -m focal_voice.download_models            # once
 #   docker compose run --rm -v reader_web-models:/web-models reader-voice \
-#     python tools/voice-assets/export.py --out /web-models                              # once
+#     python tools/voice-assets/export.py --out /web-models --copy                           # once
 #   tailscale serve --bg --https=443 http://127.0.0.1:8787
 #
 # The reader publishes its port on 127.0.0.1 only: Tailscale is the access control.
