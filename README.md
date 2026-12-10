@@ -19,6 +19,7 @@ What's built so far against the plan, and the phases still to come: [docs/roadma
 | [workers/voice](workers/voice/server.py) | The voice server (Python): focal_voice's Kokoro engine on the CPU for devices without WebGPU. Loads on first use, unloads when idle |
 | [deploy](deploy/compose.yml) | Docker Compose for the home server: the reader and the voice server |
 | [tools/voice-assets](tools/voice-assets/export.py) | Exports the files the browser voice downloads (timed model, per-voice style tables) |
+| [tools/render](tools/render) | Renders recordings on the desktop's NVIDIA GPU (ONNX Runtime with CUDA) and stores them on the server, identical to the browser's; see [Rendering on the desktop](#rendering-on-the-desktop) |
 | [tools/voice-spike](tools/voice-spike) | Phase 1 measurement of Kokoro in the browser (onnxruntime-web on WebGPU/WASM) against the Python prototype |
 
 ## Running
@@ -207,6 +208,53 @@ to speak live, such as a phone. Design and measurements: [docs/prerender-feasibi
   Kokoro speed it was made at. Parts not recorded yet are read by the live voice.
 - A recording's voice, Speed-up (Kokoro speed) and quality are fixed when it is made. Deleting its
   clean-up or its book deletes it. Needs WebCodecs with Opus (Chrome, Edge).
+- For speed, render on the desktop instead: see [Rendering on the desktop](#rendering-on-the-desktop).
+
+### Rendering on the desktop
+
+[tools/render](tools/render) makes a recording from the command line on an NVIDIA GPU. On an RTX 2060 Super
+it runs at about **19× realtime**, about 5,500 words a minute, so roughly 18 minutes for a 90,000-word novel.
+Recording in the browser ran at about 4–5× realtime on WebGPU, measured on an M2. It writes to the same recording the reader would, so
+a recording started in the browser can be finished here and the other way round, and every device plays it
+as usual.
+
+How it stays identical to the browser:
+- **Same code:** it reads the book, applies the clean-up and cuts segments with the app's own code, in
+  headless Chrome, so segment keys match the reader's exactly.
+- **Same encoder:** Opus is encoded by Chrome's own WebCodecs encoder, so the codec delay the player trims
+  is the same.
+- **Same phonemes and timings:** these come from the browser's code (`KokoroCore`). Only the model runs
+  natively, on ONNX Runtime with CUDA.
+- **Measured:** against a recording made on WebGPU, word starts match within 1 ms.
+
+Setup, once (Windows paths shown; it needs Google Chrome, Python 3.11+ and an NVIDIA driver):
+
+```sh
+cd tools/render
+python -m venv py/.venv
+py/.venv/Scripts/python -m pip install -r py/requirements.txt   # brings CUDA 12 + cuDNN as pip packages
+```
+
+The voice model (326 MB) is downloaded from the server's `/models/` on first use and kept in
+`%LOCALAPPDATA%/reader-render/models`.
+
+```sh
+npm run render -w @reader/render -- list                       # documents, clean-ups and recordings
+npm run render -w @reader/render -- zarathustra --dry-run      # what it would render (id, id prefix or title)
+npm run render -w @reader/render -- zarathustra                # render the rest; Ctrl-C stops, run again to resume
+npm run check  -w @reader/render -- zarathustra                # compare with segments the browser stored
+npm run bench  -w @reader/render                               # speed and timing per backend
+```
+
+- **Options:** `--cleanup <id>` or `--no-cleanup` (default: the clean-up last used in the reader),
+  `--voice` (am_eric), `--ks` (1.3), `--format` (opus24), `--from-word`, `--limit <segments>`, `--jobs`,
+  `--backend auto|cuda|cpu|dml` and `--server` (default `$READER_SERVER`). The defaults match a recording
+  started in the reader with default settings.
+- **Safety check:** if a recording with these settings already exists, at least 90% of its stored keys must
+  match this reading of the book, or nothing is rendered.
+- **Backends:** `auto` uses CUDA, else the CPU (about 2.8× realtime). DirectML (`dml`) works without
+  installing anything, but it is no faster than the CPU and its word starts drift up to 32 ms. It re-plans
+  the graph for every new input shape, which Kokoro has on every segment.
 
 ### Voice spike
 
