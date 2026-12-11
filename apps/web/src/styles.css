@@ -127,7 +127,14 @@ button:disabled { opacity: .4; cursor: default; }
 .empty-word { font-family: var(--word-font); font-size: 64px; line-height: 1.1; margin-bottom: 12px; text-align: center; }
 .empty-word b { color: var(--accent); font-weight: inherit; }
 
-.controls { flex: none; border-top: 1px solid var(--border); background: var(--surface); padding: 6px 16px 12px; }
+/* ------------------------------------------------ playback controls (their own panel, a bar along the bottom) */
+.controls-panel { height: 100%; min-height: 0; overflow-y: auto; container-type: inline-size; background: var(--surface); display: flex; flex-direction: column; justify-content: center; }
+.controls-bar { flex: none; position: relative; container-type: inline-size; background: var(--surface); border-top: 1px solid var(--border); }
+.controls-bar .controls { padding-right: 44px; }
+.bar-actions { position: absolute; top: 4px; right: 6px; display: flex; flex-direction: column; gap: 2px; }
+.bar-actions .icon-btn { border-color: transparent; background: transparent; color: var(--muted); }
+.bar-actions .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.controls { flex: none; padding: 6px 16px 10px; }
 .progress-wrap { position: relative; height: 22px; display: flex; align-items: center; }
 .ticks { position: absolute; left: 8px; right: 8px; top: 50%; height: 10px; margin-top: -5px; pointer-events: none; }
 .ticks i { position: absolute; top: 0; width: 1px; height: 10px; background: var(--muted); opacity: .45; }
@@ -145,7 +152,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .transport .icon-btn:hover { background: var(--surface-2); }
 .play { width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 6px; box-shadow: 0 4px 14px var(--accent-soft); }
 .play svg { width: 22px; height: 22px; stroke-width: 2.4; }
-.focal:not(.playing) .play svg { fill: currentColor; }
+.controls:not(.playing) .play svg { fill: currentColor; }
 .play svg.ic { width: 22px; height: 22px; stroke-width: 2.4; }
 .wpm { grid-area: wpm; display: flex; align-items: center; gap: 4px; justify-self: end; min-width: 0; }
 .wpm input[type="range"] { width: 140px; }

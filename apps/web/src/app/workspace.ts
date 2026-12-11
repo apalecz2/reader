@@ -12,13 +12,17 @@
  *   - when the workspace is narrow (a phone, a small window) it switches to compact mode: every
  *     open panel as a tab in one group, with dragging into splits and floating off. The full
  *     layout is kept and comes back when there's room, with any panels opened or closed meanwhile;
- *   - choosing a preset always applies it, even the active one, so a changed layout can be reset.
+ *   - choosing a preset always applies it, even the active one, so a changed layout can be reset;
+ *   - the playback controls are shown one of two ways, never both: the controls bar pinned under
+ *     the workspace (outside the layout, no tab header; toggled like VS Code's panel), or the
+ *     Controls panel, which opens as a split under the active page. Other panels don't open into
+ *     its group, and compact mode keeps it under the tabs.
  */
 import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast } from '../state/reader';
 
-export type PanelId = 'focal' | 'original' | 'chapters' | 'settings' | 'review' | 'lab' | 'speech';
+export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'settings' | 'review' | 'lab' | 'speech';
 
 export interface PanelDef {
   id: PanelId;
@@ -48,6 +52,10 @@ export const BUILT_IN_PRESETS: Preset[] = [
   { name: 'Browse', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 260 }, { panels: ['original'] }, { panels: ['focal'], size: 420 }] } },
 ];
 
+/** Panels that sit in a split of their own, under a page, rather than as a tab among the others. */
+const BARS: string[] = ['controls'];
+const isBar = (id: string) => BARS.includes(id);
+
 /** Below this workspace width the layout goes compact; at or above WIDE_FROM it comes back. */
 export const COMPACT_BELOW = 760;
 export const WIDE_FROM = 840;
@@ -55,6 +63,10 @@ export const WIDE_FROM = 840;
 const MAX_SHARE = 0.4;
 
 const LAYOUT_KEY = 'reader:layout';
+/** Bumped when a stored layout needs fixing up (3: the controls moved out of the layout into the bar). */
+const LAYOUT_VERSION_KEY = 'reader:layout-version';
+const LAYOUT_VERSION = '3';
+const CONTROLS_BAR_KEY = 'reader:controls-bar';
 const CHANGED_KEY = 'reader:layout-changed';
 const PRESETS_KEY = 'reader:presets';
 const ACTIVE_KEY = 'reader:preset';
@@ -67,6 +79,8 @@ interface WorkspaceState {
   modified: boolean;
   /** Narrow workspace: one tab group (see fitToWidth). */
   compact: boolean;
+  /** The controls bar under the workspace is shown (off while the Controls panel is open). */
+  controlsBar: boolean;
 }
 
 function loadUserPresets(): Preset[] {
@@ -82,9 +96,11 @@ export const useWorkspace = create<WorkspaceState>(() => ({
   activePreset: localStorage.getItem(ACTIVE_KEY) ?? 'Read',
   modified: localStorage.getItem(CHANGED_KEY) === '1',
   compact: false,
+  controlsBar: localStorage.getItem(CONTROLS_BAR_KEY) !== '0',
 }));
 useWorkspace.subscribe((s, prev) => {
   if (s.modified !== prev.modified) { try { localStorage.setItem(CHANGED_KEY, s.modified ? '1' : ''); } catch { /* storage full */ } }
+  if (s.controlsBar !== prev.controlsBar) { try { localStorage.setItem(CONTROLS_BAR_KEY, s.controlsBar ? '1' : '0'); } catch { /* storage full */ } }
 });
 
 let panelDefs: Record<string, PanelDef> = {};
@@ -107,6 +123,7 @@ type Position = NonNullable<Parameters<DockviewApi['addPanel']>[0]['position']>;
 function addPanel(api: DockviewApi, id: PanelId, position?: Position) {
   return api.addPanel({ ...panelOptions(id), position });
 }
+
 
 /** A width hint, capped to a share of the workspace. */
 function fitWidth(api: DockviewApi, px: number) {
@@ -219,19 +236,28 @@ function snapshot(api: DockviewApi): SerializedDockview | null {
   try { return api.toJSON(); } catch { return null; }
 }
 
-/** Every open panel as a tab in one docked group (moved, not re-created: content stays). */
+/** Every open panel as a tab in one docked group (moved, not re-created: content stays), with
+ *  the bars in a row of their own under it. */
 function foldIntoOneGroup(api: DockviewApi) {
-  const panels = [...api.panels];
-  if (!panels.length) return;
-  const active = api.activePanel?.id;
+  const all = [...api.panels];
+  if (!all.length) return;
+  const panels = all.filter((p) => !isBar(p.id));
+  const bars = all.filter((p) => isBar(p.id));
+  const active = api.activePanel && !isBar(api.activePanel.id) ? api.activePanel.id : undefined;
   const order = ORDER();
   panels.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   quietly(() => {
     const docked = panels.find((p) => p.group.api.location.type === 'grid');
     let target = (api.getPanel('focal')?.group.api.location.type === 'grid' ? api.getPanel('focal')!.group : docked?.group) ?? null;
     // everything floats: make a docked group to gather into
-    if (!target) target = api.addGroup();
-    for (const p of panels) if (p.group !== target) p.api.moveTo({ group: target, position: 'center' });
+    if (!target && panels.length) target = api.addGroup();
+    if (target) for (const p of panels) if (p.group !== target) p.api.moveTo({ group: target, position: 'center' });
+    // the bars: one group, as a row under the tabs (when only bars are open, they stay put)
+    const [bar, ...barTabs] = bars;
+    if (bar && target) {
+      bar.api.moveTo({ group: target, position: 'bottom' });
+      for (const p of barTabs) if (p.group !== bar.group) p.api.moveTo({ group: bar.group, position: 'center' });
+    }
     api.getPanel(active ?? 'focal')?.api.setActive();
   });
 }
@@ -252,6 +278,7 @@ function leaveCompact(api: DockviewApi) {
   wideLayout = null;
   quietly(() => {
     if (!loadLayout(api, back)) buildPreset(api, useWorkspace.getState().activePreset);
+    if (!back) setLayoutVersion();
     // panels opened or closed while compact
     for (const p of [...api.panels]) if (!open.includes(p.id as PanelId)) p.api.close();
     for (const id of open) if (!api.getPanel(id)) showPanel(id);
@@ -338,10 +365,22 @@ export function restoreLayout(api: DockviewApi) {
     if (saved) console.warn('Saved layout invalid; using the preset');
     applyPreset(useWorkspace.getState().activePreset || 'Read');
     if (!api.panels.length) build(api, BUILT_IN_PRESETS[0].spec!);
+  } else if (localStorage.getItem(LAYOUT_VERSION_KEY) === '2') {
+    // version 2 docked the Controls panel across the bottom: that's the bar's job now
+    quietly(() => api.getPanel('controls')?.api.close());
+    useWorkspace.setState({ controlsBar: true });
   }
+  setLayoutVersion();
+  // the panel and the bar are never both shown
+  if (api.getPanel('controls')) useWorkspace.setState({ controlsBar: false });
+  api.onDidAddPanel((p) => { if (p.id === 'controls') useWorkspace.setState({ controlsBar: false }); });
   api.onDidAddPanel(markModified);
   api.onDidRemovePanel(markModified);
   api.onDidMovePanel(markModified);
+}
+
+function setLayoutVersion() {
+  try { localStorage.setItem(LAYOUT_VERSION_KEY, LAYOUT_VERSION); } catch { /* storage full */ }
 }
 
 export function persistLayout() {
@@ -365,13 +404,28 @@ export function showPanel(id: PanelId, toggle = false) {
       existing.api.setActive();
       return;
     }
-    // as a tab in the active pane (if docked), else the reader's pane, else any docked pane:
-    // opening a panel never splits or reshapes the layout
-    const docked = (g: { api: { location: { type: string } } } | undefined) => !!g && g.api.location.type === 'grid';
-    const active = api.activeGroup;
+    type G = NonNullable<typeof api.activeGroup>;
+    const ok = (g: G | undefined): g is G => !!g && g.api.location.type === 'grid' && !g.panels.some((p) => isBar(p.id));
+    const active = api.activeGroup ?? undefined;
     const focalGroup = api.getPanel('focal')?.group;
-    const group = docked(active) ? active : docked(focalGroup) ? focalGroup : api.panels.find((p) => docked(p.group))?.group;
-    if (!group) { addPanel(api, id); return; }
+    // the controls: a split under the active page (else the reader's), sized to fit
+    if (isBar(id)) {
+      const under = ok(active) ? active : ok(focalGroup) ? focalGroup : api.panels.find((p) => ok(p.group))?.group;
+      const p = addPanel(api, id, under ? { referenceGroup: under, direction: 'below' } : undefined);
+      const h = panelDefs[id]?.size;
+      if (h && under) p.group.api.setSize({ height: h });
+      if (useWorkspace.getState().compact) foldIntoOneGroup(api);
+      return;
+    }
+    // as a tab in the active pane (if docked), else the reader's pane, else any docked pane:
+    // opening a panel never splits or reshapes the layout (and never joins the controls' group)
+    const group = ok(active) ? active : ok(focalGroup) ? focalGroup : api.panels.find((p) => ok(p.group))?.group;
+    if (!group) {
+      // nothing to join: above the bars if there are any, else anywhere
+      const bar = api.panels.find((p) => isBar(p.id) && p.group.api.location.type === 'grid');
+      addPanel(api, id, bar ? { referenceGroup: bar.group, direction: 'above' } : undefined);
+      return;
+    }
     addPanel(api, id, { referenceGroup: group, direction: 'within' });
   } catch (e) {
     console.warn('Could not open panel', id, e);
@@ -382,4 +436,24 @@ export function showPanel(id: PanelId, toggle = false) {
 
 export function isPanelOpen(id: PanelId): boolean {
   return !!useWorkspace.getState().api?.getPanel(id);
+}
+
+/* ------------------------------------------------------------ the controls: bar or panel */
+/** Show or hide the controls bar under the workspace. Showing it closes the Controls panel. */
+export function setControlsBar(on: boolean) {
+  if (on) {
+    const panel = useWorkspace.getState().api?.getPanel('controls');
+    if (panel) quietly(() => panel.api.close());
+  }
+  useWorkspace.setState({ controlsBar: on });
+}
+
+export function toggleControlsBar() {
+  setControlsBar(!useWorkspace.getState().controlsBar);
+}
+
+/** Move the controls from the bar into the layout, as a split under the current page. */
+export function openControlsPanel() {
+  useWorkspace.setState({ controlsBar: false });
+  showPanel('controls');
 }

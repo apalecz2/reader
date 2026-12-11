@@ -40,6 +40,7 @@ const DEFAULT_KEYS: Record<string, string[]> = {
   'panel.chapters': ['t'],
   'panel.original': ['p'],
   'panel.lab': ['l'],
+  'view.controlsBar': ['Mod+j'],
   'view.scroll': ['g'],
   'view.chunks': ['c'],
   'palette.open': ['Mod+k', 'Mod+Shift+p'],

@@ -125,7 +125,7 @@ try {
   await page.waitForSelector('.dv-tab');
   check('opening a book goes to its workspace', new globalThis.URL(page.url()).pathname === `/read/${docId}`, page.url());
   const tabs = await page.locator('.dv-tab').allInnerTexts();
-  check('default Read layout opens its panels', ['Chapters', 'Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library')), tabs.join(', '));
+  check('default Read layout opens its panels', ['Chapters', 'Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library') || t.includes('Controls')), tabs.join(', '));
   let s = await state();
   check('EPUB opens', s.words > 100, `${s.words} words`);
   check('focal shows the first word', (await word()).trim() === 'Alpha', await word());
@@ -151,7 +151,7 @@ try {
     await page.waitForTimeout(300);
     check('workspace: the original page survives being moved', (await frameWords()) === words0);
     await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.api.setSize({ height: 40 }));
-    check('workspace: a panel can’t be crushed below its minimum', await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.height >= 300));
+    check('workspace: a panel can’t be crushed below its minimum', await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.height >= 200));
     check('workspace: a changed layout says so', (await ws()).label === 'Read (changed)', (await ws()).label);
     await page.locator('.preset-picker select').selectOption('Read');
     let w = await ws();
@@ -169,6 +169,30 @@ try {
     await page.locator('.ws-empty button', { hasText: 'Reset' }).click();
     check('workspace: with every panel closed there is a way back', (await ws()).groups === 3);
     await frame.locator('.w.cur').first().waitFor();
+  }
+
+  // the playback controls: a bar pinned under the workspace (no tab header), or a panel under a page
+  {
+    const bar = () => page.locator('.controls-bar').count();
+    const controlsPanel = () => page.evaluate(() => !!window.__reader.workspace.getState().api.getPanel('controls'));
+    check('controls: the bar is under the workspace by default', (await bar()) === 1 && !(await controlsPanel()));
+    await page.keyboard.press('ControlOrMeta+j');
+    check('controls: ⌘/Ctrl+J hides the bar', (await bar()) === 0);
+    await page.keyboard.press('ControlOrMeta+j');
+    check('controls: ⌘/Ctrl+J shows it again', (await bar()) === 1);
+    await page.locator('.dv-tab', { hasText: 'Focal Reader' }).click();
+    await page.locator('.controls-bar button[aria-label="Open controls as a panel"]').click();
+    await page.waitForTimeout(200);
+    const placed = await page.evaluate(() => {
+      const a = window.__reader.workspace.getState().api;
+      const c = a.getPanel('controls'), f = a.getPanel('focal');
+      if (!c || !f) return null;
+      const cr = c.group.element.getBoundingClientRect(), fr = f.group.element.getBoundingClientRect();
+      return { below: cr.top >= fr.bottom - 2, sameColumn: Math.abs(cr.left - fr.left) < 2 && Math.abs(cr.width - fr.width) < 2, alone: c.group.panels.length === 1 };
+    });
+    check('controls: as a panel, it splits under the current page', (await bar()) === 0 && !!placed && placed.below && placed.sameColumn && placed.alone, JSON.stringify(placed));
+    await page.keyboard.press('ControlOrMeta+j');
+    check('controls: bringing the bar back closes the panel', (await bar()) === 1 && !(await controlsPanel()));
   }
 
   // silent RSVP playback

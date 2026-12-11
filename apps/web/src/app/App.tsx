@@ -20,7 +20,8 @@ import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, readRoute, useRoute } from './route';
-import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
+import { ControlsBar } from '../panels/ControlsPanel';
+import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
@@ -140,6 +141,7 @@ function Workspace({ dark }: { dark: boolean }) {
   const title = useReader((s) => s.book?.title);
   const online = useServer((s) => s.online);
   const compact = useWorkspace((s) => s.compact);
+  const controlsBar = useWorkspace((s) => s.controlsBar);
   const mainRef = useRef<HTMLElement>(null);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
@@ -220,6 +222,7 @@ function Workspace({ dark }: { dark: boolean }) {
           <button className="icon-btn" title="Chapters (T)" aria-label="Chapters" onClick={() => showPanel('chapters', true)}><Icon name="toc" /></button>
           <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
           <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => showPanel('settings', true)}><Icon name="settings" /></button>
+          <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
         </div>
         <div className="spacer" />
         <VoiceChip />
@@ -237,6 +240,7 @@ function Workspace({ dark }: { dark: boolean }) {
           floatingGroupBounds="boundedWithinViewport"
         />
       </main>
+      {controlsBar && <ControlsBar />}
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
       {chatClean && <ChatCleanDialog onClose={() => setChatClean(false)} />}

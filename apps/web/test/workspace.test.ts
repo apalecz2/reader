@@ -22,7 +22,7 @@ describe('stored layouts', () => {
 
   it('applies current titles, keeps content alive and sets minimum sizes', () => {
     const out = prepareLayout(layout({ type: 'branch', data: [leaf(['focal'])] }, { focal: panel('focal') })) as any;
-    expect(out.panels.focal).toMatchObject({ title: 'Focal Reader', renderer: 'always', minimumWidth: 300, minimumHeight: 300 });
+    expect(out.panels.focal).toMatchObject({ title: 'Focal Reader', renderer: 'always', minimumWidth: 300, minimumHeight: 200 });
   });
 
   it('keeps floating groups that still have panels, and never restores popouts', () => {

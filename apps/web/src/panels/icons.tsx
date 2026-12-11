@@ -22,6 +22,9 @@ const PATHS: Record<string, string> = {
   look: 'M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z M12 6v13.5',
   command: 'M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z',
   layout: 'M3 5h18v14H3z M9 5v14 M15 5v14',
+  panelBottom: 'M3 5h18v14H3z M3 14h18',
+  splitDown: 'M3 5h18v14H3z M3 12h18 M12 14.5v3 M10.5 16l1.5 1.5 1.5-1.5',
+  chevronDown: 'M6 9l6 6 6-6',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {
