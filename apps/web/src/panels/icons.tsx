@@ -14,6 +14,7 @@ const PATHS: Record<string, string> = {
   open: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   page: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h5',
   library: 'M4 5v15M8 5v15M12 5l4 15M17 4l3 15',
+  exit: 'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4 M10 8l-4 4 4 4 M6 12h10',
   toc: 'M4 6h16M4 12h10M4 18h13',
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8 M18 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M12 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
   theme: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16 M12 4a8 8 0 0 1 0 16z',

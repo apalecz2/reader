@@ -67,7 +67,7 @@ function SessionPickers() {
   const recs = doc.recordings.filter((r) => r.cleanupId === cleanupId);
   return (
     <div className="session-pickers">
-      <label title="The clean-up read with (skip and reword marks)">
+      <label className="icon-select" title="The clean-up read with (skip and reword marks)">
         <Icon name="page" />
         <select aria-label="Clean-up" value={cleanupId ?? ''} onChange={(e) => {
           if (e.target.value === '+') { showPanel('review'); e.target.value = cleanupId ?? ''; return; }
@@ -78,7 +78,7 @@ function SessionPickers() {
           <option value="+">New clean-up…</option>
         </select>
       </label>
-      <label title="The recording listened from">
+      <label className="icon-select" title="The recording listened from">
         <Icon name="voice" />
         <select aria-label="Recording" value={recordingId ?? ''} onChange={(e) => {
           if (e.target.value === '+') { showPanel('speech'); e.target.value = recordingId ?? ''; return; }
@@ -115,7 +115,7 @@ function PresetPicker() {
   const compact = useWorkspace((s) => s.compact);
   const label = active ? `${active}${modified ? ' (changed)' : ''}` : 'Layout';
   return (
-    <label className="preset-picker" title={compact ? 'Workspace layout: compact while the window is narrow (it comes back when there’s room)' : 'Workspace layout preset'}>
+    <label className="preset-picker icon-select" title={compact ? 'Workspace layout: compact while the window is narrow (it comes back when there’s room)' : 'Workspace layout preset'}>
       <Icon name="layout" />
       <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) applyPreset(e.target.value); e.target.blur(); }}>
         <option value="" hidden>{label}</option>
@@ -209,7 +209,7 @@ function Workspace({ dark }: { dark: boolean }) {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="btn" title="Library (H)" onClick={() => navigate({ page: 'library' })}><Icon name="library" /><span>Library</span></button>
+        <button className="btn exit-btn" title="Close book and back to the library (H)" aria-label="Back to library" onClick={() => navigate({ page: 'library' })}><Icon name="exit" /><span>Library</span></button>
         <div className="top-title" title={title}>{title || ''}</div>
         <SessionPickers />
         {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back">Server unreachable</span>}
