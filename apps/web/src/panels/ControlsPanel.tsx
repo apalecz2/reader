@@ -11,6 +11,8 @@ import { useSettings } from '../state/settings';
 import { Icon } from './icons';
 import { openControlsPanel, setControlsBar } from '../app/workspace';
 import { useVoiceStatus } from '../voice/voiceStatus';
+import { OptionsPopover } from '../app/settingsUi';
+import { PacingOptions } from './readerOptions';
 
 function Progress() {
   const book = useReader((s) => s.book);
@@ -151,6 +153,7 @@ function Controls({ innerRef }: { innerRef?: React.Ref<HTMLDivElement> }) {
             <span>wpm</span>
           </label>
           <PaceReadout />
+          <OptionsPopover id="pacing" title="Pacing options" place="above"><PacingOptions /></OptionsPopover>
         </div>
       </div>
     </div>

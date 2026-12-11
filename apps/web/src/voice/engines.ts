@@ -73,14 +73,14 @@ export interface Engines {
  *
  * Memory: a loaded model worker holds about 2 GB (docs/performance.md). So at most one is
  * loaded at a time (loading one unloads the other), each unloads after the idle time set
- * in Settings, and switching to an engine that doesn't use it unloads it at once. */
+ * in the Voice view, and switching to an engine that doesn't use it unloads it at once. */
 let shared: { serverSynth: ServerSynth; webSynth: WorkerSynth; wasmSynth: WorkerSynth } | null = null;
 
 const idleMs = () => getSettings().voice.unloadAfterMin * 60000;
 
 /** Automatic CPU threads: leave two cores to the rest of the device (at most 4: more barely helps). */
 export const autoThreads = (cores = navigator.hardwareConcurrency || 4): number => Math.max(1, Math.min(4, cores - 2));
-/** CPU threads the model may use (Settings → Read aloud). */
+/** CPU threads the model may use (the Voice view). */
 const cpuThreads = () => getSettings().voice.cpuThreads || autoThreads();
 
 function sharedSynths() {
@@ -115,6 +115,20 @@ function sharedSynths() {
 
 /** The model workers on this device (for the memory readout). */
 export const modelSynths = (): WorkerSynth[] => { const s = sharedSynths(); return [s.webSynth, s.wasmSynth]; };
+
+/** The voice server's synthesizer (for its status). */
+export const serverSynth = (): ServerSynth => sharedSynths().serverSynth;
+
+/** Delete the downloaded model from this device (both workers share the file); it downloads again (325 MB) when next needed.
+ *  Refused while a model is in use (reading aloud or recording). */
+export async function deleteDownloadedModel(): Promise<boolean> {
+  const s = sharedSynths();
+  if ([s.webSynth, s.wasmSynth].some((w) => w.busy() || pinned.has(w))) return false;
+  const gone = await s.webSynth.deleteStored();
+  s.wasmSynth.unload();
+  await s.wasmSynth.checkCached();
+  return gone;
+}
 
 /** Models kept loaded whatever the reader plays: one is saving a book's speech. */
 const pinned = new Set<Synthesizer>();

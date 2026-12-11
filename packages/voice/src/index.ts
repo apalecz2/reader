@@ -1,7 +1,7 @@
 export * from './engine';
 export * from './clarity';
 export { BrowserVoice } from './browser/browserVoice';
-export { KokoroVoice, type KokoroVoiceDeps } from './kokoro/kokoroVoice';
+export { KokoroVoice, type KokoroVoiceDeps, type KokoroStats, type KokoroSegmentStat } from './kokoro/kokoroVoice';
 export * from './kokoro/synth';
 export { ServerSynth } from './kokoro/serverSynth';
 export { WorkerSynth, type WorkerSynthOptions } from './kokoro/workerSynth';

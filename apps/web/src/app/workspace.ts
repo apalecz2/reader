@@ -25,7 +25,7 @@ import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast } from '../state/reader';
 
-export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech';
+export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech' | 'voice';
 
 export interface PanelDef {
   id: PanelId;
@@ -60,8 +60,8 @@ export interface Preset {
 }
 
 /** Views that can live in the side bar (or as tabs). */
-export type SideViewId = 'chapters' | 'review' | 'speech' | 'lab';
-export const SIDE_VIEWS: SideViewId[] = ['chapters', 'review', 'speech', 'lab'];
+export type SideViewId = 'chapters' | 'review' | 'speech' | 'voice' | 'lab';
+export const SIDE_VIEWS: SideViewId[] = ['chapters', 'review', 'speech', 'voice', 'lab'];
 export const isSideView = (id: string): id is SideViewId => (SIDE_VIEWS as string[]).includes(id);
 export interface SideBarState { open: boolean; view: SideViewId; width: number }
 type Homes = Record<SideViewId, 'side' | 'tab'>;
@@ -137,7 +137,7 @@ export type FullSpan = 'side' | 'controls';
 const SPAN_KEY = 'reader:full-span';
 
 function loadSide(): { side: SideBarState; homes: Homes } {
-  const homes: Homes = { chapters: 'side', review: 'side', speech: 'side', lab: 'tab' };
+  const homes: Homes = { chapters: 'side', review: 'side', speech: 'side', voice: 'side', lab: 'tab' };
   const side: SideBarState = { open: true, view: 'chapters', width: 280 };
   try {
     const j = JSON.parse(localStorage.getItem(SIDE_KEY) || 'null');

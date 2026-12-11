@@ -124,6 +124,8 @@ export function handleKey(e: KeyboardEvent): boolean {
     return false;
   }
   if (!k.startsWith('Mod+') && (e.ctrlKey || e.metaKey) ) return false;
+  // inside an options popover, keys work its controls (arrows move a slider), not the reader
+  if (!k.startsWith('Mod+') && t && t.closest && t.closest('.options-pop')) return false;
   // let buttons and checkboxes keep native Space/Enter activation
   if ((k === 'Space' || k === 'Enter') && t && t.matches && t.matches('button, input[type="checkbox"], [role="tab"]')) return false;
   const id = index.get(k);

@@ -10,6 +10,8 @@ import { useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { ScrollView } from './ScrollView';
 import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
+import { OptionsPopover } from '../app/settingsUi';
+import { FocalOptions } from './readerOptions';
 
 /** While the natural voice loads, say so over the reader (pressing Play waits for it). */
 function VoiceLoading() {
@@ -91,8 +93,11 @@ export function FocalPanel() {
   return (
     <div className={'focal' + (playing ? ' playing' : '') + (fixation === 'pivot' ? '' : ' no-pivot') + (view === 'scroll' ? ' scroll-mode' : '')}>
       <div className="focal-head">
-        <div className="book-title">{book ? book.title || 'Untitled' : 'No book open'}</div>
-        <div className="chapter-title">{book ? chapter || '' : 'Open a book from the Library'}</div>
+        <div className="focal-titles">
+          <div className="book-title">{book ? book.title || 'Untitled' : 'No book open'}</div>
+          <div className="chapter-title">{book ? chapter || '' : 'Open a book from the Library'}</div>
+        </div>
+        <OptionsPopover id="focal" title="Focal Reader options"><FocalOptions /></OptionsPopover>
       </div>
       <div className="stage">
         {book ? (view === 'scroll' ? <ScrollView /> : <WordDisplay />) : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}

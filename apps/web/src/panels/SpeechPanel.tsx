@@ -230,7 +230,7 @@ function ThisBook() {
         {!running && !done && (pressure === 'serious' || pressure === 'critical') && (
           <small className="warn">
             The computer is under heavy load right now. Closing other heavy apps or tabs first keeps it responsive while recording;
-            {settings.voice.adaptiveLoad ? ' otherwise recording slows down to leave it room.' : ' or turn on “Slow down when the computer is busy” in Settings.'}
+            {settings.voice.adaptiveLoad ? ' otherwise recording slows down to leave it room.' : ' or turn on “Slow down when the computer is busy” in the Voice view.'}
           </small>
         )}
         {state === 'paused' && <small>Paused. Everything recorded so far is kept.</small>}

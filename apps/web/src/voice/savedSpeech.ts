@@ -159,7 +159,7 @@ function watchWhileRecording(on: boolean) {
   else { unwatchPressure?.(); unwatchPressure = null; }
 }
 
-/** How a recording paces itself: the Settings → Read aloud choices, read live so changes apply at once. */
+/** How a recording paces itself: the Voice view's choices, read live so changes apply at once. */
 const newPacer = () => new Pacer({
   load: () => getSettings().voice.renderLoad,
   adaptive: () => getSettings().voice.adaptiveLoad,

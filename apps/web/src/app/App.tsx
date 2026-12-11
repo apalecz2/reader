@@ -42,13 +42,13 @@ function useDarkMode(): boolean {
   return theme === 'system' ? sysDark : theme === 'dark';
 }
 
-/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens Settings. */
+/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens the Voice view. */
 function VoiceChip() {
   const v = useVoiceStatus();
   if (v.phase === 'none' || (!v.enabled && v.phase !== 'loading')) return null;
   return (
     <button className="voice-chip" data-phase={v.phase} title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line}`}
-      onClick={() => ui.openSettings()}>
+      onClick={() => (useWorkspace.getState().api ? showPanel('voice') : ui.openSettings())}>
       <i className="dot" />
       <span>{v.short}</span>
       {v.phase === 'loading' && <LoadBar value={v.progress} />}

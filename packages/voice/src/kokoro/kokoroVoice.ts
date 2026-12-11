@@ -77,6 +77,36 @@ export interface KokoroVoiceDeps {
 
 interface LogEntry { t: number; type: string; [k: string]: unknown }
 
+/** One passage the voice made (or took from its cache). */
+export interface KokoroSegmentStat {
+  /** First and last word index. */
+  s: number; e: number;
+  /** Kokoro speed it was made at. */
+  ks: number;
+  /** Seconds of audio, and how long making it took (ms; ~0 when cached). */
+  audioS: number; synthMs: number;
+  cached: boolean;
+  /** When it arrived (epoch ms). */
+  at: number;
+}
+
+/** A snapshot of the natural voice for the Voice panel. */
+export interface KokoroStats {
+  voice: string;
+  /** Reading aloud now. */
+  active: boolean;
+  /** Kokoro speed and playback rate in use. */
+  ks: number; pb: number;
+  /** Seconds of listening buffered after the current passage, and how far ahead it aims to be. */
+  aheadS: number; targetAheadS: number;
+  /** Passages queued (including the current one). */
+  queued: number;
+  /** Passages kept for replay, and their audio (s). */
+  cachedSegments: number; cachedAudioS: number;
+  /** Most recent passages, oldest first. */
+  recent: KokoroSegmentStat[];
+}
+
 export class KokoroVoice implements VoiceEngine {
   readonly id: string;
   readonly label: string;
@@ -242,6 +272,32 @@ export class KokoroVoice implements VoiceEngine {
       ...this.log.slice(-40).map((e) => `${new Date(e.t).toISOString().slice(11, 23)} ${e.type} ${JSON.stringify({ ...e, t: undefined, type: undefined })}`),
     ];
     return lines.join('\n');
+  }
+
+  /** What the voice is doing, for the Voice panel. */
+  stats(): KokoroStats {
+    const ready = !!this.source;
+    let cachedAudioS = 0;
+    for (const p of this.cache.values()) cachedAudioS += p.data?.audioS ?? 0;
+    const recent: KokoroSegmentStat[] = [];
+    for (const e of this.log) {
+      if (e.type !== 'seg' || e.unavailable) continue;
+      recent.push({ s: e.s as number, e: e.e as number, ks: e.ks as number, audioS: e.audio as number, synthMs: e.synthMs as number, cached: !!e.cached, at: e.t });
+    }
+    const playing = this.active && this.cur?.data && !this.cur.silent ? this.cur.data : null;
+    const ks = playing ? playing.ks : ready ? this.chooseKs() : this.lastKs || KS_NATURAL;
+    return {
+      voice: this.voice(),
+      active: this.active,
+      ks,
+      pb: ready ? clamp(this.factor() / ks, PB_MIN, PB_MAX) : this.lastPb || 1,
+      aheadS: this.active ? this.aheadSeconds() : 0,
+      targetAheadS: ready ? this.targetAhead() : 0,
+      queued: this.queue.length,
+      cachedSegments: this.cache.size,
+      cachedAudioS,
+      recent: recent.slice(-30),
+    };
   }
 
   /** The synthesizer's state (status, download progress, device, speed) for Settings. */

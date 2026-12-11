@@ -10,6 +10,7 @@ import { OriginalPanel } from '../panels/OriginalPanel';
 import { ReviewPanel } from '../panels/ReviewPanel';
 import { VoiceLabPanel } from '../panels/VoiceLabPanel';
 import { SpeechPanel } from '../panels/SpeechPanel';
+import { VoicePanel } from '../panels/VoicePanel';
 import type { PanelDef, PanelId, SideViewId } from './workspace';
 
 export const PANEL_DEFS: PanelDef[] = [
@@ -21,15 +22,16 @@ export const PANEL_DEFS: PanelDef[] = [
   { id: 'review', title: 'Clean-up', defaultPosition: 'left', size: 380, minWidth: 280, minHeight: 200 },
   { id: 'lab', title: 'Voice Lab', defaultPosition: 'left', size: 440, minWidth: 300, minHeight: 240 },
   { id: 'speech', title: 'Recording', defaultPosition: 'right', size: 380, minWidth: 280, minHeight: 200 },
+  { id: 'voice', title: 'Voice', defaultPosition: 'right', size: 380, minWidth: 280, minHeight: 200 },
 ];
 
 const wrap = (C: FunctionComponent<IDockviewPanelProps>): FunctionComponent<IDockviewPanelProps> => (props) => <div className="panel-root"><C {...props} /></div>;
 
 /** The side views as they show in the side bar (no dockview props). */
 export const SIDE_COMPONENTS: Record<SideViewId, FunctionComponent> = {
-  chapters: ChaptersPanel, review: ReviewPanel, speech: SpeechPanel, lab: VoiceLabPanel,
+  chapters: ChaptersPanel, review: ReviewPanel, speech: SpeechPanel, voice: VoicePanel, lab: VoiceLabPanel,
 };
-export const SIDE_ICONS: Record<SideViewId, string> = { chapters: 'toc', review: 'clean', speech: 'record', lab: 'lab' };
+export const SIDE_ICONS: Record<SideViewId, string> = { chapters: 'toc', review: 'clean', speech: 'record', voice: 'gauge', lab: 'lab' };
 
 export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelProps>> = {
   focal: wrap(FocalPanel),
@@ -39,4 +41,5 @@ export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelP
   review: wrap(ReviewPanel),
   lab: wrap(VoiceLabPanel),
   speech: wrap(SpeechPanel),
+  voice: wrap(VoicePanel),
 };

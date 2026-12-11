@@ -5,7 +5,11 @@ import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { applyPreset, openControlsPanel, resetLayout, showPanel, toggleControlsBar, toggleFullSpan, toggleSidebar, useWorkspace } from './workspace';
+import {
+  applyPreset, isPanelOpen, openControlsPanel, resetLayout, setControlsBar, showPanel, toggleControlsBar, toggleFullSpan, toggleSidebar, useWorkspace,
+} from './workspace';
+import { openOptions } from './settingsUi';
+import { scrollToVoiceSettings } from '../panels/VoicePanel';
 import { isSaving, newRecording, pauseSaving, startSaving } from '../voice/savedSpeech';
 import { useSession } from '../state/session';
 import { toast } from '../state/reader';
@@ -63,6 +67,7 @@ export function registerAppCommands() {
       },
     },
     { id: 'panel.speech', title: 'Show Recording', category: 'Panels', run: () => showPanel('speech', true) },
+    { id: 'panel.voice', title: 'Show Voice (status, speed and memory)', category: 'Panels', run: () => showPanel('voice', true) },
     { id: 'view.smallerWord', title: 'Smaller word', category: 'View', run: () => setSize(-4) },
     { id: 'view.largerWord', title: 'Larger word', category: 'View', run: () => setSize(4) },
     { id: 'view.fullscreen', title: 'Toggle fullscreen', category: 'View', run: toggleFullscreen },
@@ -125,6 +130,12 @@ export function registerAppCommands() {
       run: () => { const on = !getSettings().clean.apply; useSettings.getState().set('clean', { apply: on }); toast(on ? 'Reading skips accepted marks' : 'Reading everything as printed', 1500); },
     },
     { id: 'settings.open', title: 'Open Settings', category: 'Settings', run: () => ui.openSettings() },
+    { id: 'settings.focal', title: 'Focal Reader options (view, word style, chunks, size, typeface)', category: 'Settings', run: () => { showPanel('focal'); openOptions('focal'); } },
+    {
+      id: 'settings.pacing', title: 'Pacing options (smart pauses, slow start, speed training)', category: 'Settings',
+      run: () => { if (!isPanelOpen('controls')) setControlsBar(true); openOptions('pacing'); },
+    },
+    { id: 'settings.voice', title: 'Voice settings (engine, voice, speed-up, memory)', category: 'Settings', run: scrollToVoiceSettings },
     { id: 'layout.reset', title: 'Reset layout to its preset', category: 'Workspace', run: resetLayout },
     { id: 'palette.open', title: 'Command palette', category: 'App', run: () => ui.openPalette() },
     { id: 'help.shortcuts', title: 'Keyboard shortcuts', category: 'App', run: () => ui.openShortcuts() },

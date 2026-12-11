@@ -66,6 +66,9 @@ export class Renderer {
   resting = false;
   /** How strained the device seemed after the last segment (0 = fine; see pacing.ts). */
   strain = 0;
+  /** This run: when it started rendering (now()), and the words it has stored since. */
+  runStart = 0;
+  runWords = 0;
   private wake: (() => void) | null = null;
   private cursor = 0;
   private jumped = false;
@@ -157,6 +160,8 @@ export class Renderer {
       const info = this.synth.info();
       if (info.status !== 'ready') throw new Error(info.error || `the voice is ${info.status}`);
       this.state = 'rendering';
+      this.runStart = this.now();
+      this.runWords = 0;
       this.emit();
       for (;;) {
         if (gen !== this.gen) return;
@@ -223,6 +228,7 @@ export class Renderer {
     // a segment finished while pausing is still kept
     await this.store.put(seg.key, { words: seg.words.length, starts: audio.starts, speechS: audio.speechS, samples: pcm.length, packets: enc.packets }, enc.description);
     const ms = this.now() - t0;
+    this.runWords += seg.e - seg.s + 1;
     const prev = meta.stats ?? { audioS: 0, renderMs: 0, words: 0 };
     meta.stats = { audioS: prev.audioS + audio.speechS, renderMs: prev.renderMs + ms, words: prev.words + (seg.e - seg.s + 1) };
     const p = this.progress();

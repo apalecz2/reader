@@ -1,5 +1,5 @@
 /* What the natural voice is doing, in words: one description used by the top-bar chip,
- * the loading panel over the reader, the pace readout and Settings, so a wait after
+ * the loading panel over the reader, the pace readout and the Voice view, so a wait after
  * pressing Play always says why ("Downloading the voice model · 137 of 325 MB") and how far
  * along it is. */
 import { useEffect, useReducer } from 'react';
@@ -27,7 +27,7 @@ export interface VoiceStatus {
 
 const MB = (b: number) => Math.round(b / 1e6); // decimal MB, as the model's "325 MB"
 
-const NOT_STORED = ' This browser has no room to store the model (a private window?), so it stays loaded rather than download it again; Settings → Read aloud can unload it.';
+const NOT_STORED = ' This browser has no room to store the model (a private window?), so it stays loaded rather than download it again; the Voice view can unload it.';
 
 /** Rough share of the whole load each stage ends at, so one bar runs 0 → 100% across all steps. */
 function overall(info: SynthInfo): number | null {
@@ -58,8 +58,8 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   const backupReady = backups.some((b) => b.info.status === 'ready');
   const gpu = engine.id === 'kokoro-web';
   const idleNote = unloadAfterMin > 0
-    ? ` To save memory (about 2 GB while loaded) it unloads after ${unloadAfterMin} min without reading aloud; change this in Settings → Read aloud.`
-    : ' It stays loaded (about 2 GB of memory) until you close the tab; Settings → Read aloud can unload it when idle.';
+    ? ` To save memory (about 2 GB while loaded) it unloads after ${unloadAfterMin} min without reading aloud; change this in the Voice view.`
+    : ' It stays loaded (about 2 GB of memory) until you close the tab; the Voice view can unload it when idle.';
   const base = { where, engine } as const;
 
   if (where === 'server') {
@@ -117,7 +117,7 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
 }
 
 /** The engine the reader uses now, or will use on the next play. */
-function activeEngine(): VoiceEngine {
+export function activeEngine(): VoiceEngine {
   return useReader.getState().playing ? player.currentEngine() : player.pickEngine();
 }
 

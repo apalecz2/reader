@@ -65,7 +65,7 @@ export function useCpuPressure(): PressureState | null {
   return useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn); }, cpuPressure);
 }
 
-/** The recording pace choices (Settings → Read aloud, and the Recording panel). */
+/** The recording pace choices (the Voice view, and the Recording panel). */
 export const RENDER_LOAD_OPTIONS = [
   { id: 'gentle', label: 'Gentle (recommended)', short: 'Gentle', note: 'Works about a third of the time, so the computer stays responsive. Slowest.' },
   { id: 'balanced', label: 'Balanced', short: 'Balanced', note: 'Works about two thirds of the time: faster, with occasional stutters on slower computers.' },

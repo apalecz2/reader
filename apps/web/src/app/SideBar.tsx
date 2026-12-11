@@ -1,5 +1,5 @@
 /* The side bar, VS Code–style: an activity bar of view icons at the far left, and beside it the side
- * bar showing one view at a time (Chapters, Clean-up, Recording, Voice Lab), resizable, toggled with
+ * bar showing one view at a time (Chapters, Clean-up, Recording, Voice, Voice Lab), resizable, toggled with
  * ⌘/Ctrl+B. Each view lives either here or as a tab in the layout (moved with the buttons in either
  * place). Views stay mounted once shown, so switching keeps their state. */
 import { useEffect, useRef, useState } from 'react';
