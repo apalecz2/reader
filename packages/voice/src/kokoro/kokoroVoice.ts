@@ -92,7 +92,6 @@ export interface KokoroSegmentStat {
 
 /** A snapshot of the natural voice for the Voice panel. */
 export interface KokoroStats {
-  voice: string;
   /** Reading aloud now. */
   active: boolean;
   /** Kokoro speed and playback rate in use. */
@@ -287,7 +286,6 @@ export class KokoroVoice implements VoiceEngine {
     const playing = this.active && this.cur?.data && !this.cur.silent ? this.cur.data : null;
     const ks = playing ? playing.ks : ready ? this.chooseKs() : this.lastKs || KS_NATURAL;
     return {
-      voice: this.voice(),
       active: this.active,
       ks,
       pb: ready ? clamp(this.factor() / ks, PB_MIN, PB_MAX) : this.lastPb || 1,

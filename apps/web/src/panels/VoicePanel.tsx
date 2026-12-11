@@ -66,10 +66,6 @@ function Now({ engine }: { engine: VoiceEngine }) {
           {kokoro && device && st.phase === 'idle' && (
             <button className="btn" onClick={() => void kokoro.prepare()}>{info?.cached ? 'Load now' : 'Download now (325 MB)'}</button>
           )}
-          {kokoro && device && st.phase === 'ready' && (
-            <button className="btn" title="Frees about 2 GB of memory; it loads again in a few seconds when you next read aloud"
-              onClick={() => { player.pause(); kokoro.unload(); toast('Voice unloaded · memory freed', 1600); }}>Unload now</button>
-          )}
           <button className="btn" onClick={() => scrollToVoiceSettings()}>Voice settings</button>
         </div>
       </div>
@@ -149,7 +145,7 @@ function Recording() {
   const index = useReader((s) => s.index);
   const wpm = useSettings((s) => s.settings.reader.wpm);
   const load = useSettings((s) => s.settings.voice.renderLoad);
-  const [tryWpm, setTryWpm] = useState<number | null>(null);
+  const [tryText, setTryText] = useState('');
 
   if (!recording || !store) {
     return (
@@ -171,6 +167,7 @@ function Recording() {
   const elapsed = renderer && renderer.state === 'rendering' && renderer.runStart ? performance.now() - renderer.runStart : 0;
   const measured = elapsed > 45_000 && renderer!.runWords > 0;
   const recordWpm = measured ? renderer!.runWords / (elapsed / 60000) : workWpm * RENDER_DUTY[load];
+  const tryWpm = +tryText > 0 && +tryText !== wpm ? +tryText : null;
   const listen = tryWpm ?? wpm;
   const leftWords = progress.wordsTotal - progress.wordsDone;
   const loadLabel = RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.short ?? load;
@@ -227,8 +224,8 @@ function Recording() {
       {outlook}
       <label className="row">
         <span>Check another pace<small>{tryWpm == null ? 'Using your set pace' : `Checking ${tryWpm} wpm`}</small></span>
-        <input type="number" min={50} max={2000} step={10} value={listen} aria-label="Pace to check, in words per minute"
-          onChange={(e) => { const v = +e.target.value; setTryWpm(v > 0 && v !== wpm ? v : null); }} />
+        <input type="number" min={50} max={2000} step={10} value={tryText} placeholder={String(wpm)} aria-label="Pace to check, in words per minute"
+          onChange={(e) => setTryText(e.target.value)} />
       </label>
       <div className="row-btns">
         {running
@@ -291,8 +288,10 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
   const deleteModel = async () => {
     if (!confirm('Delete the downloaded voice model (325 MB) from this device? It downloads again the next time the natural voice is needed.')) return;
     player.pause();
-    const ok = await deleteDownloadedModel();
-    toast(ok ? 'Voice model deleted from this device' : 'The model is in use (reading aloud or recording): stop it first', 2600);
+    const res = await deleteDownloadedModel();
+    toast(res === 'deleted' ? 'Voice model deleted from this device'
+      : res === 'in-use' ? 'The model is in use (reading aloud or recording): stop it first'
+      : 'No downloaded model was found on this device', 2600);
     onStorageChanged();
   };
   const copyLog = async () => {

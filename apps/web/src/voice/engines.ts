@@ -121,13 +121,13 @@ export const serverSynth = (): ServerSynth => sharedSynths().serverSynth;
 
 /** Delete the downloaded model from this device (both workers share the file); it downloads again (325 MB) when next needed.
  *  Refused while a model is in use (reading aloud or recording). */
-export async function deleteDownloadedModel(): Promise<boolean> {
+export async function deleteDownloadedModel(): Promise<'deleted' | 'in-use' | 'not-stored'> {
   const s = sharedSynths();
-  if ([s.webSynth, s.wasmSynth].some((w) => w.busy() || pinned.has(w))) return false;
+  if ([s.webSynth, s.wasmSynth].some((w) => w.busy() || pinned.has(w))) return 'in-use';
   const gone = await s.webSynth.deleteStored();
   s.wasmSynth.unload();
   await s.wasmSynth.checkCached();
-  return gone;
+  return gone ? 'deleted' : 'not-stored';
 }
 
 /** Models kept loaded whatever the reader plays: one is saving a book's speech. */

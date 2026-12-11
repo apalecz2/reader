@@ -42,6 +42,7 @@ const useOptions = create<{ open: OptionsId | null; anchored: boolean }>(() => (
 /** Open (or close, with null) a panel's options popover. It opens once its button is on screen
  *  (the panel may be opening); if no button shows up soon, the request is dropped. */
 export function openOptions(id: OptionsId | null) {
+  if (id && useOptions.getState().open === id) return; // already open (and placed)
   useOptions.setState({ open: id, anchored: false });
   if (id) setTimeout(() => { const st = useOptions.getState(); if (st.open === id && !st.anchored) useOptions.setState({ open: null }); }, 1500);
 }
