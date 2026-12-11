@@ -1,0 +1,23 @@
+{
+  "name": "@reader/render",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Renders saved-speech recordings on this machine's GPU (ONNX Runtime on CUDA, or the CPU) and stores them on the reader server",
+  "scripts": {
+    "render": "tsx src/cli.ts",
+    "check": "tsx src/check.ts",
+    "bench": "tsx src/bench.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@reader/core": "*",
+    "@reader/shared": "*",
+    "@reader/voice": "*",
+    "esbuild": "^0.28.2",
+    "onnxruntime-node": "^1.31.1",
+    "pdfjs-dist": "^5.0.0",
+    "playwright-core": "^1.65.0",
+    "tsx": "^4.23.15"
+  }
+}

@@ -30,11 +30,15 @@ export const CATEGORIES: Record<string, [string, string]> = {
     "'Book 1, discourse 29, 18'. Leave references to other works (e.g. 'Annals VI 22') as printed."],
   abbreviation: ['Abbreviations', "Abbreviations and symbols a narrator would expand: 'c.' → 'circa', " +
     "'i.e.' → 'that is', '§' → 'section'."],
+  spoken: ['Other spoken forms',
+    'Everything else a narrator would say in words: shortened words and titles, numbers, symbols, units, currency, ' +
+    "dates, ordinals and math: 'Dr.' → 'Doctor', 'Jan.' → 'January', '$5' → 'five dollars', '1990s' → 'nineteen nineties', " +
+    "'3 km' → 'three kilometres', 'Henry VIII' → 'Henry the Eighth', 'x²' → 'x squared'."],
   reword: ['Your rewording', 'A spoken form you typed yourself.'],
 };
 
 /** Categories whose marks are spoken differently instead of skipped. */
-export const REPLACE = new Set(['glued_marker', 'numbering', 'abbreviation', 'reword']);
+export const REPLACE = new Set(['glued_marker', 'numbering', 'abbreviation', 'spoken', 'reword']);
 /** Never offered to models. */
 export const USER_ONLY = new Set(['reword']);
 
@@ -47,6 +51,51 @@ export interface CleanPrefs {
   categories?: string[];
   instructions?: string;
 }
+
+/* ---------------------------------------------------------------- presets */
+export type CleanPresetId = 'trim' | 'spoken';
+
+/** Ways of reading a clean-up can optimize for. Each is a set of categories (plus the default
+ *  instructions); the `spoken` category is what turns on full spoken handling (isFullSpoken). */
+export const CLEAN_PRESETS: Record<CleanPresetId, { label: string; note: string; categories: string[]; instructions: string }> = {
+  trim: {
+    label: 'Trim clutter',
+    note: 'Cuts what isn’t part of the flowing text (page numbers, headers, notes, captions, contents, index, links) ' +
+      'and fixes the few words that read badly.',
+    categories: DEFAULT_ON,
+    instructions: DEFAULT_INSTRUCTIONS,
+  },
+  spoken: {
+    label: 'Read aloud in full',
+    note: 'Trims the same clutter, then writes everything out the way you’d say it: abbreviations, titles, numbers, ' +
+      'symbols, units, money and dates.',
+    categories: [...DEFAULT_ON, 'spoken'],
+    instructions: DEFAULT_INSTRUCTIONS,
+  },
+};
+
+/** The preset these prefs match exactly, or null (custom). */
+export function presetOf(prefs: CleanPrefs): CleanPresetId | null {
+  const have = [...new Set(prefs.categories ?? DEFAULT_ON)].sort().join();
+  for (const [id, p] of Object.entries(CLEAN_PRESETS) as [CleanPresetId, typeof CLEAN_PRESETS.trim][]) {
+    if ([...p.categories].sort().join() === have && (prefs.instructions ?? '') === p.instructions) return id;
+  }
+  return null;
+}
+
+/** "Read aloud in full": every word should sound right spoken, not only the few that read badly. */
+export function isFullSpoken(prefs: CleanPrefs): boolean {
+  return (prefs.categories ?? DEFAULT_ON).includes('spoken');
+}
+
+export const FULL_SPOKEN_RULES = `Read aloud in full (on): the reader wants the whole book to sound right read aloud, the way
+a careful audiobook narrator reads it. Go through every block and reword anything a narrator would not read exactly
+as printed: abbreviations and shortened words, titles, symbols, units, amounts of money, percentages, ordinals,
+decades, years, dates, ranges, fractions, roman numerals and formulas. Write numbers out in words, and years the way
+they are said ('1066' → 'ten sixty-six', '1914–18' → 'nineteen fourteen to nineteen eighteen'). Here "say" may also
+use the full words a shortened form, symbol or unit stands for. Use context for forms with more than one reading
+('St.' → 'Saint' or 'Street'). Leave as printed: ordinary words, and acronyms people say as letters or as a word
+(BBC, NASA). Expect many marks, one per place, each covering only the words that change.`;
 
 export const LEGEND = `Each line is one block of the book:
   #<id> [<tags>] <text>
@@ -90,7 +139,7 @@ export function systemPrompt(prefs: CleanPrefs): string {
   return 'You prepare books for listening and speed reading. You decide which text the reader should SKIP: ' +
     'material that is not part of the flowing text a person would read aloud, following the user\'s ' +
     'preferences. You only point at text by block id; you never rewrite it.\n\n' +
-    `${LEGEND}\n\n${RULES}\n\n${enabledText(prefs)}`;
+    `${LEGEND}\n\n${RULES}\n\n${enabledText(prefs)}` + (isFullSpoken(prefs) ? `\n\n${FULL_SPOKEN_RULES}` : '');
 }
 
 export function tags(b: Block, _kind: string): string {
@@ -203,5 +252,8 @@ export function reviewerSystem(prefs: CleanPrefs): string {
     '- disagree: it is real reading content, the category is wrong, the range cuts into body text, ' +
     "or it doesn't match the user's preferences.\n" +
     'Judge only from the shown text and context. Keep notes under 15 words.\n\n' +
-    `${LEGEND}\n\n${enabledText(prefs)}`;
+    `${LEGEND}\n\n${enabledText(prefs)}` + (isFullSpoken(prefs)
+      ? "\n\nRead aloud in full (on): a spoken form may write numbers in words and use the full words a shortened " +
+        "form, symbol or unit stands for. Agree when it is what a careful narrator would say."
+      : '');
 }

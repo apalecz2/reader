@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+.git
+.data
+data
+deploy/secrets
+prototypes/*/models
+tools/voice-assets/out
+tools/voice-spike/public/models
+**/*.onnx
+**/*.bin
+# espeak-ng's English data: the browser voice needs it (bundled by the web build)
+!packages/voice/assets/espeak-en.bin

@@ -1,7 +1,7 @@
 export * from './engine';
 export * from './clarity';
 export { BrowserVoice } from './browser/browserVoice';
-export { KokoroVoice, type KokoroVoiceDeps } from './kokoro/kokoroVoice';
+export { KokoroVoice, type KokoroVoiceDeps, type KokoroStats, type KokoroSegmentStat } from './kokoro/kokoroVoice';
 export * from './kokoro/synth';
 export { ServerSynth } from './kokoro/serverSynth';
 export { WorkerSynth, type WorkerSynthOptions } from './kokoro/workerSynth';
@@ -13,5 +13,7 @@ export { KOKORO_VOCAB } from './kokoro/vocab';
 export { spokenWord, voiceSegment, voiceSegments, type VoiceSegment } from './kokoro/segments';
 export * from './saved/codec';
 export * from './saved/store';
+export * from './saved/remote';
 export { Renderer, renderProgress, type RenderState, type RenderProgress, type RendererDeps } from './saved/renderer';
+export { Pacer, RENDER_DUTY, MAX_REST_MS, type RenderLoad, type Strain, type Pace, type PacerOptions } from './saved/pacing';
 export { SavedSynth, keySegments, type KeyedSegment, type SavedBinding, type SavedStats, type SavedSynthOptions } from './saved/savedSynth';

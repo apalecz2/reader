@@ -14,6 +14,9 @@ const PATHS: Record<string, string> = {
   open: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   page: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h5',
   library: 'M4 5v15M8 5v15M12 5l4 15M17 4l3 15',
+  more: 'M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z M19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  exit: 'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4 M10 8l-4 4 4 4 M6 12h10',
   toc: 'M4 6h16M4 12h10M4 18h13',
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8 M18 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M12 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
   theme: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16 M12 4a8 8 0 0 1 0 16z',
@@ -22,6 +25,16 @@ const PATHS: Record<string, string> = {
   look: 'M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z M12 6v13.5',
   command: 'M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z',
   layout: 'M3 5h18v14H3z M9 5v14 M15 5v14',
+  panelBottom: 'M3 5h18v14H3z M3 14h18',
+  splitDown: 'M3 5h18v14H3z M3 12h18 M12 14.5v3 M10.5 16l1.5 1.5 1.5-1.5',
+  chevronDown: 'M6 9l6 6 6-6',
+  sidebar: 'M3 5h18v14H3z M9 5v14',
+  clean: 'M4 20l8-8 M14 4l1.2 2.8L18 8l-2.8 1.2L14 12l-1.2-2.8L10 8l2.8-1.2z M18 14l.7 1.3L20 16l-1.3.7L18 18l-.7-1.3L16 16l1.3-.7z',
+  record: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21',
+  gauge: 'M4.5 17a8.5 8.5 0 1 1 15 0 M12 15.5l3.5-4.5 M12 14a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z',
+  lab: 'M9 3h6 M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3 M7.5 15h9',
+  toTab: 'M3 5h18v14H3z M3 9h18 M8 5v4',
+  toSide: 'M3 5h18v14H3z M9 5v14 M15 12h-3 M13.5 10.5L12 12l1.5 1.5',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {

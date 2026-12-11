@@ -1,6 +1,6 @@
 /* PDF loader (text layer only; scanned PDFs have no words). pdf.js is injected with
  * configurePdf() so the host decides how its worker is loaded. */
-import type { PdfBook, PdfDocument, Progress, TocEntry } from '../book';
+import { wordRects, type PdfBook, type PdfDocument, type Progress, type TocEntry } from '../book';
 import { cleanLabel, yieldUI } from './paths';
 
 export interface PdfjsLike {
@@ -43,14 +43,18 @@ export async function loadPdf(file: Blob & { name: string }, onProgress?: Progre
   const measure = defaultMeasure();
   const words: string[] = [];
   const flags: number[] = [];
-  const rects: number[][] = [];
+  // boxes go straight into one flat list (an array per word costs ~5× the memory)
+  const flat: number[] = [];
+  const offs: number[] = [0];
   const pages: { start: number; count: number }[] = [];
 
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();
     const start = words.length;
-    extractPdfWords(tc, measure, words, flags, rects);
+    const pageRects: number[][] = [];
+    extractPdfWords(tc, measure, words, flags, pageRects);
+    for (const r of pageRects) { for (const v of r) flat.push(v); offs.push(flat.length); }
     pages.push({ start, count: words.length - start });
     page.cleanup();
     onProgress?.(0.95 * p / pdf.numPages);
@@ -58,7 +62,8 @@ export async function loadPdf(file: Blob & { name: string }, onProgress?: Progre
   }
 
   const book: PdfBook = {
-    kind: 'pdf', title, author, words, flags: Uint8Array.from(flags), rects, pages, pdf, toc: [],
+    kind: 'pdf', title, author, words, flags: Uint8Array.from(flags),
+    rects: Float32Array.from(flat), rectStart: Uint32Array.from(offs), pages, pdf, toc: [],
     pageOfWord(i: number) {
       let lo = 0, hi = pages.length - 1;
       while (lo < hi) {
@@ -97,8 +102,8 @@ async function flattenOutline(pdf: PdfDocument, book: PdfBook, items: any[], dep
           // XYZ destinations carry a top coordinate: start at first word below it
           if (dest[1] && dest[1].name === 'XYZ' && typeof dest[3] === 'number') {
             for (let k = pg.start; k < pg.start + pg.count; k++) {
-              const r = book.rects[k];
-              if (r && r[1] <= dest[3]) { wi = k; break; } // word's bottom is below the target top
+              const r = wordRects(book, k);
+              if (r.length && r[1] <= dest[3]) { wi = k; break; } // word's bottom is below the target top
             }
           }
           if (pg.count === 0) { // empty page (e.g. image): next page with words

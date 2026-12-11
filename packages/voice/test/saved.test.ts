@@ -5,9 +5,10 @@ import { KokoroVoice } from '../src/kokoro/kokoroVoice';
 import { voiceSegments } from '../src/kokoro/segments';
 import { encodeWav, Listeners, type SynthAudio, type SynthInfo, type SynthRequest, type Synthesizer } from '../src/kokoro/synth';
 import { readWav } from '../src/saved/codec';
-import { Renderer } from '../src/saved/renderer';
+import { Renderer, type RendererDeps } from '../src/saved/renderer';
 import { keySegments, SavedSynth } from '../src/saved/savedSynth';
 import { MemorySegmentStore, normalizeKs, packSegment, profileDir, segmentKey, unpackSegment } from '../src/saved/store';
+import { ReadOnlyStore, RemoteSegmentStore, type SegmentCache, type SegmentRemote } from '../src/saved/remote';
 
 /* ------------------------------------------------------------ fakes */
 let urls = 0;
@@ -104,6 +105,88 @@ describe('saved speech store', () => {
   });
 });
 
+/* ------------------------------------------------------------ server-backed recordings */
+describe('RemoteSegmentStore', () => {
+  const SEG = { words: 2, starts: [0, 0.3], speechS: 0.6, samples: 14400, packets: [new Uint8Array([1, 2, 3])] };
+  const PROFILE = { voice: 'am_eric', ks: 1.3, format: 'opus24' as const };
+  function fakes() {
+    const server = new Map<string, Uint8Array>();
+    let meta: unknown = null;
+    const calls: string[] = [];
+    let down = false;
+    const offline = new Error('offline');
+    const remote: SegmentRemote = {
+      index: async () => { if (down) throw offline; return { meta, sizes: Object.fromEntries([...server].map(([k, v]) => [k, v.byteLength])) }; },
+      put: async (k, d) => { calls.push('put ' + k); server.set(k, d); },
+      get: async (k) => { calls.push('get ' + k); return server.get(k) ?? null; },
+      saveMeta: async (m) => { calls.push('meta'); meta = JSON.parse(JSON.stringify(m)); },
+    };
+    const files = new Map<string, Uint8Array>();
+    let index: { meta: unknown; sizes: Record<string, number> } | null = null;
+    const cache: SegmentCache = {
+      get: async (k) => files.get(k) ?? null,
+      put: async (k, d) => { files.set(k, d); },
+      keys: async () => [...files.keys()],
+      readIndex: async () => index,
+      writeIndex: async (i) => { index = JSON.parse(JSON.stringify(i)); },
+    };
+    const open = () => RemoteSegmentStore.open(remote, { bookId: 'b', title: 'Book', profile: PROFILE, cache, isOffline: (e) => e === offline });
+    return { server, calls, remote, cache, files, open, setDown: (v: boolean) => { down = v; } };
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('saves to the server and the cache; plays from the cache first', async () => {
+    const f = fakes();
+    const a = await f.open();
+    await a.put('k1-2', SEG, new Uint8Array([9, 9]));
+    expect(f.calls).toEqual(['put k1-2', 'meta']);
+    await tick();
+    expect(f.files.has('k1-2')).toBe(true);
+    const b = await f.open();
+    expect(b.has('k1-2')).toBe(true);
+    expect(b.description).toEqual(new Uint8Array([9, 9]));
+    expect((await b.get('k1-2'))!.starts).toEqual([0, 0.3]);
+    expect(f.calls).not.toContain('get k1-2');
+  });
+
+  it('fetches what the cache lacks and forgets what the server lost', async () => {
+    const f = fakes();
+    f.server.set('k2-2', packSegment(SEG));
+    f.server.set('gone-1', packSegment(SEG));
+    const s = await f.open();
+    expect((await s.get('k2-2'))!.speechS).toBeCloseTo(0.6);
+    expect(f.calls).toContain('get k2-2');
+    f.server.delete('gone-1');
+    expect(await s.get('gone-1')).toBeNull();
+    expect(s.has('gone-1')).toBe(false);
+  });
+
+  it('opens read-only from the cache when the server is unreachable', async () => {
+    const f = fakes();
+    const a = await f.open();
+    await a.put('k3-2', SEG, new Uint8Array([1]));
+    await a.saveMeta();
+    await tick();
+    f.server.set('remote-only-1', packSegment(SEG));
+    f.setDown(true);
+    const b = await f.open();
+    expect(b.readOnly).toBe(true);
+    expect(b.has('k3-2')).toBe(true);
+    expect(b.has('remote-only-1')).toBe(false);
+    await expect(b.put('x-1', SEG)).rejects.toBeInstanceOf(ReadOnlyStore);
+  });
+
+  it('lists segments the reading plan no longer uses', async () => {
+    const f = fakes();
+    const s = await f.open();
+    await s.put('a-1', SEG);
+    await s.put('b-1', SEG);
+    expect(s.unused(['a-1'])).toEqual(['b-1']);
+    s.forget(['b-1']);
+    expect(s.count()).toBe(1);
+  });
+});
+
 /* ------------------------------------------------------------ segments */
 describe('voice segments', () => {
   it('match what the scheduler asks for, so saved audio is found by key', async () => {
@@ -130,12 +213,12 @@ describe('voice segments', () => {
 });
 
 /* ------------------------------------------------------------ renderer + saved synth */
-async function renderAll(source = makeSource()) {
+async function renderAll(source = makeSource(), pace?: RendererDeps['pace']) {
   const segments = keySegments(voiceSegments(source));
   const store = new MemorySegmentStore('book', 'Book', { voice: 'am_eric', ks: 1.3, format: 'pcm' });
   const synth = new ToneSynth();
   let stopped = 0;
-  const r = new Renderer(segments, store, synth, { readAudio: readBlob, onStopped: () => { stopped++; } });
+  const r = new Renderer(segments, store, synth, { readAudio: readBlob, onStopped: () => { stopped++; }, pace });
   return { segments, store, synth, r, stopped: () => stopped };
 }
 /** Render the whole book and wait for it. */
@@ -170,6 +253,28 @@ describe('Renderer', () => {
     expect(store.count()).toBe(1);
     await renderDone(r);
     expect(synth.requests.map((q) => q.words[0])).toEqual(['One', 'Seven', 'Thirteen']);
+  });
+
+  it('rests between segments as paced, but not before one playback is waiting for', async () => {
+    let rests = 0;
+    const { segments, store, synth, r } = await renderAll(undefined, () => { rests++; return { restMs: 60_000, strain: 0 }; });
+    const resting = () => new Promise<void>((res) => { const off = r.onChange(() => { if (r.resting) { off(); res(); } }); });
+    let rested = resting();
+    r.start(0);
+    await rested;
+    expect(store.count()).toBe(1);
+    // playback needs the last segment: the rest ends and it is made next
+    const wanted = r.want(segments[2].key);
+    rested = resting();
+    await wanted;
+    expect(store.has(segments[2].key)).toBe(true);
+    await rested;
+    expect(synth.requests.map((q) => q.words[0])).toEqual(['One', 'Thirteen']);
+    // pausing ends a rest at once
+    r.pause();
+    expect(r.resting).toBe(false);
+    expect(r.state).toBe('paused');
+    expect(rests).toBe(2);
   });
 
   it('reports a voice that can’t load as an error', async () => {

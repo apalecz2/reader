@@ -1,0 +1,291 @@
+/* The library: documents, clean-ups and recordings, in SQLite (db.ts) with files beside it:
+ *
+ *   <data>/docs/<docId>/source               the original file
+ *   <data>/docs/<docId>/rec/<recId>/<key>.seg one recording segment (packages/voice packSegment,
+ *                                             stored as is)
+ *
+ * The server never parses books or audio: the browser does, and sends what it found. */
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import type {
+  Cleanup, CleanupCreate, CleanupInfo, DocumentInfo, DocumentPatch, DocumentUpload, RecordingCreate, RecordingIndex, RecordingInfo,
+} from '@reader/shared';
+import { openDb } from './db';
+
+export class NotFound extends Error { constructor(what: string) { super(`no such ${what}`); } }
+export class Conflict extends Error { constructor(message: string, readonly current?: unknown) { super(message); } }
+export class BadRequest extends Error {}
+
+type Row = Record<string, any>;
+
+const ID = /^[a-f0-9]{64}$/;
+
+const cleanupInfo = (r: Row): CleanupInfo => ({
+  id: r.id, documentId: r.document_id, name: r.name, origin: r.origin,
+  createdAt: r.created_at, updatedAt: r.updated_at, rev: r.rev, marks: r.marks,
+});
+
+function recordingInfo(r: Row): RecordingInfo {
+  let meta: Row = {};
+  try { meta = r.meta ? JSON.parse(r.meta) : {}; } catch { /* damaged: treat as empty */ }
+  return {
+    id: r.id, documentId: r.document_id, cleanupId: r.cleanup_id ?? null, voice: r.voice, ks: r.ks, format: r.format,
+    createdAt: r.created_at, updatedAt: r.updated_at, stored: r.stored ?? 0, bytes: r.bytes ?? 0,
+    segments: typeof meta.segments === 'number' ? meta.segments : 0, words: typeof meta.words === 'number' ? meta.words : 0,
+  };
+}
+
+/** Marks in a SkipMapJSON (for the list), without trusting its shape. */
+const countMarks = (map: unknown): number => {
+  const m = (map as { marks?: unknown } | null)?.marks;
+  return Array.isArray(m) ? m.length : 0;
+};
+
+export class Library {
+  readonly db: DatabaseSync;
+
+  constructor(readonly dataDir: string, private now: () => number = Date.now) {
+    this.db = openDb(dataDir);
+  }
+
+  close() { this.db.close(); }
+
+  private docDir(id: string) { return join(this.dataDir, 'docs', id); }
+  private recDir(docId: string, recId: string) { return join(this.docDir(docId), 'rec', recId); }
+  sourcePath(id: string) { return join(this.docDir(id), 'source'); }
+
+  private docRow(id: string): Row {
+    if (!ID.test(id)) throw new NotFound('document');
+    const r = this.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as Row | undefined;
+    if (!r) throw new NotFound('document');
+    return r;
+  }
+
+  private cleanupRow(cid: string): Row {
+    const r = this.db.prepare('SELECT * FROM cleanups WHERE id = ?').get(cid) as Row | undefined;
+    if (!r) throw new NotFound('clean-up');
+    return r;
+  }
+
+  private recordingRow(rid: string): Row {
+    const r = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
+      FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id WHERE r.id = ? GROUP BY r.id`).get(rid) as Row | undefined;
+    if (!r || r.id == null) throw new NotFound('recording');
+    return r;
+  }
+
+  /* ------------------------------------------------------------ documents */
+
+  list(): DocumentInfo[] {
+    const docs = this.db.prepare('SELECT * FROM documents ORDER BY last_opened DESC').all() as Row[];
+    const cleanups = this.db.prepare('SELECT id, document_id, name, origin, created_at, updated_at, rev, marks FROM cleanups ORDER BY created_at').all() as Row[];
+    const recs = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
+      FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id GROUP BY r.id ORDER BY r.created_at`).all() as Row[];
+    return docs.map((d) => this.docInfo(d, cleanups.filter((c) => c.document_id === d.id), recs.filter((r) => r.document_id === d.id)));
+  }
+
+  get(id: string): DocumentInfo {
+    const d = this.docRow(id);
+    const cleanups = this.db.prepare('SELECT id, document_id, name, origin, created_at, updated_at, rev, marks FROM cleanups WHERE document_id = ? ORDER BY created_at').all(id) as Row[];
+    const recs = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
+      FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id WHERE r.document_id = ? GROUP BY r.id ORDER BY r.created_at`).all(id) as Row[];
+    return this.docInfo(d, cleanups, recs);
+  }
+
+  private docInfo(d: Row, cleanups: Row[], recs: Row[]): DocumentInfo {
+    let toc: DocumentInfo['toc'] = [];
+    try { toc = JSON.parse(d.toc); } catch { /* keep empty */ }
+    return {
+      id: d.id, name: d.name, size: d.size, kind: d.kind, title: d.title, author: d.author, words: d.words, toc, cover: d.cover ?? null,
+      addedAt: d.added_at, lastOpened: d.last_opened, finishedAt: d.finished_at ?? null,
+      position: d.pos_index == null ? null : { index: d.pos_index, at: d.pos_at ?? 0 },
+      lastCleanupId: d.last_cleanup_id ?? null, lastRecordingId: d.last_recording_id ?? null,
+      cleanups: cleanups.map(cleanupInfo), recordings: recs.map(recordingInfo),
+    };
+  }
+
+  hasFile(id: string): boolean { return ID.test(id) && existsSync(this.sourcePath(id)); }
+
+  /** Store a document's file; its SHA-256 must be its id. */
+  async putFile(id: string, data: Buffer): Promise<void> {
+    if (!ID.test(id)) throw new BadRequest('a document id is the SHA-256 (hex) of its file');
+    const hash = createHash('sha256').update(data).digest('hex');
+    if (hash !== id) throw new BadRequest(`the file's SHA-256 is ${hash}, not ${id}`);
+    if (this.hasFile(id)) return;
+    await mkdir(this.docDir(id), { recursive: true });
+    const tmp = this.sourcePath(id) + '.' + randomUUID() + '.part';
+    await writeFile(tmp, data);
+    await rename(tmp, this.sourcePath(id));
+  }
+
+  /** Add a document (after its file) or update what was read from it; reading state is kept. */
+  putMeta(id: string, m: DocumentUpload): DocumentInfo {
+    if (!this.hasFile(id)) throw new Conflict('upload the file first');
+    const now = this.now();
+    this.db.prepare(`INSERT INTO documents (id, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET name = excluded.name, size = excluded.size, kind = excluded.kind, title = excluded.title,
+        author = excluded.author, words = excluded.words, toc = excluded.toc, cover = COALESCE(excluded.cover, documents.cover)`)
+      .run(id, m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc), m.cover, now, now);
+    return this.get(id);
+  }
+
+  patch(id: string, p: DocumentPatch): DocumentInfo {
+    const d = this.docRow(id);
+    const set: string[] = [], vals: (string | number | null)[] = [];
+    if (p.position && (d.pos_at == null || p.position.at >= d.pos_at)) {
+      set.push('pos_index = ?', 'pos_at = ?'); vals.push(p.position.index, p.position.at);
+    }
+    if (p.lastOpened !== undefined) { set.push('last_opened = MAX(last_opened, ?)'); vals.push(p.lastOpened); }
+    if (p.finishedAt !== undefined) { set.push('finished_at = ?'); vals.push(p.finishedAt); }
+    if (p.lastCleanupId !== undefined) {
+      if (p.lastCleanupId && this.cleanupRow(p.lastCleanupId).document_id !== id) throw new BadRequest('that clean-up is another document’s');
+      set.push('last_cleanup_id = ?'); vals.push(p.lastCleanupId);
+    }
+    if (p.lastRecordingId !== undefined) {
+      if (p.lastRecordingId && this.recordingRow(p.lastRecordingId).document_id !== id) throw new BadRequest('that recording is another document’s');
+      set.push('last_recording_id = ?'); vals.push(p.lastRecordingId);
+    }
+    if (set.length) this.db.prepare(`UPDATE documents SET ${set.join(', ')} WHERE id = ?`).run(...vals, id);
+    return this.get(id);
+  }
+
+  async remove(id: string): Promise<void> {
+    this.docRow(id);
+    this.db.prepare('DELETE FROM documents WHERE id = ?').run(id);
+    await rm(this.docDir(id), { recursive: true, force: true });
+  }
+
+  /* ------------------------------------------------------------- clean-ups */
+
+  getCleanup(cid: string): Cleanup {
+    const r = this.cleanupRow(cid);
+    let map: unknown = null;
+    try { map = r.map ? JSON.parse(r.map) : null; } catch { /* damaged */ }
+    return { ...cleanupInfo(r), map };
+  }
+
+  createCleanup(docId: string, c: CleanupCreate): Cleanup {
+    this.docRow(docId);
+    let map: string | null = null, marks = 0;
+    if (c.from) {
+      const src = this.cleanupRow(c.from);
+      if (src.document_id !== docId) throw new BadRequest('that clean-up is another document’s');
+      map = src.map; marks = src.marks;
+    }
+    const id = randomUUID(), now = this.now();
+    this.db.prepare(`INSERT INTO cleanups (id, document_id, name, origin, created_at, updated_at, rev, marks, map)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(id, docId, c.name, c.from ? 'copy' : c.origin, now, now, marks, map);
+    return this.getCleanup(id);
+  }
+
+  /** Save marks; `rev` must be the current one (another device may have saved since). */
+  saveCleanup(cid: string, rev: number, map: unknown): CleanupInfo {
+    const now = this.now();
+    const r = this.db.prepare('UPDATE cleanups SET map = ?, marks = ?, rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?')
+      .run(JSON.stringify(map), countMarks(map), now, cid, rev);
+    if (!r.changes) {
+      const cur = this.cleanupRow(cid);
+      throw new Conflict('this clean-up was changed elsewhere', cleanupInfo(cur));
+    }
+    return cleanupInfo(this.cleanupRow(cid));
+  }
+
+  renameCleanup(cid: string, name: string): CleanupInfo {
+    this.cleanupRow(cid);
+    this.db.prepare('UPDATE cleanups SET name = ?, updated_at = ? WHERE id = ?').run(name, this.now(), cid);
+    return cleanupInfo(this.cleanupRow(cid));
+  }
+
+  /** Delete a clean-up and the recordings made from it. */
+  async removeCleanup(cid: string): Promise<void> {
+    const c = this.cleanupRow(cid);
+    const recs = this.db.prepare('SELECT id FROM recordings WHERE cleanup_id = ?').all(cid) as Row[];
+    this.db.prepare('DELETE FROM cleanups WHERE id = ?').run(cid);
+    this.db.prepare('UPDATE documents SET last_cleanup_id = NULL WHERE last_cleanup_id = ?').run(cid);
+    for (const r of recs) {
+      this.db.prepare('UPDATE documents SET last_recording_id = NULL WHERE last_recording_id = ?').run(r.id);
+      await rm(this.recDir(c.document_id, r.id), { recursive: true, force: true });
+    }
+  }
+
+  /* ------------------------------------------------------------ recordings */
+
+  /** A new recording, or the existing one with the same clean-up, voice, speed and format. */
+  createRecording(docId: string, c: RecordingCreate): { info: RecordingInfo; created: boolean } {
+    this.docRow(docId);
+    if (c.cleanupId && this.cleanupRow(c.cleanupId).document_id !== docId) throw new BadRequest('that clean-up is another document’s');
+    const ks = Math.round(c.ks * 100) / 100;
+    const same = this.db.prepare(`SELECT id FROM recordings WHERE document_id = ? AND cleanup_id IS ? AND voice = ? AND ks = ? AND format = ?`)
+      .get(docId, c.cleanupId, c.voice, ks, c.format) as Row | undefined;
+    if (same) return { info: recordingInfo(this.recordingRow(same.id)), created: false };
+    const id = randomUUID(), now = this.now();
+    this.db.prepare(`INSERT INTO recordings (id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, docId, c.cleanupId, c.voice, ks, c.format, now, now);
+    return { info: recordingInfo(this.recordingRow(id)), created: true };
+  }
+
+  recordingIndex(rid: string): RecordingIndex {
+    const r = this.recordingRow(rid);
+    const sizes: Record<string, number> = {};
+    for (const s of this.db.prepare('SELECT key, size FROM segments WHERE recording_id = ?').all(rid) as Row[]) sizes[s.key] = s.size;
+    let meta: unknown = null;
+    try { meta = r.meta ? JSON.parse(r.meta) : null; } catch { /* damaged */ }
+    return { info: recordingInfo(r), meta, sizes };
+  }
+
+  saveRecordingMeta(rid: string, meta: unknown): RecordingInfo {
+    this.recordingRow(rid);
+    this.db.prepare('UPDATE recordings SET meta = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(meta), this.now(), rid);
+    return recordingInfo(this.recordingRow(rid));
+  }
+
+  async putSegment(rid: string, key: string, data: Buffer): Promise<void> {
+    const r = this.recordingRow(rid);
+    const dir = this.recDir(r.document_id, rid);
+    await mkdir(dir, { recursive: true });
+    const file = join(dir, key + '.seg');
+    const tmp = file + '.' + randomUUID() + '.part';
+    await writeFile(tmp, data);
+    await rename(tmp, file);
+    this.db.prepare(`INSERT INTO segments (recording_id, key, size) VALUES (?, ?, ?)
+      ON CONFLICT(recording_id, key) DO UPDATE SET size = excluded.size`).run(rid, key, data.length);
+    this.db.prepare('UPDATE recordings SET updated_at = ? WHERE id = ?').run(this.now(), rid);
+  }
+
+  async getSegment(rid: string, key: string): Promise<Buffer> {
+    const r = this.recordingRow(rid);
+    const has = this.db.prepare('SELECT 1 FROM segments WHERE recording_id = ? AND key = ?').get(rid, key);
+    if (!has) throw new NotFound('segment');
+    try {
+      return await readFile(join(this.recDir(r.document_id, rid), key + '.seg'));
+    } catch {
+      // the file went missing: forget it so it gets saved again
+      this.db.prepare('DELETE FROM segments WHERE recording_id = ? AND key = ?').run(rid, key);
+      throw new NotFound('segment');
+    }
+  }
+
+  /** Delete segments not in `keep` (left over after the clean-up changed). */
+  async pruneRecording(rid: string, keep: string[]): Promise<number> {
+    const r = this.recordingRow(rid);
+    const k = new Set(keep);
+    const gone = (this.db.prepare('SELECT key FROM segments WHERE recording_id = ?').all(rid) as Row[]).map((s) => s.key as string).filter((x) => !k.has(x));
+    const del = this.db.prepare('DELETE FROM segments WHERE recording_id = ? AND key = ?');
+    for (const key of gone) {
+      del.run(rid, key);
+      await rm(join(this.recDir(r.document_id, rid), key + '.seg'), { force: true });
+    }
+    return gone.length;
+  }
+
+  async removeRecording(rid: string): Promise<void> {
+    const r = this.recordingRow(rid);
+    this.db.prepare('DELETE FROM recordings WHERE id = ?').run(rid);
+    this.db.prepare('UPDATE documents SET last_recording_id = NULL WHERE last_recording_id = ?').run(rid);
+    await rm(this.recDir(r.document_id, rid), { recursive: true, force: true });
+  }
+}

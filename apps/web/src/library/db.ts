@@ -1,52 +1,77 @@
-/* Local library: book metadata and file copies in IndexedDB (Dexie), positions in
- * localStorage (synchronous, safe to write on page unload). A book's id is the
- * SHA-256 of its file, so the same book matches across devices once sync exists.
- * This module is the StorageAdapter seam: a synced implementation can replace it. */
+/* This device's cache of the library (the reader server holds the real copy):
+ * documents as last listed, their files (an id is the file's hash, so a cached file never
+ * goes stale) and clean-ups as last loaded. Positions also live in localStorage
+ * (synchronous, safe to write on page unload) and go to the server from there.
+ *
+ * The old local-only library (books, files, skipmaps before the server) stays readable so
+ * it can be moved to the server once (legacy*). */
 import Dexie, { type Table } from 'dexie';
 import type { SkipMapJSON } from '@reader/core';
-import { BookMeta, ReadingPosition, type SummaryRecord } from '@reader/shared';
+import { ReadingPosition, type Cleanup, type DocumentInfo } from '@reader/shared';
+
+/** A book record from the local-only library (before the server). */
+export interface LegacyBook { id: string; name: string; title: string; stored?: boolean }
 
 class LibraryDB extends Dexie {
-  books!: Table<BookMeta, string>;
+  /** Legacy: local-only library. */
+  books!: Table<LegacyBook, string>;
+  /** File blobs by document id (legacy books' files too). */
   files!: Table<Blob, string>;
-  /** Reserved for summaries (built later). */
-  summaries!: Table<SummaryRecord & { key: string }, string>;
-  /** Skip maps (AI clean-up marks and decisions), by book id. */
+  /** Legacy: skip maps by book id. */
   skipmaps!: Table<SkipMapJSON, string>;
+  docs!: Table<DocumentInfo, string>;
+  cleanups!: Table<Cleanup, string>;
 
   constructor() {
     super('reader-library');
-    this.version(1).stores({
-      books: 'id, lastOpened, addedAt',
-      files: '',
-      summaries: 'key, bookId',
-    });
+    this.version(1).stores({ books: 'id, lastOpened, addedAt', files: '', summaries: 'key, bookId' });
     this.version(2).stores({ skipmaps: '' });
+    this.version(3).stores({ summaries: null, docs: 'id', cleanups: 'id, documentId' });
   }
 }
 
 let db: LibraryDB | null = null;
 const getDb = () => (db ??= new LibraryDB());
+const quiet = async <T>(p: Promise<T>, fallback: T): Promise<T> => { try { return await p; } catch (e) { console.warn('library cache:', e); return fallback; } };
 
-export const library = {
-  async all(): Promise<BookMeta[]> { return getDb().books.toArray(); },
-  async get(id: string): Promise<BookMeta | undefined> { return getDb().books.get(id); },
-  async put(meta: BookMeta): Promise<void> { await getDb().books.put(BookMeta.parse(meta)); },
-  async getFile(id: string): Promise<Blob | undefined> { return getDb().files.get(id); },
-  async putFile(id: string, file: Blob): Promise<void> { await getDb().files.put(file, id); },
-  async getSkipMap(id: string): Promise<SkipMapJSON | undefined> { return getDb().skipmaps.get(id); },
-  async putSkipMap(id: string, map: SkipMapJSON): Promise<void> { await getDb().skipmaps.put(map, id); },
-  async remove(id: string): Promise<void> {
-    await getDb().transaction('rw', getDb().books, getDb().files, getDb().skipmaps, async () => {
-      await getDb().books.delete(id);
+export const cache = {
+  docs: () => quiet(getDb().docs.toArray(), [] as DocumentInfo[]),
+  doc: (id: string) => quiet(getDb().docs.get(id), undefined),
+  /** Replace the cached list (removed documents drop out; their files stay until pruned). */
+  async setDocs(list: DocumentInfo[]) {
+    await quiet(getDb().transaction('rw', getDb().docs, async () => {
+      await getDb().docs.clear();
+      await getDb().docs.bulkPut(list);
+    }), undefined);
+  },
+  putDoc: (d: DocumentInfo) => quiet(getDb().docs.put(d), undefined),
+  file: (id: string) => quiet(getDb().files.get(id), undefined),
+  putFile: (id: string, f: Blob) => quiet(getDb().files.put(f, id), undefined),
+  cleanup: (cid: string) => quiet(getDb().cleanups.get(cid), undefined),
+  putCleanup: (c: Cleanup) => quiet(getDb().cleanups.put(c), undefined),
+  async removeDoc(id: string) {
+    await quiet(getDb().transaction('rw', getDb().docs, getDb().files, getDb().cleanups, async () => {
+      await getDb().docs.delete(id);
       await getDb().files.delete(id);
-      await getDb().skipmaps.delete(id);
-    });
+      await getDb().cleanups.where('documentId').equals(id).delete();
+    }), undefined);
     positions.remove(id);
   },
-  /** Ask the browser not to evict stored books under storage pressure. */
+  removeCleanup: (cid: string) => quiet(getDb().cleanups.delete(cid), undefined),
+
+  /* the local-only library, to move to the server */
+  legacyBooks: () => quiet(getDb().books.toArray(), [] as LegacyBook[]),
+  legacySkipMap: (id: string) => quiet(getDb().skipmaps.get(id), undefined),
+  async removeLegacy(id: string) {
+    await quiet(getDb().transaction('rw', getDb().books, getDb().skipmaps, async () => {
+      await getDb().books.delete(id);
+      await getDb().skipmaps.delete(id);
+    }), undefined);
+  },
+
+  /** Ask the browser not to evict the cache under storage pressure. */
   persist(): void {
-    try { navigator.storage?.persist?.(); } catch { /* optional */ }
+    try { void navigator.storage?.persist?.(); } catch { /* optional */ }
   },
 };
 
@@ -59,10 +84,19 @@ export const positions = {
       return r.success ? r.data : null;
     } catch { return null; }
   },
-  set(id: string, index: number): void {
-    try { localStorage.setItem(posKey(id), JSON.stringify({ index, at: Date.now() })); } catch { /* unavailable */ }
+  set(id: string, index: number, at = Date.now()): ReadingPosition {
+    const p = { index, at };
+    try { localStorage.setItem(posKey(id), JSON.stringify(p)); } catch { /* unavailable */ }
+    return p;
   },
   remove(id: string): void {
     try { localStorage.removeItem(posKey(id)); } catch { /* unavailable */ }
+  },
+  /** The newer of this device's and the server's position. */
+  newest(id: string, server: ReadingPosition | null | undefined): ReadingPosition | null {
+    const local = positions.get(id);
+    if (!server) return local;
+    if (!local || server.at > local.at) return server;
+    return local;
   },
 };

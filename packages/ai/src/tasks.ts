@@ -1,5 +1,5 @@
-/* The task registry. Callers run a task by id with an input; where it runs (this
- * browser, or a server job) is the transport's business. New AI features (summaries,
+/* The task registry. Callers run a task by id with an input; where it runs (a reader
+ * server job, or in-process for the eval script and tests) is the transport's business. New AI features (summaries,
  * quizzes) register a task here: input schema, run function. */
 import { SkipCleanInput, SkipCleanResult, type AIProfile, type TaskId } from '@reader/shared';
 import type { z } from 'zod';
@@ -40,7 +40,7 @@ export const skipClean: AITask<SkipCleanInput, SkipCleanResult> = {
     const votes = input.votes ?? 1;
     const marks = await runPipeline(doc, input.prefs, ctx, {
       processor: prof ? buildProcessor(prof, env, votes) : undefined,
-      processorLabel: prof ? `${prof.id} (${prof.type}, ${prof.model}, strategy ${prof.strategy})${votes > 1 ? `, ${votes} votes` : ''}` : undefined,
+      processorLabel: prof ? `${prof.id} (${prof.type}${prof.model ? `, ${prof.model}` : ''})${votes > 1 ? `, ${votes} votes` : ''}` : undefined,
       reviewer: rev ? buildModel(rev, env) : undefined,
       useRules: input.useRules ?? true,
       reviewRules: input.reviewRules,

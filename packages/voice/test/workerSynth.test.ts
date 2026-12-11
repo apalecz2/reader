@@ -87,6 +87,22 @@ describe('WorkerSynth', () => {
     vi.unstubAllGlobals();
   });
 
+  it('deletes the stored model: unloads first, then reports it no longer stored', async () => {
+    const stored = new Set(['http://localhost:3000/models/m.onnx']);
+    vi.stubGlobal('caches', { open: async () => ({ match: async (u: string) => stored.has(u) || undefined, delete: async (u: string) => stored.delete(u) }) });
+    vi.stubGlobal('location', { href: 'http://localhost:3000/' });
+    const { synth, workers } = make();
+    await vi.waitFor(() => expect(synth.info().cached).toBe(true));
+    void synth.prepare();
+    workers[0].ready();
+    expect(await synth.deleteStored()).toBe(true);
+    expect(workers[0].terminated).toBe(true);
+    expect(synth.loaded()).toBe(false);
+    expect(synth.info().cached).toBe(false);
+    expect(await synth.deleteStored()).toBe(false); // nothing left to delete
+    vi.unstubAllGlobals();
+  });
+
   it('stays loaded when the model can’t be stored (reloading would mean downloading it again)', () => {
     const { synth, workers } = make({ idleUnloadMs: 60000 });
     void synth.prepare();

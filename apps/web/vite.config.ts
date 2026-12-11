@@ -6,11 +6,12 @@ import { defineConfig, type Plugin, type Connect } from 'vite';
 
 const require = createRequire(import.meta.url);
 const ORT_DIR = dirname(require.resolve('onnxruntime-web'));
-// Exported by tools/voice-assets/export.py; production hosts it at VITE_VOICE_MODELS_URL.
+// Development only: in production the reader server serves the app, /models/, /api and /voice-api.
+// Exported by tools/voice-assets/export.py.
 const MODELS_DIR = resolve(process.env.READER_MODELS_DIR || join(__dirname, '../../tools/voice-assets/out'));
-// The self-hosted voice server (workers/voice); the app reaches it at /voice-api.
+// The voice server (workers/voice); the app reaches it at /voice-api.
 const VOICE_SERVER = process.env.READER_VOICE_SERVER || 'http://127.0.0.1:8765';
-// The reader server (apps/server: AI jobs incl. claude -p); the app reaches it at /api.
+// The reader server (apps/server: library, AI jobs); the app reaches it at /api.
 const READER_SERVER = process.env.READER_SERVER || 'http://127.0.0.1:8787';
 
 // Cross-origin isolation lets the WASM voice fallback use threads.
@@ -59,7 +60,7 @@ function voiceAssets(): Plugin {
 
 const proxy = {
   '/voice-api': { target: VOICE_SERVER, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/voice-api/, '') },
-  '/api': { target: READER_SERVER, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/api/, '') },
+  '/api': { target: READER_SERVER, changeOrigin: true },
 };
 
 export default defineConfig({

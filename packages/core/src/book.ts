@@ -25,6 +25,9 @@ export interface HtmlSection {
   cssPaths: string[];
   sizeRules: SizeRule[];
   inlineCss: string;
+  /** A long file is split into parts (loaders/html MAX_SECTION_WORDS): 0 or absent for the
+   *  first, 1, 2… for the parts after it, which share its path, stylesheets and heading. */
+  part?: number;
 }
 
 export interface BookBase {
@@ -60,11 +63,39 @@ export interface PdfDocument {
   destroy(): Promise<void> | void;
 }
 
-export interface PdfBook extends BookBase {
+/** Word boxes, [x0, y0, x1, y1] in PDF user space, packed flat: word i's boxes are
+ *  rects[rectStart[i] … rectStart[i + 1]), four numbers each (a word split across glyph
+ *  runs or a line break has more than one). About 20 bytes a word, against ~100 for an
+ *  array per word: a 300,000-word PDF keeps ~6 MB of boxes instead of ~30 MB. */
+export interface WordBoxes {
+  rects: Float32Array;
+  rectStart: Uint32Array;
+}
+
+/** Pack per-word box lists into WordBoxes. */
+export function packRects(list: ArrayLike<number>[]): WordBoxes {
+  let total = 0;
+  for (const r of list) total += r.length;
+  const rects = new Float32Array(total);
+  const rectStart = new Uint32Array(list.length + 1);
+  let o = 0;
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    for (let j = 0; j < r.length; j++) rects[o++] = r[j];
+    rectStart[i + 1] = o;
+  }
+  return { rects, rectStart };
+}
+
+/** Word i's boxes (a view, four numbers per box; empty when out of range). */
+export function wordRects(b: WordBoxes, i: number): Float32Array {
+  if (!(i >= 0 && i < b.rectStart.length - 1)) return b.rects.subarray(0, 0);
+  return b.rects.subarray(b.rectStart[i], b.rectStart[i + 1]);
+}
+
+export interface PdfBook extends BookBase, WordBoxes {
   kind: 'pdf';
   pages: { start: number; count: number }[];
-  /** Per word: one or more [x0, y0, x1, y1] boxes in PDF user space, flattened. */
-  rects: number[][];
   pdf: PdfDocument;
   tocIsPages?: boolean;
   pageOfWord(i: number): number;
@@ -84,4 +115,15 @@ export function sectionOf(book: HtmlBook, i: number): number {
   }
   while (lo < secs.length - 1 && secs[lo].count === 0 && secs[lo + 1].start <= i) lo++;
   return lo;
+}
+
+/** Section holding anchor `frag` of the file at `path` (its first part when the anchor is
+ *  missing or not given; -1 when no section has that path). */
+export function sectionOfAnchor(book: HtmlBook, path: string, frag?: string): number {
+  const first = book.sections.findIndex((s) => s.path === path);
+  if (first < 0 || !frag) return first;
+  for (let k = first; k < book.sections.length && book.sections[k].path === path; k++) {
+    if (book.sections[k].anchors[frag] !== undefined) return k;
+  }
+  return first;
 }

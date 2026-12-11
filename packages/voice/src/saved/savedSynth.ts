@@ -42,7 +42,7 @@ export interface SavedSynthOptions {
 
 export class SavedSynth implements Synthesizer {
   readonly id = 'kokoro-saved';
-  readonly label = 'Natural voice · saved on this device';
+  readonly label = 'Natural voice · recording';
   private listeners = new Listeners();
   private binding: SavedBinding | null = null;
   stats: SavedStats = { hits: 0, waits: 0, live: 0, missing: 0, decodeMs: 0 };
@@ -79,8 +79,8 @@ export class SavedSynth implements Synthesizer {
     // rtf: decoding runs at hundreds × realtime. Reporting it high also keeps the scheduler from
     // splitting the first sentence after play (fast start), which would change its words and key.
     return b
-      ? { status: 'ready', voices: this.opts.voices.includes(voice) ? this.opts.voices : [...this.opts.voices, voice], defaultVoice: voice, device: 'saved on this device', rtf: 100 }
-      : { status: 'unavailable', voices: this.opts.voices, defaultVoice: voice, device: '', rtf: 0, error: 'Nothing is saved for this book.' };
+      ? { status: 'ready', voices: this.opts.voices.includes(voice) ? this.opts.voices : [...this.opts.voices, voice], defaultVoice: voice, device: 'recording', rtf: 100 }
+      : { status: 'unavailable', voices: this.opts.voices, defaultVoice: voice, device: '', rtf: 0, error: 'No recording is loaded.' };
   }
 
   onInfo(fn: () => void) { return this.listeners.add(fn); }

@@ -1,47 +1,31 @@
 /* AI profiles and the job API (v1), shared by the web app, packages/ai and the server.
  *
- * A profile says which model to use and how: provider type, model, strategy, where it
- * runs (transport). Browser profiles run "direct" with the user's own key (BYOK); the
- * server reports the profiles it can run (GET /v1/ai/profiles), including claude -p.
- * A future "managed" profile is just a server profile whose key the operator holds and
- * meters per user: callers don't change. */
+ * AI runs only on the reader server, as jobs (POST /api/v1/jobs); the server forwards model
+ * calls to claude-runner (README, "AI clean-up"). A profile names the model and how to call
+ * it; the server reports the profiles it can run (GET /api/v1/ai/profiles). Browsers never
+ * hold keys. */
 import { z } from 'zod';
 
-export const ProviderType = z.enum(['anthropic', 'openai-compat', 'claude-cli']);
+export const ProviderType = z.enum(['claude-runner']);
 export type ProviderType = z.infer<typeof ProviderType>;
-
-/** Which stored key a direct profile needs (keys live only in this browser). */
-export const KeyRef = z.enum(['anthropic', 'gemini', 'openai', 'openrouter']);
-export type KeyRef = z.infer<typeof KeyRef>;
 
 export const AIProfile = z.object({
   id: z.string(),
   label: z.string(),
   note: z.string().optional(),
   type: ProviderType,
-  model: z.string(),
-  /** json: one JSON reply per window (long-context models); tools: small windows with tool calls. */
-  strategy: z.enum(['json', 'tools']).default('json'),
+  /** Model alias or id (haiku, sonnet, …); the runner profile's default when unset. */
+  model: z.string().optional(),
+  /** claude-runner: the runner profile to call (its profiles.yaml). */
+  runnerProfile: z.string().optional(),
+  /** Characters of blocks per call (default: the whole book in one call). */
   windowChars: z.number().optional(),
-  transport: z.enum(['direct', 'server']),
-  keyRef: KeyRef.optional(),
-  baseUrl: z.string().optional(),
-  tools: z.boolean().optional(),
-  schema: z.boolean().optional(),
-  maxTokens: z.number().optional(),
-  effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional(),
-  /** USD per 1M tokens, for estimates. */
+  /** USD per 1M tokens at API prices, for estimates (a subscription doesn't bill this). */
   priceIn: z.number().optional(),
   priceOut: z.number().optional(),
-  /** Usage is billed to a subscription (claude -p): cost shown is list price only. */
-  subscription: z.boolean().optional(),
-  temperature: z.number().optional(),
-  /** Server profiles: can it run right now, and why not. */
+  /** Can it run right now, and why not (filled in by the server). */
   ready: z.boolean().optional(),
   status: z.string().optional(),
-  /** claude-cli only (server side). */
-  binary: z.string().optional(),
-  maxBudgetUsd: z.number().optional(),
 });
 export type AIProfile = z.infer<typeof AIProfile>;
 
@@ -121,7 +105,7 @@ export const JobInfo = z.object({
 });
 export type JobInfo = z.infer<typeof JobInfo>;
 
-/** Events streamed over SSE (GET /v1/jobs/:id/events). Pipeline events pass through as is. */
+/** Events streamed over SSE (GET /api/v1/jobs/:id/events). Pipeline events pass through as is. */
 export interface JobEvent {
   type: 'log' | 'progress' | 'proposals' | 'usage' | 'state' | 'done' | 'error' | 'cancelled' | string;
   [k: string]: unknown;

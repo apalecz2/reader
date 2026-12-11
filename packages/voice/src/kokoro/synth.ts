@@ -54,6 +54,8 @@ export interface SynthInfo {
   cached?: boolean;
   /** The model was unloaded to free memory; it loads again on the next play. */
   unloaded?: boolean;
+  /** Voice server: reachable, with its model unloaded until a request comes (status 'idle'). */
+  asleep?: boolean;
   /** Phonemes match the Python prototype exactly (see phonemize.ts). */
   exactPhonemes?: boolean;
   error?: string;

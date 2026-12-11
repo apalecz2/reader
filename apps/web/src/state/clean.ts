@@ -1,39 +1,24 @@
-/* Clean-up: the current book's skip map, the reading plan made from it, and AI runs.
+/* Clean-up: the loaded clean-up's marks (a SkipMap), the reading plan made from them, and runs.
  *
- * - A book's skip map lives in IndexedDB by book id and autosaves; marks re-anchor if
- *   the parser changes.
- * - The free rules pass runs the first time a book is opened.
- * - "AI clean" runs the skip-clean task with the chosen profile: in this browser with
- *   the user's own key (direct), or as a job on the reader server (server profiles,
- *   including claude -p). Proposals stream in as pending marks to review.
+ * - A document can have several clean-ups on the server; the session says which one is
+ *   loaded (or none). Its marks autosave there, with the revision they started from, so a
+ *   change made on another device isn't overwritten.
+ * - The free rules run in this browser, only when asked (adding a book doesn't run them).
+ * - AI runs are jobs on the reader server, which calls claude-runner. Their marks go into a
+ *   new clean-up or the loaded one (chosen at the start) as pending marks to review.
+ * - Marks from the user's own AI chat (a pasted reply, packages/ai external.ts) go in the
+ *   same way, as pending marks.
  * - Reading uses only accepted marks (the reading plan), when "apply" is on. */
-import {
-  DIRECT_PROFILES, DirectTransport, Doc, estimateCost, ServerTransport, type AITransport, type CostEstimate,
-} from '@reader/ai';
-import { buildBlocks, buildPlan, SkipMap, type BlocksFile, type Book, type ReadingPlan } from '@reader/core';
-import type { AIProfile, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
+import { Doc, estimateCost, importChatReply, rules, ServerTransport, type ChatImport, type CostEstimate } from '@reader/ai';
+import { buildBlocks, buildPlan, SkipMap, type BlocksFile, type Book, type ReadingPlan, type SkipMapJSON } from '@reader/core';
+import type { AIProfile, CleanupInfo, CleanupOrigin, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
 import { create } from 'zustand';
-import { library } from '../library/db';
+import { api, API, ApiError, useServer } from '../library/api';
+import { cache } from '../library/db';
+import { refreshDoc } from '../library/library';
+import { chooseCleanup, isSample, useSession } from './session';
 import { toast, useReader } from './reader';
 import { getSettings, useSettings } from './settings';
-
-/* ------------------------------------------------------------ secrets (BYOK keys, server token) */
-const SECRETS_KEY = 'reader:ai-secrets';
-export interface Secrets { keys: Record<string, string>; serverToken: string }
-
-export function getSecrets(): Secrets {
-  try {
-    const s = JSON.parse(localStorage.getItem(SECRETS_KEY) || '{}');
-    return { keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, serverToken: typeof s.serverToken === 'string' ? s.serverToken : '' };
-  } catch { return { keys: {}, serverToken: '' }; }
-}
-
-export function setSecrets(patch: Partial<Secrets>) {
-  const next = { ...getSecrets(), ...patch };
-  try { localStorage.setItem(SECRETS_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
-  useClean.setState({ secretsRev: useClean.getState().secretsRev + 1 });
-  void refreshServerProfiles();
-}
 
 /* ------------------------------------------------------------ store */
 export interface RunState {
@@ -48,17 +33,20 @@ export interface RunState {
 }
 
 export type StatusFilter = 'pending' | 'accepted' | 'rejected' | 'all';
+export type SaveState = 'saved' | 'saving' | 'unsaved' | 'readonly';
 
 interface CleanState {
-  bookId: string | null;
+  /** The loaded clean-up (null = none). */
+  cleanup: CleanupInfo | null;
   map: SkipMap | null;
   plan: ReadingPlan | null;
   /** Bumped on every skip-map change (components re-render on it). */
   rev: number;
+  save: SaveState;
   run: RunState;
-  serverProfiles: AIProfile[];
-  serverStatus: string;
-  secretsRev: number;
+  /** AI profiles the server offers (with readiness). */
+  profiles: AIProfile[];
+  profilesStatus: string;
   selected: string | null;
   filter: { status: StatusFilter; category: string };
 }
@@ -66,7 +54,7 @@ interface CleanState {
 const IDLE: RunState = { running: false, label: '', done: 0, total: 0, msg: '', usage: null, log: [], error: null };
 
 export const useClean = create<CleanState>(() => ({
-  bookId: null, map: null, plan: null, rev: 0, run: IDLE, serverProfiles: [], serverStatus: '', secretsRev: 0,
+  cleanup: null, map: null, plan: null, rev: 0, save: 'saved', run: IDLE, profiles: [], profilesStatus: '',
   selected: null, filter: { status: 'pending', category: '' },
 }));
 
@@ -74,40 +62,29 @@ export const useClean = create<CleanState>(() => ({
 export const getPlan = (): ReadingPlan | null => useClean.getState().plan;
 
 /* ------------------------------------------------------------ profiles */
-export function directProfiles(): AIProfile[] {
-  const { keys } = getSecrets();
-  return DIRECT_PROFILES.map((p) => ({
-    ...p, ready: !p.keyRef || !!keys[p.keyRef], status: !p.keyRef || keys[p.keyRef] ? 'ready' : `add your ${p.keyRef} key in Settings → AI`,
-  }));
-}
+const server = () => new ServerTransport({ base: API });
 
-export function allProfiles(): AIProfile[] { return [...directProfiles(), ...useClean.getState().serverProfiles]; }
-export const profileById = (id: string) => allProfiles().find((p) => p.id === id);
-
-function server(): ServerTransport {
-  return new ServerTransport({ base: getSettings().clean.serverUrl, token: getSecrets().serverToken || undefined });
-}
+export const profileById = (id: string) => useClean.getState().profiles.find((p) => p.id === id);
 
 let profilesCtl: AbortController | null = null;
-export async function refreshServerProfiles(): Promise<void> {
+export async function refreshProfiles(): Promise<void> {
   profilesCtl?.abort();
   const ctl = (profilesCtl = new AbortController());
-  const url = getSettings().clean.serverUrl;
-  if (!url) { useClean.setState({ serverProfiles: [], serverStatus: 'No server set.' }); return; }
+  const t = setTimeout(() => ctl.abort(), 6000);
   try {
-    const t = setTimeout(() => ctl.abort(), 4000);
     const list = await server().profiles(ctl.signal);
+    if (ctl !== profilesCtl) return;
+    const ready = list.filter((p) => p.ready).length;
+    useClean.setState({ profiles: list, profilesStatus: ready ? '' : list[0]?.status || 'No AI profiles on the server.' });
+  } catch {
+    if (ctl !== profilesCtl) return;
+    useClean.setState({ profiles: [], profilesStatus: 'The server can’t be reached, so AI clean-up is unavailable.' });
+  } finally {
     clearTimeout(t);
-    if (ctl !== profilesCtl) return;
-    useClean.setState({ serverProfiles: list, serverStatus: `Connected: ${list.filter((p) => p.ready).length} of ${list.length} server profiles ready.` });
-  } catch (e) {
-    if (ctl !== profilesCtl) return;
-    const msg = (e as { status?: number }).status === 401 ? 'The server needs its owner token.' : 'No reader server reachable.';
-    useClean.setState({ serverProfiles: [], serverStatus: msg });
   }
 }
 
-/* ------------------------------------------------------------ book lifecycle */
+/* ------------------------------------------------------------ loading and saving */
 let blocksCache: { book: Book; blocks: Promise<BlocksFile> } | null = null;
 
 /** Blocks for the current book (built once, on demand). */
@@ -120,43 +97,121 @@ export function bookBlocks(): Promise<BlocksFile> | null {
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let unsubMap: (() => void) | null = null;
+let loadSeq = 0;
+/** Saving: one at a time, in order. */
+let saving: Promise<void> = Promise.resolve();
 
 function recomputePlan() {
   const { map } = useClean.getState();
   const book = useReader.getState().book;
-  const apply = getSettings().clean.apply;
-  const plan = map && book && apply ? buildPlan(book, map.spoken()) : null;
+  const plan = map && book && getSettings().clean.apply ? buildPlan(book, map.spoken()) : null;
   useClean.setState({ plan: plan && (plan.skippedCount || plan.say.size) ? plan : null });
 }
 
-async function loadForBook(book: Book | null, bookId: string | null) {
+async function saveNow(map: SkipMap): Promise<void> {
+  const st = useClean.getState();
+  if (st.map !== map || !st.cleanup) return;
+  const c = st.cleanup;
+  useClean.setState({ save: 'saving' });
+  const json = map.toJSON();
+  try {
+    const info = await api.saveCleanup(c.id, c.rev, json);
+    if (useClean.getState().map !== map) return;
+    useClean.setState({ cleanup: info, save: 'saved' });
+    void cache.putCleanup({ ...info, map: json });
+  } catch (e) {
+    if (useClean.getState().map !== map) return;
+    if (e instanceof ApiError && e.status === 409) {
+      toast('This clean-up was changed on another device: loaded its latest version.', 5000);
+      void reload();
+      return;
+    }
+    useClean.setState({ save: 'unsaved' });
+    if (e instanceof ApiError && e.offline) toast('Clean-up changes aren’t saved: the server can’t be reached. They’ll be saved when it’s back.', 5000);
+    else toast(`Couldn’t save the clean-up: ${(e as Error).message}`, 5000);
+  }
+}
+
+function scheduleSave(map: SkipMap, ms = 600) {
+  clearTimeout(saveTimer);
+  useClean.setState({ save: 'unsaved' });
+  saveTimer = setTimeout(() => { saving = saving.then(() => saveNow(map)); }, ms);
+}
+
+/** Save any waiting change now (before switching clean-ups). */
+async function flushSave() {
+  const { map, save } = useClean.getState();
+  clearTimeout(saveTimer);
+  if (map && save === 'unsaved') saving = saving.then(() => saveNow(map));
+  await saving;
+}
+
+/** Load the session's clean-up for the open book. */
+async function load(book: Book | null, docId: string | null, cleanupId: string | null) {
+  const seq = ++loadSeq;
+  await flushSave();
+  if (seq !== loadSeq) return;
   unsubMap?.();
   unsubMap = null;
-  clearTimeout(saveTimer);
   cancelClean();
-  useClean.setState({ bookId, map: null, plan: null, rev: 0, run: IDLE, selected: null });
-  if (!book || !bookId) return;
-  const map = new SkipMap(book, bookId);
-  map.prefs = { categories: getSettings().clean.categories, instructions: getSettings().clean.instructions };
-  let stored = null;
-  try { stored = await library.getSkipMap(bookId); } catch (e) { console.warn('skip map unavailable', e); }
-  if (useReader.getState().book !== book) return;
-  if (stored) {
-    try {
-      const r = map.load(stored);
-      if (r.lost) toast(`${r.lost} clean-up mark${r.lost === 1 ? '' : 's'} no longer match the text`, 3500);
-    } catch (e) { console.warn('could not load skip map', e); }
+  useClean.setState({ cleanup: null, map: null, plan: null, rev: 0, save: 'saved', run: IDLE, selected: null });
+  if (!book || !docId) return;
+  if (!cleanupId) return;
+  let c = null;
+  try {
+    c = await api.cleanup(cleanupId);
+    void cache.putCleanup(c);
+  } catch (e) {
+    c = (e instanceof ApiError && e.offline) ? await cache.cleanup(cleanupId) ?? null : null;
+    if (!c) { toast(`Couldn’t load the clean-up: ${(e as Error).message}`, 5000); return; }
   }
+  if (seq !== loadSeq || useReader.getState().book !== book) return;
+  const map = new SkipMap(book, docId);
+  map.prefs = { categories: getSettings().clean.categories, instructions: getSettings().clean.instructions };
+  if (c.map) {
+    try {
+      const r = map.load(c.map as SkipMapJSON);
+      if (r.lost) toast(`${r.lost} clean-up mark${r.lost === 1 ? '' : 's'} no longer match the text`, 3500);
+    } catch (e) { console.warn('could not load the clean-up', e); }
+  }
+  const offline = !useServer.getState().online;
   unsubMap = map.onChange(() => {
     useClean.setState({ rev: useClean.getState().rev + 1 });
     recomputePlan();
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { void library.putSkipMap(bookId, map.toJSON()).catch((e) => console.warn('could not save skip map', e)); }, 400);
+    if (useClean.getState().save !== 'readonly') scheduleSave(map);
   });
-  useClean.setState({ map, rev: 1 });
+  const { map: _m, ...info } = c;
+  useClean.setState({ cleanup: info, map, rev: 1, save: offline ? 'readonly' : 'saved' });
   recomputePlan();
-  // the free rules pass, once per book
-  if (!stored && getSettings().clean.autoRules && bookId !== 'sample') void runClean({ rulesOnly: true, quiet: true });
+}
+
+async function reload() {
+  const { book, bookId } = useReader.getState();
+  const cid = useClean.getState().cleanup?.id ?? null;
+  unsubMap?.(); unsubMap = null;
+  useClean.setState({ map: null });
+  await load(book, bookId, cid);
+}
+
+/** A new clean-up for the open document, loaded. Returns its map once loaded. */
+async function createAndLoad(name: string, origin: CleanupOrigin): Promise<SkipMap | null> {
+  const docId = useSession.getState().docId;
+  if (!docId || isSample()) { toast('Add a book to your library to keep clean-ups.', 3500); return null; }
+  try {
+    const c = await api.createCleanup(docId, { name, origin });
+    await refreshDoc(docId);
+    chooseCleanup(c.id);
+    // the session change starts the load; wait for it
+    for (let i = 0; i < 100; i++) {
+      const s = useClean.getState();
+      if (s.cleanup?.id === c.id && s.map) return s.map;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return null;
+  } catch (e) {
+    toast(e instanceof ApiError && e.offline ? 'Making a clean-up needs the server, which can’t be reached.' : `Couldn’t make a clean-up: ${(e as Error).message}`, 5000);
+    return null;
+  }
 }
 
 /* ------------------------------------------------------------ runs */
@@ -179,48 +234,57 @@ export async function costEstimate(profileId: string): Promise<CostEstimate | nu
   return estimateCost(Doc.fromJSON(await blocks), { categories: s.categories, instructions: s.instructions }, p);
 }
 
-export async function runClean(o: { rulesOnly?: boolean; quiet?: boolean } = {}): Promise<boolean> {
-  const { map } = useClean.getState();
+const shortDate = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+/** Run the free rules (here) or the chosen AI profile (a server job), into a new clean-up or the loaded one. */
+export async function runClean(o: { rulesOnly?: boolean; quiet?: boolean; into?: 'new' | 'current' } = {}): Promise<boolean> {
   const blocksP = bookBlocks();
-  if (!map || !blocksP) return false;
+  if (!blocksP) return false;
   if (useClean.getState().run.running) { toast('A clean-up run is already going'); return false; }
   const s = getSettings().clean;
   const profile = o.rulesOnly || !s.profile ? null : profileById(s.profile);
-  if (!o.rulesOnly && s.profile && !profile) { toast('That AI profile is not available (Settings → AI)', 3000); return false; }
-  if (profile && profile.ready === false) { toast(`${profile.label}: ${profile.status}`, 3500); return false; }
+  if (!o.rulesOnly && s.profile && !profile) { toast('That AI profile isn’t offered by the server', 3000); return false; }
+  if (profile && profile.ready === false) { toast(`${profile.label}: ${profile.status}`, 4000); return false; }
   const reviewer = !o.rulesOnly && s.reviewer ? profileById(s.reviewer) : undefined;
-  const ctl = (runCtl = new AbortController());
   const label = profile ? profile.label : 'Rules';
+  const into = o.into ?? (useClean.getState().map ? 'current' : 'new');
+
+  const map = into === 'current' && useClean.getState().map
+    ? useClean.getState().map!
+    : await createAndLoad(profile ? `${profile.label} · ${shortDate()}` : 'Rules', profile ? 'ai' : 'rules');
+  if (!map) return false;
+  if (useClean.getState().save === 'readonly') { toast('This clean-up is read-only while the server can’t be reached.', 4000); return false; }
+
+  const ctl = (runCtl = new AbortController());
   const runId = 'run_' + Date.now().toString(36);
-  const bookId = useClean.getState().bookId;
   const set = (patch: Partial<RunState>) => { if (runCtl === ctl) useClean.setState({ run: { ...useClean.getState().run, ...patch } }); };
   useClean.setState({ run: { ...IDLE, running: true, label, msg: 'Preparing the book…' } });
   map.prefs = { categories: s.categories, instructions: s.instructions };
+  const prefs = { categories: s.categories, instructions: s.instructions };
   try {
     const blocks = await blocksP;
-    const input: SkipCleanInput = {
-      doc: blocks as unknown as SkipCleanInput['doc'], prefs: { categories: s.categories, instructions: s.instructions },
-      profile: profile?.id, reviewer: reviewer?.id, useRules: true, known: knownMarks(map),
-    };
-    const viaServer = profile?.transport === 'server' || reviewer?.transport === 'server';
-    if (viaServer && profile && reviewer && profile.transport !== reviewer.transport) {
-      throw new Error('The AI profile and the reviewer must both run in this browser, or both on the server.');
+    let marks: SkipCleanResult['marks'];
+    if (!profile) {
+      const doc = Doc.fromJSON(blocks as never);
+      marks = rules.run(doc, prefs).map((p) => p.toJSON(doc));
+    } else {
+      const input: SkipCleanInput = {
+        doc: blocks as unknown as SkipCleanInput['doc'], prefs, profile: profile.id, reviewer: reviewer?.id, useRules: true, known: knownMarks(map),
+      };
+      const onEvent = (e: JobEvent) => {
+        if (useClean.getState().map !== map) return;
+        if (e.type === 'proposals' && Array.isArray(e.marks)) map.addProposals(e.marks as never, runId);
+        else if (e.type === 'progress') set({ done: Number(e.done) || 0, total: Number(e.total) || 0, msg: String(e.msg ?? '') });
+        else if (e.type === 'usage') set({ usage: e as unknown as RunState['usage'] });
+        else if (e.type === 'log') set({ log: [...useClean.getState().run.log.slice(-40), String(e.msg)], msg: String(e.msg) });
+        else if (e.type === 'state' && e.state === 'queued') set({ msg: 'Waiting for the server…' });
+      };
+      marks = (await server().runTask<SkipCleanResult>('skip-clean', input, { onEvent, signal: ctl.signal })).marks;
     }
-    const transport: AITransport = viaServer ? server()
-      : new DirectTransport({ keys: getSecrets().keys, browser: true, profile: (id) => directProfiles().find((p) => p.id === id) });
-    const onEvent = (e: JobEvent) => {
-      if (useClean.getState().bookId !== bookId) return;
-      if (e.type === 'proposals' && Array.isArray(e.marks)) map.addProposals(e.marks as never, runId);
-      else if (e.type === 'progress') set({ done: Number(e.done) || 0, total: Number(e.total) || 0, msg: String(e.msg ?? '') });
-      else if (e.type === 'usage') set({ usage: e as unknown as RunState['usage'] });
-      else if (e.type === 'log') set({ log: [...useClean.getState().run.log.slice(-40), String(e.msg)], msg: String(e.msg) });
-      else if (e.type === 'state' && e.state === 'queued') set({ msg: 'Waiting for the server…' });
-    };
-    const res = await transport.runTask<SkipCleanResult>('skip-clean', input, { onEvent, signal: ctl.signal });
-    if (useClean.getState().bookId !== bookId) return false;
-    map.finishRun(runId, res.marks as never);
+    if (useClean.getState().map !== map) return false;
+    map.finishRun(runId, marks as never);
     const c = map.counts();
-    set({ running: false, msg: `Done: ${res.marks.length} marks${c.pending ? `, ${c.pending} to review` : ''}.` });
+    set({ running: false, msg: `Done: ${marks.length} marks${c.pending ? `, ${c.pending} to review` : ''}.` });
     if (!o.quiet) toast(`${label}: ${c.pending} mark${c.pending === 1 ? '' : 's'} to review`, 2500);
     return true;
   } catch (e) {
@@ -256,12 +320,12 @@ export function undoClean() {
 
 export function selectMark(id: string | null) { useClean.setState({ selected: id }); }
 
-/** Skip map and blocks as files (the prototype's export formats, usable with the eval CLI). */
+/** Marks and blocks as files (the prototype's export formats, usable with the eval CLI). */
 export async function exportFiles(kind: 'skipmap' | 'blocks') {
   const { map } = useClean.getState();
   const book = useReader.getState().book;
-  if (!map || !book) return;
-  const data = kind === 'skipmap' ? map.toJSON() : await bookBlocks();
+  if (!book || (kind === 'skipmap' && !map)) return;
+  const data = kind === 'skipmap' ? map!.toJSON() : await bookBlocks();
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -270,15 +334,52 @@ export async function exportFiles(kind: 'skipmap' | 'blocks') {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+/** Load marks from a file into the loaded clean-up (or a new one). */
 export async function importSkipMap(file: File) {
-  const map = useClean.getState().map;
+  const map = useClean.getState().map ?? await createAndLoad(file.name.replace(/\.(skipmap\.)?json$/i, '') || 'Imported', 'manual');
   if (!map) return;
   try {
     const r = map.load(JSON.parse(await file.text()));
     toast(`Loaded ${r.total} marks${r.moved ? `, ${r.moved} re-anchored` : ''}${r.lost ? `, ${r.lost} not found` : ''}`, 3000);
+    scheduleSave(map, 0);
+    useClean.setState({ rev: useClean.getState().rev + 1 });
+    recomputePlan();
   } catch (e) {
     toast('Could not load: ' + (e as Error).message, 4000);
   }
+}
+
+/* ------------------------------------------------------------ marks from the user's own AI chat */
+let docCache: { blocks: BlocksFile; doc: Doc } | null = null;
+
+async function bookDoc(): Promise<Doc | null> {
+  const blocks = await bookBlocks();
+  if (!blocks) return null;
+  if (docCache?.blocks !== blocks) docCache = { blocks, doc: Doc.fromJSON(blocks as never) };
+  return docCache.doc;
+}
+
+/** What a pasted chat reply would add (nothing changes). */
+export async function previewChatReply(text: string): Promise<ChatImport | null> {
+  const doc = await bookDoc();
+  return doc ? importChatReply(doc, text) : null;
+}
+
+/** Add a chat reply's marks, as pending marks to review, into a new clean-up or the loaded one. */
+export async function importChatMarks(text: string, o: { into: 'new' | 'current'; name?: string }): Promise<ChatImport | null> {
+  const preview = await previewChatReply(text);
+  if (!preview) return null;
+  if (!preview.proposals.length) { toast('Nothing in that reply could be placed in this book.', 4000); return preview; }
+  const map = o.into === 'current' && useClean.getState().map
+    ? useClean.getState().map!
+    : await createAndLoad(o.name?.trim() || `AI chat · ${shortDate()}`, 'ai');
+  if (!map) return null;
+  if (useClean.getState().save === 'readonly') { toast('This clean-up is read-only while the server can’t be reached.', 4000); return null; }
+  const doc = await bookDoc();
+  const added = map.addProposals(preview.proposals.map((p) => p.toJSON(doc ?? undefined)) as never, null);
+  useClean.setState({ filter: { status: 'pending', category: '' } });
+  toast(`Imported ${added} mark${added === 1 ? '' : 's'} to review${preview.unplaced.length ? ` · ${preview.unplaced.length} couldn’t be placed` : ''}`, 3500);
+  return preview;
 }
 
 /* ------------------------------------------------------------ install */
@@ -286,12 +387,26 @@ let installed = false;
 export function installClean() {
   if (installed) return;
   installed = true;
-  useReader.subscribe((s, p) => { if (s.book !== p.book || s.bookId !== p.bookId) void loadForBook(s.book, s.bookId); });
-  useSettings.subscribe((s, p) => {
-    if (s.settings.clean.apply !== p.settings.clean.apply) recomputePlan();
-    if (s.settings.clean.serverUrl !== p.settings.clean.serverUrl) void refreshServerProfiles();
-  });
-  const { book, bookId } = useReader.getState();
-  if (book) void loadForBook(book, bookId);
-  void refreshServerProfiles();
+  try { localStorage.removeItem('reader:ai-secrets'); } catch { /* keys are never kept in the browser now */ }
+  let lastBook: Book | null = null, lastDoc: string | null = null, lastCleanup: string | null = null, lastDocInfo: unknown = null;
+  const check = () => {
+    const { book } = useReader.getState();
+    const { docId, cleanupId, doc } = useSession.getState();
+    if (book === lastBook && docId === lastDoc && cleanupId === lastCleanup && doc === lastDocInfo) return;
+    const changed = book !== lastBook || docId !== lastDoc || cleanupId !== lastCleanup;
+    const firstDoc = doc !== lastDocInfo && !lastDocInfo;
+    lastBook = book; lastDoc = docId; lastCleanup = cleanupId; lastDocInfo = doc;
+    // the blocks hold their book (words, zip, pages): don't keep the last one alive
+    if (blocksCache && blocksCache.book !== book) { blocksCache = null; docCache = null; }
+    if (changed || firstDoc) {
+      if (!book || !docId || useReader.getState().bookId !== docId) { void load(null, null, null); return; }
+      void load(book, docId, cleanupId);
+    }
+  };
+  useReader.subscribe(check);
+  useSession.subscribe(check);
+  useSettings.subscribe((s, p) => { if (s.settings.clean.apply !== p.settings.clean.apply) recomputePlan(); });
+  window.addEventListener('pagehide', () => { void flushSave(); });
+  check();
+  void refreshProfiles();
 }

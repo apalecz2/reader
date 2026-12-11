@@ -1,0 +1,157 @@
+/* The library API through app.inject: upload with a hash check, reading state, clean-ups
+ * with revisions, recordings and their segments, cascading deletes, and the web routes. */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../src/app';
+import { loadConfig } from '../src/config';
+
+let app: FastifyInstance;
+let dataDir = '';
+let webDir = '';
+
+const FILE = Buffer.from('Once upon a time. The end.');
+const ID = createHash('sha256').update(FILE).digest('hex');
+const META = { name: 'tale.txt', size: FILE.length, kind: 'text', title: 'A Tale', author: 'Me', words: 6, toc: [], cover: null };
+
+beforeAll(async () => {
+  dataDir = mkdtempSync(join(tmpdir(), 'reader-lib-'));
+  webDir = mkdtempSync(join(tmpdir(), 'reader-web-'));
+  writeFileSync(join(webDir, 'index.html'), '<!doctype html><title>app</title>');
+  mkdirSync(join(webDir, 'assets'));
+  writeFileSync(join(webDir, 'assets', 'app-abc.js'), 'console.log(1)');
+  app = await buildApp({ config: loadConfig({ READER_DATA_DIR: dataDir, READER_WEB_DIR: webDir }) });
+});
+afterAll(() => app.close());
+
+const json = (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) =>
+  app.inject({ method: method as 'GET', url: '/api/v1' + url, payload: body as object, headers });
+const raw = (url: string, data: Buffer) =>
+  app.inject({ method: 'PUT', url: '/api/v1' + url, payload: data, headers: { 'content-type': 'application/octet-stream' } });
+
+describe('documents', () => {
+  it('needs the file first, and checks its hash', async () => {
+    expect((await json('PUT', `/documents/${ID}`, META)).statusCode).toBe(409);
+    expect((await raw(`/documents/${'0'.repeat(64)}/file`, FILE)).statusCode).toBe(400);
+    expect((await raw(`/documents/${ID}/file`, FILE)).statusCode).toBe(204);
+    expect((await app.inject({ method: 'HEAD', url: `/api/v1/documents/${ID}/file` })).statusCode).toBe(200);
+    const r = await json('PUT', `/documents/${ID}`, META);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ id: ID, title: 'A Tale', position: null, cleanups: [], recordings: [] });
+    const f = await app.inject({ method: 'GET', url: `/api/v1/documents/${ID}/file` });
+    expect(f.rawPayload.equals(FILE)).toBe(true);
+  });
+
+  it('keeps the newer position', async () => {
+    await json('PATCH', `/documents/${ID}`, { position: { index: 4, at: 200 } });
+    const r = await json('PATCH', `/documents/${ID}`, { position: { index: 1, at: 100 }, lastOpened: 300 });
+    expect(r.json().position).toEqual({ index: 4, at: 200 });
+    expect(r.json().lastOpened).toBeGreaterThanOrEqual(300);
+    expect((await json('GET', '/documents')).json().documents.map((d: any) => d.id)).toEqual([ID]);
+  });
+
+  it('rejects bad input', async () => {
+    expect((await json('PATCH', `/documents/${ID}`, { position: { index: -1, at: 0 } })).statusCode).toBe(400);
+    expect((await json('GET', `/documents/nope`)).statusCode).toBe(404);
+  });
+});
+
+describe('clean-ups', () => {
+  let cid = '';
+  it('creates, saves with revisions, copies, renames', async () => {
+    const c = (await json('POST', `/documents/${ID}/cleanups`, { name: 'Rules', origin: 'rules' })).json();
+    cid = c.id;
+    expect(c).toMatchObject({ name: 'Rules', origin: 'rules', rev: 1, marks: 0, map: null });
+    const map = { format: 'skipmap', marks: [{ id: 'a' }, { id: 'b' }] };
+    expect((await json('PUT', `/cleanups/${cid}`, map)).statusCode).toBe(428);
+    const saved = await json('PUT', `/cleanups/${cid}`, map, { 'if-match': '1' });
+    expect(saved.json()).toMatchObject({ rev: 2, marks: 2 });
+    const stale = await json('PUT', `/cleanups/${cid}`, map, { 'if-match': '1' });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().current.rev).toBe(2);
+    const copy = (await json('POST', `/documents/${ID}/cleanups`, { name: 'Mine', from: cid })).json();
+    expect(copy).toMatchObject({ origin: 'copy', marks: 2, map });
+    expect((await json('PATCH', `/cleanups/${copy.id}`, { name: 'Renamed' })).json().name).toBe('Renamed');
+    expect((await json('GET', `/documents/${ID}`)).json().cleanups.map((x: any) => x.name)).toEqual(['Rules', 'Renamed']);
+  });
+
+  it('is remembered as last used, and forgotten when deleted', async () => {
+    expect((await json('PATCH', `/documents/${ID}`, { lastCleanupId: cid })).json().lastCleanupId).toBe(cid);
+    expect((await json('PATCH', `/documents/${ID}`, { lastCleanupId: 'nope' })).statusCode).toBe(404);
+  });
+
+  describe('recordings', () => {
+    let rid = '';
+    const PROFILE = { voice: 'af_heart', ks: 1.3, format: 'opus24' };
+
+    it('creates one per clean-up and voice settings', async () => {
+      const r = await json('POST', `/documents/${ID}/recordings`, { cleanupId: cid, ...PROFILE });
+      expect(r.statusCode).toBe(201);
+      rid = r.json().id;
+      const again = await json('POST', `/documents/${ID}/recordings`, { cleanupId: cid, ...PROFILE });
+      expect(again.statusCode).toBe(200);
+      expect(again.json().id).toBe(rid);
+      const plain = await json('POST', `/documents/${ID}/recordings`, { cleanupId: null, ...PROFILE });
+      expect(plain.statusCode).toBe(201);
+      expect(plain.json().cleanupId).toBeNull();
+    });
+
+    it('stores segments and details', async () => {
+      const seg = Buffer.from([1, 2, 3, 4, 5]);
+      expect((await raw(`/recordings/${rid}/seg/abc-3`, seg)).statusCode).toBe(204);
+      expect((await raw(`/recordings/${rid}/seg/def-2`, Buffer.from([9]))).statusCode).toBe(204);
+      expect((await raw(`/recordings/${rid}/seg/..%2Fx`, seg)).statusCode).toBe(400);
+      await json('PUT', `/recordings/${rid}/meta`, { voice: 'af_heart', segments: 10, words: 120 });
+      const idx = (await json('GET', `/recordings/${rid}`)).json();
+      expect(idx.sizes).toEqual({ 'abc-3': 5, 'def-2': 1 });
+      expect(idx.info).toMatchObject({ stored: 2, bytes: 6, segments: 10, words: 120, cleanupId: cid });
+      const got = await app.inject({ method: 'GET', url: `/api/v1/recordings/${rid}/seg/abc-3` });
+      expect(got.rawPayload.equals(seg)).toBe(true);
+      expect((await app.inject({ method: 'GET', url: `/api/v1/recordings/${rid}/seg/zzz-1` })).statusCode).toBe(404);
+    });
+
+    it('prunes segments no longer spoken', async () => {
+      expect((await json('POST', `/recordings/${rid}/prune`, { keep: ['abc-3'] })).json()).toEqual({ removed: 1 });
+      expect(Object.keys((await json('GET', `/recordings/${rid}`)).json().sizes)).toEqual(['abc-3']);
+    });
+
+    it('deleting a clean-up deletes its recordings', async () => {
+      await json('PATCH', `/documents/${ID}`, { lastRecordingId: rid });
+      const dir = join(dataDir, 'docs', ID, 'rec', rid);
+      expect(existsSync(dir)).toBe(true);
+      expect((await json('DELETE', `/cleanups/${cid}`)).statusCode).toBe(204);
+      expect(existsSync(dir)).toBe(false);
+      const doc = (await json('GET', `/documents/${ID}`)).json();
+      expect(doc.recordings.map((r: any) => r.cleanupId)).toEqual([null]);
+      expect(doc).toMatchObject({ lastCleanupId: null, lastRecordingId: null });
+    });
+  });
+
+  it('deleting a document deletes everything', async () => {
+    expect((await json('DELETE', `/documents/${ID}`)).statusCode).toBe(204);
+    expect((await json('GET', '/documents')).json().documents).toEqual([]);
+    expect(readdirSync(join(dataDir, 'docs'))).toEqual([]);
+  });
+});
+
+describe('web', () => {
+  it('serves the app, with app routes falling back to index.html, cross-origin isolated', async () => {
+    const r = await app.inject({ method: 'GET', url: '/read/abc?c=none' });
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toContain('<title>app</title>');
+    expect(r.headers['cross-origin-embedder-policy']).toBe('require-corp');
+    expect(r.headers['cross-origin-opener-policy']).toBe('same-origin');
+    const a = await app.inject({ method: 'GET', url: '/assets/app-abc.js' });
+    expect(a.headers['cache-control']).toContain('immutable');
+  });
+
+  it('API and voice paths never fall back to the app', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/v1/nope' })).statusCode).toBe(404);
+    const v = await app.inject({ method: 'GET', url: '/voice-api/api/status' });
+    expect(v.statusCode).toBe(503);
+    expect(v.json().status).toBe('off');
+  });
+});

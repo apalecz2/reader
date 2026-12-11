@@ -1,0 +1,4 @@
+# The CUDA model runner (runner.py). The [cuda,cudnn] extra brings CUDA 12 and cuDNN as pip
+# packages, so no system CUDA toolkit is needed, only an NVIDIA driver.
+onnxruntime-gpu[cuda,cudnn]>=1.32
+numpy

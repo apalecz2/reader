@@ -7,13 +7,12 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./node": "./src/node.ts"
+    "./server": "./src/server.ts"
   },
   "scripts": {
     "eval": "vite-node scripts/eval.ts --"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@reader/shared": "0.1.0",
     "zod": "^4.0.0"
   }

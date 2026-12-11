@@ -10,7 +10,7 @@
  * so span indices line up with the reader. "Follow" mode keeps the current word in
  * view; scrolling or browsing turns it off until the reader asks to return.
  */
-import { dirname, fragmentOf, prepareBody, processWords, resolvePath, sectionOf, type HtmlBook } from '@reader/core';
+import { dirname, fragmentOf, prepareBody, processWords, resolvePath, sectionOf, sectionOfAnchor, type HtmlBook } from '@reader/core';
 
 const CSP = "default-src 'none'; img-src blob: data:; font-src blob: data:; style-src 'unsafe-inline'; media-src blob: data:";
 
@@ -30,6 +30,8 @@ const UI_CSS = `
   #focal-book { max-width: 38em; margin: 0 auto !important; padding: 32px 36px 40vh !important; box-sizing: border-box; }
   .focal-sec { display: flow-root; }
   .focal-sec + .focal-sec { margin-top: 2.5em; padding-top: 2.5em; border-top: 1px solid var(--rule); }
+  /* later parts of a long file split for rendering: one continuous page */
+  .focal-sec.focal-cont { margin-top: 0; padding-top: 0; border-top: 0; }
   img, svg { max-width: 100% !important; }
   img { object-fit: contain; }
   a[href] { cursor: pointer; }
@@ -298,7 +300,7 @@ export class BookView {
     const sec = book.sections[si];
     const body = prepareBody(sec.html, true);
     const el = doc.createElement('section');
-    el.className = 'focal-sec';
+    el.className = sec.part ? 'focal-sec focal-cont' : 'focal-sec';
     el.dataset.si = String(si);
     const cls = body.getAttribute && body.getAttribute('class');
     if (cls) el.className += ' ' + cls; // so body-class rules (e.g. ".poem p") still match
@@ -462,7 +464,14 @@ export class BookView {
     if (!book) return;
     if (!this.doc) { this.ready?.then((ok) => ok && this.browseTo(where)); return; }
     let si = -1;
-    if (where.path) si = book.sections.findIndex((s) => s.path === where.path);
+    if (where.path != null) { // '' is a real path: a single HTML or text file
+      si = sectionOfAnchor(book, where.path, where.frag);
+      // no anchor to go by: the part of that file holding the index, if it is one
+      if (si >= 0 && !where.frag && where.index != null) {
+        const at = sectionOf(book, where.index);
+        if (book.sections[at].path === where.path) si = at;
+      }
+    }
     if (si < 0 && where.index != null) si = sectionOf(book, where.index);
     if (si < 0) return;
     this.setFollow(false);
@@ -491,7 +500,8 @@ export class BookView {
       this.scrollQueued = false;
       if (!this.doc) return;
       this.fill();
-      const at = this.visibleIndex();
+      // following: the view is at the current word, no need to hit-test for it on every word
+      const at = this.follow ? this.index : this.visibleIndex();
       if (at !== this.lastLocation) { this.lastLocation = at; this.api.onLocation(at); }
     });
   }

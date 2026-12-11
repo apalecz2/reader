@@ -1,6 +1,7 @@
 /* Command palette (Ctrl/Cmd+K) and the keyboard shortcuts sheet. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { allCommands, displayKey, keysFor, runCommand } from '../commands/commands';
+import { Icon } from '../panels/icons';
 
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
@@ -33,7 +34,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           {items.map((c, i) => (
             <button key={c.id} className={'palette-item' + (i === sel ? ' sel' : '')} onMouseEnter={() => setSel(i)} onClick={() => run(c.id)}>
               <span className="cat">{c.category}</span><span className="title">{c.title}</span>
-              <span className="keys">{keysFor(c.id).slice(0, 1).map((k) => <kbd key={k}>{displayKey(k)}</kbd>)}</span>
+              <span className="palette-keys">{keysFor(c.id).slice(0, 1).map((k) => <kbd key={k}>{displayKey(k)}</kbd>)}</span>
             </button>
           ))}
           {!items.length && <div className="panel-empty">No matching commands</div>}
@@ -59,7 +60,7 @@ export function ShortcutsSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-card" role="dialog" aria-label="Keyboard shortcuts">
-        <div className="modal-head"><h2>Keyboard shortcuts</h2><button className="icon-btn small" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="modal-head"><h2>Keyboard shortcuts</h2><button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)"><Icon name="close" /></button></div>
         <div className="keys">
           {[...groups].map(([cat, list]) => list.map((x) => (
             <div key={cat + x.title}><span>{x.keys.map((k) => <kbd key={k}>{displayKey(k)}</kbd>)}</span><span>{x.title}</span></div>

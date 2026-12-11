@@ -57,10 +57,27 @@ export class WorkerSynth implements Synthesizer {
     } catch { return false; }
   }
 
+  /** Delete the model stored on this device (unloading it first): the next load downloads it again. */
+  async deleteStored(): Promise<boolean> {
+    this.unload();
+    try {
+      if (typeof caches === 'undefined') return false;
+      const url = new URL(this.opts.modelUrl, (globalThis as { location?: { href: string } }).location?.href ?? 'http://localhost/').href;
+      return await (await caches.open(MODEL_CACHE)).delete(url);
+    } finally {
+      await this.checkCached();
+    }
+  }
+
   /** Change how long the model stays loaded without requests (0 = always). */
   setIdleUnload(ms: number) {
     this.idleMs = Math.max(0, ms);
     this.touch();
+  }
+
+  /** CPU threads for the next load (the loaded model keeps the count it started with). */
+  setThreads(n: number) {
+    this.opts = { ...this.opts, threads: Math.max(1, Math.round(n)) };
   }
 
   /** Is the model loaded (or loading) in a worker now? */

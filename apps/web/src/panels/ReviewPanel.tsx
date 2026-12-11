@@ -1,27 +1,27 @@
-/* Clean-up review: run the rules or an AI profile over the book, then go through the
- * proposed skips and rewordings like a diff. The Original panel shows the same marks on
+/* Clean-up review: run the rules or an AI profile (on the reader server) over the book, into
+ * the loaded clean-up or a new one, then go through the proposed skips and rewordings like a diff. The Original panel shows the same marks on
  * the page. Keys (when this panel has focus): j/k step, a accept, r reject, A/R the
  * whole category, u undo, e edit the spoken form, Escape deselect. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { CATEGORIES, REPLACE, type CostEstimate } from '@reader/ai';
+import { CATEGORIES, CHAT_SOURCE, chatLabel, CLEAN_PRESETS, presetOf, REPLACE, type CleanPresetId, type CostEstimate } from '@reader/ai';
+import { ui } from '../app/appCommands';
 import type { Mark } from '@reader/core';
-import { DEFAULT_CLEAN_CATEGORIES } from '@reader/shared';
 import * as player from '../player/player';
 import {
-  allProfiles, cancelClean, costEstimate, decide, exportFiles, importSkipMap, runClean, selectMark, undoClean,
+  cancelClean, costEstimate, decide, exportFiles, importSkipMap, refreshProfiles, runClean, selectMark, undoClean,
   useClean, visibleMarks, type StatusFilter,
 } from '../state/clean';
 import { useReader } from '../state/reader';
+import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
+import { Icon } from './icons';
 
-const catLabel = (c: string) => CATEGORIES[c]?.[0] ?? c;
+const catLabel = chatLabel;
 const PICKABLE = Object.keys(CATEGORIES).filter((c) => c !== 'reword');
 
 function fmtCost(c: CostEstimate | null): string {
   if (!c) return '';
-  const tok = `${c.calls} call${c.calls === 1 ? '' : 's'}, ~${Math.round(c.inputTokens / 1000)}k tokens in`;
-  if (c.subscription) return `${tok} · uses the server’s Claude subscription`;
-  return c.usd == null ? `${tok} · free (local model)` : `${tok} · about $${c.usd < 0.01 ? c.usd.toFixed(4) : c.usd.toFixed(2)}`;
+  return `${c.calls} call${c.calls === 1 ? '' : 's'}, ~${Math.round(c.inputTokens / 1000)}k tokens in · counts toward your Claude plan’s limits`;
 }
 
 function MarkRow({ m, text, selected }: { m: Mark; text: string; selected: boolean }) {
@@ -37,13 +37,13 @@ function MarkRow({ m, text, selected }: { m: Mark; text: string; selected: boole
       onClick={() => { selectMark(m.id); player.go(m.w0); }}>
       <div className="mark-top">
         <span className={'mark-cat' + (rewording ? ' say' : '')}>{catLabel(m.category)}</span>
-        <span className="mark-src" title={`Proposed by ${m.source}`}>{m.source === 'rule' ? 'rule' : m.source === 'user' ? 'you' : 'AI'}</span>
+        <span className="mark-src" title={`Proposed by ${m.source}`}>{m.source === 'rule' ? 'rule' : m.source === 'user' ? 'you' : m.source === CHAT_SOURCE ? 'your AI' : 'AI'}</span>
         {m.review && <span className={'mark-review ' + m.review.verdict} title={`${m.review.by}: ${m.review.note}`}>{m.review.verdict === 'agree' ? 'reviewed ✓' : 'disputed'}</span>}
         <span className="mark-acts">
           <button className={'icon-btn small' + (m.status === 'accepted' ? ' active' : '')} title="Accept (a)"
-            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'accepted' ? 'pending' : 'accepted'); }}>✓</button>
+            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'accepted' ? 'pending' : 'accepted'); }} aria-label="Accept"><Icon name="check" /></button>
           <button className={'icon-btn small' + (m.status === 'rejected' ? ' active' : '')} title="Reject (r)"
-            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'rejected' ? 'pending' : 'rejected'); }}>✕</button>
+            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'rejected' ? 'pending' : 'rejected'); }} aria-label="Reject"><Icon name="close" /></button>
         </span>
       </div>
       <div className={'mark-text' + (rewording ? '' : ' skip')}>{text}</div>
@@ -66,8 +66,12 @@ export function ReviewPanel() {
   const run = useClean((s) => s.run);
   const selected = useClean((s) => s.selected);
   const filter = useClean((s) => s.filter);
-  const serverProfiles = useClean((s) => s.serverProfiles);
-  const secretsRev = useClean((s) => s.secretsRev);
+  const profiles = useClean((s) => s.profiles);
+  const profilesStatus = useClean((s) => s.profilesStatus);
+  const cleanup = useClean((s) => s.cleanup);
+  const save = useClean((s) => s.save);
+  const docId = useSession((s) => s.docId);
+  const [into, setInto] = useState<'new' | 'current'>('new');
   const clean = useSettings((s) => s.settings.clean);
   const set = useSettings((s) => s.set);
   const [showOpts, setShowOpts] = useState(false);
@@ -75,7 +79,6 @@ export function ReviewPanel() {
   const fileRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const profiles = useMemo(() => allProfiles(), [serverProfiles, secretsRev]); // eslint-disable-line react-hooks/exhaustive-deps
   const marks = useMemo(() => visibleMarks(), [map, rev, filter]); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = useMemo(() => map?.counts() ?? null, [map, rev]);
   const cats = useMemo(() => {
@@ -139,30 +142,51 @@ export function ReviewPanel() {
   const ids = marks.filter((m) => m.status !== 'accepted').map((m) => m.id);
 
   if (!book) return <div className="panel-empty">Open a book to review its clean-up.</div>;
+  if (isSample() || !docId) return <div className="panel-empty">Clean-ups are kept with books in your library. Add a book to make one.</div>;
   const profile = profiles.find((p) => p.id === clean.profile);
+  const preset = presetOf(clean);
+  const usePreset = (id: CleanPresetId) =>
+    set('clean', { categories: [...CLEAN_PRESETS[id].categories], instructions: CLEAN_PRESETS[id].instructions });
+  const target = map ? into : 'new';
   const pct = run.total ? Math.round((run.done / run.total) * 100) : null;
 
   return (
     <div className="review" ref={rootRef} tabIndex={-1} onKeyDown={onKey}>
       <div className="review-run">
+        <div className="review-note">
+          {cleanup
+            ? <>Clean-up: <b>{cleanup.name}</b> · {save === 'saving' ? 'saving…' : save === 'unsaved' ? 'not saved yet' : save === 'readonly' ? 'read-only (server unreachable)' : 'saved'}</>
+            : 'No clean-up loaded: the book reads as printed. Run the rules or an AI profile to make one, or pick one at the top.'}
+        </div>
+        <div className="review-filter" role="radiogroup" aria-label="Clean up for">
+          {(Object.keys(CLEAN_PRESETS) as CleanPresetId[]).map((id) => (
+            <button key={id} role="radio" aria-checked={preset === id} className={'chip' + (preset === id ? ' on' : '')}
+              title={CLEAN_PRESETS[id].note} onClick={() => usePreset(id)}>{CLEAN_PRESETS[id].label}</button>
+          ))}
+          {!preset && <button role="radio" aria-checked className="chip on" title="Your own choice of categories" onClick={() => setShowOpts(true)}>Custom</button>}
+        </div>
+        <div className="review-note">{preset ? CLEAN_PRESETS[preset].note : 'Your own choice of what to skip and reword (⋯).'}</div>
         <div className="review-line">
           <select value={clean.profile} aria-label="AI profile" onChange={(e) => set('clean', { profile: e.target.value })}>
             <option value="">Rules only (free)</option>
-            <optgroup label="In this browser (your key)">
-              {profiles.filter((p) => p.transport !== 'server').map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — needs key' : ''}</option>)}
-            </optgroup>
-            {profiles.some((p) => p.transport === 'server') && (
-              <optgroup label="On the reader server">
-                {profiles.filter((p) => p.transport === 'server').map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — not ready' : ''}</option>)}
-              </optgroup>
-            )}
+            {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — not ready' : ''}</option>)}
           </select>
+          {map && (
+            <select value={target} aria-label="Where the marks go" title="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
+              <option value="new">into a new clean-up</option>
+              <option value="current">into “{cleanup?.name}”</option>
+            </select>
+          )}
           {run.running
             ? <button className="btn" onClick={cancelClean}>Cancel</button>
-            : <button className="btn primary" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile })}>{clean.profile ? 'AI clean' : 'Run rules'}</button>}
-          <button className={'icon-btn small' + (showOpts ? ' active' : '')} title="What to clean" onClick={() => setShowOpts(!showOpts)}>⋯</button>
+            : <button className="btn primary" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile, into: target })}>{clean.profile ? 'AI clean' : 'Run rules'}</button>}
+          <button className={'icon-btn' + (showOpts ? ' active' : '')} title="What to clean" aria-label="What to clean" aria-pressed={showOpts} onClick={() => setShowOpts(!showOpts)}><Icon name="more" /></button>
         </div>
-        {profile && profile.ready === false && <div className="review-note warn">{profile.status}</div>}
+        <div className="review-note">Or use any AI chat you like: <button className="btn link" onClick={() => ui.openChatClean()}>copy a prompt, import its reply…</button></div>
+        {profilesStatus && !(profile && profile.ready === false) && (
+          <div className="review-note warn">AI clean-up: {profilesStatus} <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button></div>
+        )}
+        {profile && profile.ready === false && <div className="review-note warn">{profile.status} <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button></div>}
         {profile && profile.ready !== false && !run.running && <div className="review-note">{profile.note ? profile.note + ' · ' : ''}{fmtCost(cost)}</div>}
         {run.running && (
           <div className="review-note">
@@ -183,16 +207,15 @@ export function ReviewPanel() {
                 </label>
               ))}
             </div>
-            <textarea rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
+            <textarea key={clean.instructions} rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
               onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
             <div className="review-line">
-              <label className="small">Reviewer
+              <label className="field"><span>Reviewer</span>
                 <select value={clean.reviewer} onChange={(e) => set('clean', { reviewer: e.target.value })}>
                   <option value="">None</option>
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
               </label>
-              <button className="btn" onClick={() => set('clean', { categories: [...DEFAULT_CLEAN_CATEGORIES] })}>Defaults</button>
             </div>
           </div>
         )}
@@ -218,12 +241,15 @@ export function ReviewPanel() {
 
       <div className="mark-list">
         {marks.map((m) => <MarkRow key={m.id} m={m} text={textOf(m)} selected={m.id === selected} />)}
-        {!marks.length && <div className="panel-empty">{counts?.total ? 'Nothing here.' : 'No clean-up marks yet. Run the rules or an AI profile above.'}</div>}
+        {!marks.length && map && <div className="panel-empty">{counts?.total ? 'Nothing here.' : 'No marks in this clean-up yet. Run the rules or an AI profile above.'}</div>}
       </div>
 
       <div className="review-foot">
-        <span>{clean.apply ? 'Reading skips accepted marks.' : 'Marks are not applied while reading.'}</span>
-        <button className="btn link" onClick={() => void exportFiles('skipmap')}>Export</button>
+        <label className="apply-toggle" title={clean.apply ? 'Reading skips accepted marks and speaks rewordings' : 'Reading everything as printed'}>
+          <input type="checkbox" checked={clean.apply} onChange={(e) => set('clean', { apply: e.target.checked })} />
+          Skip accepted marks while reading
+        </label>
+        <button className="btn link" disabled={!map} onClick={() => void exportFiles('skipmap')}>Export</button>
         <button className="btn link" onClick={() => fileRef.current?.click()}>Import</button>
         <button className="btn link" onClick={() => void exportFiles('blocks')} title="The book's blocks, for the eval CLI">Blocks</button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden

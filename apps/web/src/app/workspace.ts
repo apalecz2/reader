@@ -12,13 +12,20 @@
  *   - when the workspace is narrow (a phone, a small window) it switches to compact mode: every
  *     open panel as a tab in one group, with dragging into splits and floating off. The full
  *     layout is kept and comes back when there's room, with any panels opened or closed meanwhile;
- *   - choosing a preset always applies it, even the active one, so a changed layout can be reset.
+ *   - choosing a preset always applies it, even the active one, so a changed layout can be reset;
+ *   - the side views (Chapters, Clean-up, Recording, Voice Lab) each live in one of two places:
+ *     the side bar left of the workspace (outside the layout, one view at a time, VS Code–style,
+ *     toggled with ⌘/Ctrl+B), or as a tab in the layout. Never both; each remembers its place;
+ *   - the playback controls are shown one of two ways, never both: the controls bar pinned under
+ *     the workspace (outside the layout, no tab header; toggled like VS Code's panel), or the
+ *     Controls panel, which opens as a split under the active page. Other panels don't open into
+ *     its group, and compact mode keeps it under the tabs.
  */
 import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast } from '../state/reader';
 
-export type PanelId = 'focal' | 'original' | 'library' | 'chapters' | 'settings' | 'review' | 'lab' | 'speech';
+export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech' | 'voice';
 
 export interface PanelDef {
   id: PanelId;
@@ -38,16 +45,58 @@ export interface PresetSpec {
   columns: { panels: PanelId[]; size?: number }[];
 }
 
-export interface Preset { name: string; builtIn: boolean; spec?: PresetSpec; layout?: SerializedDockview }
+export interface Preset {
+  name: string;
+  builtIn: boolean;
+  /** One line on what it's for (the layout picker's and Settings' tooltip). */
+  description?: string;
+  spec?: PresetSpec;
+  layout?: SerializedDockview;
+  /** The controls bar under the workspace: shown or hidden when the preset is applied (unset:
+   *  left as it is). A layout holding the Controls panel never shows the bar. */
+  controls?: 'bar' | 'hidden';
+  /** The side bar: the view it opens on, or closed (unset: left as it is). */
+  sidebar?: SideViewId | 'closed';
+}
 
+/** Views that can live in the side bar (or as tabs). */
+export type SideViewId = 'chapters' | 'review' | 'speech' | 'voice' | 'lab';
+export const SIDE_VIEWS: SideViewId[] = ['chapters', 'review', 'speech', 'voice', 'lab'];
+export const isSideView = (id: string): id is SideViewId => (SIDE_VIEWS as string[]).includes(id);
+export interface SideBarState { open: boolean; view: SideViewId; width: number }
+type Homes = Record<SideViewId, 'side' | 'tab'>;
+const SIDE_KEY = 'reader:sidebar';
+export const SIDE_MIN = 180;
+
+/* The Focal Reader no longer holds the controls (the bar does), so it gets by narrower; Clean-up
+ * and Recording now hold their own settings, so they get more room. */
 export const BUILT_IN_PRESETS: Preset[] = [
-  { name: 'Read', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 240 }, { panels: ['focal'] }, { panels: ['original', 'library'], size: 520 }] } },
-  { name: 'Listen', builtIn: true, spec: { columns: [{ panels: ['focal'] }] } },
-  { name: 'Library', builtIn: true, spec: { columns: [{ panels: ['library'] }, { panels: ['focal'], size: 520 }] } },
-  { name: 'Process', builtIn: true, spec: { columns: [{ panels: ['review', 'library'], size: 380 }, { panels: ['original'] }, { panels: ['focal'], size: 380 }] } },
-  { name: 'Lab', builtIn: true, spec: { columns: [{ panels: ['lab', 'settings'], size: 440 }, { panels: ['focal'] }] } },
-  { name: 'Browse', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 260 }, { panels: ['original'] }, { panels: ['focal'], size: 420 }] } },
+  {
+    name: 'Read', builtIn: true, controls: 'bar', sidebar: 'chapters', description: 'Chapters in the side bar, the Focal Reader and the page side by side',
+    spec: { columns: [{ panels: ['focal'] }, { panels: ['original'], size: 500 }] },
+  },
+  {
+    name: 'Listen', builtIn: true, controls: 'bar', sidebar: 'closed', description: 'Only the Focal Reader and the controls',
+    spec: { columns: [{ panels: ['focal'] }] },
+  },
+  {
+    name: 'Browse', builtIn: true, controls: 'bar', sidebar: 'chapters', description: 'The page in the middle, to follow along or look around',
+    spec: { columns: [{ panels: ['original'] }, { panels: ['focal'], size: 360 }] },
+  },
+  {
+    name: 'Process', builtIn: true, controls: 'bar', sidebar: 'review', description: 'Clean up and record the book (side bar), checked against the page',
+    spec: { columns: [{ panels: ['original'] }, { panels: ['focal'], size: 340 }] },
+  },
+  {
+    // the Lab plays its passages itself, on its own stage: no reader, no controls
+    name: 'Lab', builtIn: true, controls: 'hidden', sidebar: 'closed', description: 'The Voice Lab on its own (it plays its passages itself)',
+    spec: { columns: [{ panels: ['lab'] }] },
+  },
 ];
+
+/** Panels that sit in a split of their own, under a page, rather than as a tab among the others. */
+const BARS: string[] = ['controls'];
+const isBar = (id: string) => BARS.includes(id);
 
 /** Below this workspace width the layout goes compact; at or above WIDE_FROM it comes back. */
 export const COMPACT_BELOW = 760;
@@ -56,6 +105,11 @@ export const WIDE_FROM = 840;
 const MAX_SHARE = 0.4;
 
 const LAYOUT_KEY = 'reader:layout';
+/** Bumped when a stored layout needs fixing up (3: the controls moved out of the layout into the bar;
+ *  4: the side bar, which the presets now use for Chapters and Clean-up). */
+const LAYOUT_VERSION_KEY = 'reader:layout-version';
+const LAYOUT_VERSION = '4';
+const CONTROLS_BAR_KEY = 'reader:controls-bar';
 const CHANGED_KEY = 'reader:layout-changed';
 const PRESETS_KEY = 'reader:presets';
 const ACTIVE_KEY = 'reader:preset';
@@ -68,6 +122,33 @@ interface WorkspaceState {
   modified: boolean;
   /** Narrow workspace: one tab group (see fitToWidth). */
   compact: boolean;
+  /** The controls bar under the workspace is shown (off while the Controls panel is open). */
+  controlsBar: boolean;
+  /** The side bar: open or not, the view it shows, its width. */
+  side: SideBarState;
+  /** Where each side view lives when it's shown: the side bar or a tab. */
+  homes: Homes;
+  /** Which one spans the window: the side bar (full height, the controls bar under the layout
+   *  only) or the controls bar (full width, under the side bar too). */
+  fullSpan: FullSpan;
+}
+
+export type FullSpan = 'side' | 'controls';
+const SPAN_KEY = 'reader:full-span';
+
+function loadSide(): { side: SideBarState; homes: Homes } {
+  const homes: Homes = { chapters: 'side', review: 'side', speech: 'side', voice: 'side', lab: 'tab' };
+  const side: SideBarState = { open: true, view: 'chapters', width: 280 };
+  try {
+    const j = JSON.parse(localStorage.getItem(SIDE_KEY) || 'null');
+    if (j && typeof j === 'object') {
+      if (typeof j.open === 'boolean') side.open = j.open;
+      if (isSideView(j.view)) side.view = j.view;
+      if (typeof j.width === 'number' && isFinite(j.width)) side.width = Math.max(SIDE_MIN, Math.round(j.width));
+      for (const v of SIDE_VIEWS) if (j.homes?.[v] === 'side' || j.homes?.[v] === 'tab') homes[v] = j.homes[v];
+    }
+  } catch { /* defaults */ }
+  return { side, homes };
 }
 
 function loadUserPresets(): Preset[] {
@@ -83,9 +164,15 @@ export const useWorkspace = create<WorkspaceState>(() => ({
   activePreset: localStorage.getItem(ACTIVE_KEY) ?? 'Read',
   modified: localStorage.getItem(CHANGED_KEY) === '1',
   compact: false,
+  controlsBar: localStorage.getItem(CONTROLS_BAR_KEY) !== '0',
+  ...loadSide(),
+  fullSpan: localStorage.getItem(SPAN_KEY) === 'controls' ? 'controls' : 'side',
 }));
 useWorkspace.subscribe((s, prev) => {
   if (s.modified !== prev.modified) { try { localStorage.setItem(CHANGED_KEY, s.modified ? '1' : ''); } catch { /* storage full */ } }
+  if (s.controlsBar !== prev.controlsBar) { try { localStorage.setItem(CONTROLS_BAR_KEY, s.controlsBar ? '1' : '0'); } catch { /* storage full */ } }
+  if (s.fullSpan !== prev.fullSpan) { try { localStorage.setItem(SPAN_KEY, s.fullSpan); } catch { /* storage full */ } }
+  if (s.side !== prev.side || s.homes !== prev.homes) { try { localStorage.setItem(SIDE_KEY, JSON.stringify({ ...s.side, homes: s.homes })); } catch { /* storage full */ } }
 });
 
 let panelDefs: Record<string, PanelDef> = {};
@@ -108,6 +195,7 @@ type Position = NonNullable<Parameters<DockviewApi['addPanel']>[0]['position']>;
 function addPanel(api: DockviewApi, id: PanelId, position?: Position) {
   return api.addPanel({ ...panelOptions(id), position });
 }
+
 
 /** A width hint, capped to a share of the workspace. */
 function fitWidth(api: DockviewApi, px: number) {
@@ -220,19 +308,28 @@ function snapshot(api: DockviewApi): SerializedDockview | null {
   try { return api.toJSON(); } catch { return null; }
 }
 
-/** Every open panel as a tab in one docked group (moved, not re-created: content stays). */
+/** Every open panel as a tab in one docked group (moved, not re-created: content stays), with
+ *  the bars in a row of their own under it. */
 function foldIntoOneGroup(api: DockviewApi) {
-  const panels = [...api.panels];
-  if (!panels.length) return;
-  const active = api.activePanel?.id;
+  const all = [...api.panels];
+  if (!all.length) return;
+  const panels = all.filter((p) => !isBar(p.id));
+  const bars = all.filter((p) => isBar(p.id));
+  const active = api.activePanel && !isBar(api.activePanel.id) ? api.activePanel.id : undefined;
   const order = ORDER();
   panels.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   quietly(() => {
     const docked = panels.find((p) => p.group.api.location.type === 'grid');
     let target = (api.getPanel('focal')?.group.api.location.type === 'grid' ? api.getPanel('focal')!.group : docked?.group) ?? null;
     // everything floats: make a docked group to gather into
-    if (!target) target = api.addGroup();
-    for (const p of panels) if (p.group !== target) p.api.moveTo({ group: target, position: 'center' });
+    if (!target && panels.length) target = api.addGroup();
+    if (target) for (const p of panels) if (p.group !== target) p.api.moveTo({ group: target, position: 'center' });
+    // the bars: one group, as a row under the tabs (when only bars are open, they stay put)
+    const [bar, ...barTabs] = bars;
+    if (bar && target) {
+      bar.api.moveTo({ group: target, position: 'bottom' });
+      for (const p of barTabs) if (p.group !== bar.group) p.api.moveTo({ group: bar.group, position: 'center' });
+    }
     api.getPanel(active ?? 'focal')?.api.setActive();
   });
 }
@@ -253,6 +350,7 @@ function leaveCompact(api: DockviewApi) {
   wideLayout = null;
   quietly(() => {
     if (!loadLayout(api, back)) buildPreset(api, useWorkspace.getState().activePreset);
+    if (!back) setLayoutVersion();
     // panels opened or closed while compact
     for (const p of [...api.panels]) if (!open.includes(p.id as PanelId)) p.api.close();
     for (const id of open) if (!api.getPanel(id)) showPanel(id);
@@ -291,6 +389,10 @@ export function applyPreset(name: string) {
     console.warn('Preset failed; using Read', e);
     build(api, BUILT_IN_PRESETS[0].spec!);
   }
+  // the controls: as the preset has them (the Controls panel, if the layout holds it, wins)
+  if (p.controls && !api.getPanel('controls')) useWorkspace.setState({ controlsBar: p.controls === 'bar' });
+  // the side bar: as the preset has it; side views the layout holds are tabs, the rest live in the side bar
+  syncHomes(api, p.sidebar ? (p.sidebar === 'closed' ? null : p.sidebar) : undefined);
   if (compact) {
     // keep the preset as the full layout, show it folded
     wideLayout = snapshot(api);
@@ -310,13 +412,14 @@ export function resetLayout() {
 }
 
 export function saveCurrentAsPreset(name: string) {
-  const { api, presets, compact } = useWorkspace.getState();
+  const { api, presets, compact, controlsBar } = useWorkspace.getState();
   if (!api || !name.trim()) return;
   // in compact mode, save the full layout, not the folded one
   const layout = (compact ? wideLayout : null) ?? snapshot(api);
   if (!layout) return;
   const user = presets.filter((p) => !p.builtIn && p.name !== name);
-  const next = [...user, { name, builtIn: false, layout }];
+  const { side } = useWorkspace.getState();
+  const next: Preset[] = [...user, { name, builtIn: false, layout, controls: controlsBar ? 'bar' : 'hidden', sidebar: side.open ? side.view : 'closed' }];
   localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
   localStorage.setItem(ACTIVE_KEY, name);
   useWorkspace.setState({ presets: [...BUILT_IN_PRESETS.filter((b) => b.name !== name), ...next], activePreset: name, modified: false });
@@ -339,10 +442,23 @@ export function restoreLayout(api: DockviewApi) {
     if (saved) console.warn('Saved layout invalid; using the preset');
     applyPreset(useWorkspace.getState().activePreset || 'Read');
     if (!api.panels.length) build(api, BUILT_IN_PRESETS[0].spec!);
-  }
+  } else if (localStorage.getItem(LAYOUT_VERSION_KEY) !== LAYOUT_VERSION) {
+    // a layout from before the side bar: start from the preset, which puts Chapters / Clean-up there
+    applyPreset(useWorkspace.getState().activePreset || 'Read');
+  } else syncHomes(api);
+  setLayoutVersion();
+  // the panel and the bar are never both shown
+  if (api.getPanel('controls')) useWorkspace.setState({ controlsBar: false });
+  api.onDidAddPanel((p) => { if (p.id === 'controls') useWorkspace.setState({ controlsBar: false }); });
+  // a side view opened as a tab (dragged, a preset, a command) lives there now, not in the side bar
+  api.onDidAddPanel((p) => { if (isSideView(p.id)) setHome(p.id, 'tab'); });
   api.onDidAddPanel(markModified);
   api.onDidRemovePanel(markModified);
   api.onDidMovePanel(markModified);
+}
+
+function setLayoutVersion() {
+  try { localStorage.setItem(LAYOUT_VERSION_KEY, LAYOUT_VERSION); } catch { /* storage full */ }
 }
 
 export function persistLayout() {
@@ -357,8 +473,10 @@ export function persistLayout() {
 /* ------------------------------------------------------------ opening panels */
 /** Open a panel (or focus it if open). With `toggle`, close it when it's already the active tab. */
 export function showPanel(id: PanelId, toggle = false) {
-  const { api } = useWorkspace.getState();
+  const { api, homes } = useWorkspace.getState();
   if (!api || !panelDefs[id]) return;
+  // a side view that lives in the side bar opens there
+  if (isSideView(id) && homes[id] === 'side' && !api.getPanel(id)) { showSide(id, toggle); return; }
   try {
     const existing = api.getPanel(id);
     if (existing) {
@@ -366,13 +484,28 @@ export function showPanel(id: PanelId, toggle = false) {
       existing.api.setActive();
       return;
     }
-    // as a tab in the active pane (if docked), else the reader's pane, else any docked pane:
-    // opening a panel never splits or reshapes the layout
-    const docked = (g: { api: { location: { type: string } } } | undefined) => !!g && g.api.location.type === 'grid';
-    const active = api.activeGroup;
+    type G = NonNullable<typeof api.activeGroup>;
+    const ok = (g: G | undefined): g is G => !!g && g.api.location.type === 'grid' && !g.panels.some((p) => isBar(p.id));
+    const active = api.activeGroup ?? undefined;
     const focalGroup = api.getPanel('focal')?.group;
-    const group = docked(active) ? active : docked(focalGroup) ? focalGroup : api.panels.find((p) => docked(p.group))?.group;
-    if (!group) { addPanel(api, id); return; }
+    // the controls: a split under the active page (else the reader's), sized to fit
+    if (isBar(id)) {
+      const under = ok(active) ? active : ok(focalGroup) ? focalGroup : api.panels.find((p) => ok(p.group))?.group;
+      const p = addPanel(api, id, under ? { referenceGroup: under, direction: 'below' } : undefined);
+      const h = panelDefs[id]?.size;
+      if (h && under) p.group.api.setSize({ height: h });
+      if (useWorkspace.getState().compact) foldIntoOneGroup(api);
+      return;
+    }
+    // as a tab in the active pane (if docked), else the reader's pane, else any docked pane:
+    // opening a panel never splits or reshapes the layout (and never joins the controls' group)
+    const group = ok(active) ? active : ok(focalGroup) ? focalGroup : api.panels.find((p) => ok(p.group))?.group;
+    if (!group) {
+      // nothing to join: above the bars if there are any, else anywhere
+      const bar = api.panels.find((p) => isBar(p.id) && p.group.api.location.type === 'grid');
+      addPanel(api, id, bar ? { referenceGroup: bar.group, direction: 'above' } : undefined);
+      return;
+    }
     addPanel(api, id, { referenceGroup: group, direction: 'within' });
   } catch (e) {
     console.warn('Could not open panel', id, e);
@@ -384,3 +517,87 @@ export function showPanel(id: PanelId, toggle = false) {
 export function isPanelOpen(id: PanelId): boolean {
   return !!useWorkspace.getState().api?.getPanel(id);
 }
+
+/* ------------------------------------------------------------ the controls: bar or panel */
+/** Show or hide the controls bar under the workspace. Showing it closes the Controls panel. */
+export function setControlsBar(on: boolean) {
+  if (on) {
+    const panel = useWorkspace.getState().api?.getPanel('controls');
+    if (panel) quietly(() => panel.api.close());
+  }
+  useWorkspace.setState({ controlsBar: on });
+}
+
+export function toggleControlsBar() {
+  setControlsBar(!useWorkspace.getState().controlsBar);
+}
+
+/** Move the controls from the bar into the layout, as a split under the current page. */
+export function openControlsPanel() {
+  useWorkspace.setState({ controlsBar: false });
+  showPanel('controls');
+}
+
+/* ------------------------------------------------------------ the side bar */
+function setHome(id: SideViewId, home: 'side' | 'tab') {
+  const { homes, side } = useWorkspace.getState();
+  if (homes[id] === home) return;
+  const next = { ...homes, [id]: home };
+  // the view the side bar showed went to a tab: the side bar closes rather than show it twice
+  useWorkspace.setState({ homes: next, ...(home === 'tab' && side.view === id ? { side: { ...side, open: false } } : {}) });
+}
+
+/** After a layout change: side views the layout holds are tabs, the others live in the side bar.
+ *  With `view`, the side bar opens on it (null: closed). */
+function syncHomes(api: DockviewApi, view?: SideViewId | null) {
+  const homes = { ...useWorkspace.getState().homes };
+  for (const v of SIDE_VIEWS) homes[v] = api.getPanel(v) ? 'tab' : 'side';
+  let side = useWorkspace.getState().side;
+  if (view !== undefined) side = view && homes[view] === 'side' ? { ...side, open: true, view } : { ...side, open: false };
+  else if (homes[side.view] === 'tab') side = { ...side, open: false };
+  useWorkspace.setState({ homes, side });
+}
+
+/** Show a view in the side bar (opening it). With `toggle`, close the side bar if it already shows it.
+ *  A view open as a tab moves into the side bar. */
+export function showSide(id: SideViewId, toggle = false) {
+  const { side, api } = useWorkspace.getState();
+  if (toggle && side.open && side.view === id) { setSideOpen(false); return; }
+  const tab = api?.getPanel(id);
+  if (tab) tab.api.close();
+  const homes = { ...useWorkspace.getState().homes, [id]: 'side' as const };
+  useWorkspace.setState({ homes, side: { ...side, open: true, view: id } });
+}
+
+export function setSideOpen(open: boolean) {
+  const { side, homes } = useWorkspace.getState();
+  // nothing to show in it: open on the first view that lives there
+  const view = homes[side.view] === 'side' ? side.view : SIDE_VIEWS.find((v) => homes[v] === 'side');
+  if (open && !view) { toast('Every side view is open as a tab. Move one to the side bar from its tab.', 2600); return; }
+  useWorkspace.setState({ side: { ...side, open, view: view ?? side.view } });
+}
+
+export const toggleSidebar = () => setSideOpen(!useWorkspace.getState().side.open);
+
+export function setSideWidth(width: number) {
+  const { side } = useWorkspace.getState();
+  useWorkspace.setState({ side: { ...side, width: Math.max(SIDE_MIN, Math.round(width)) } });
+}
+
+/** The activity bar's button for a view: a view open as a tab is focused there; otherwise it shows in
+ *  the side bar, or (when it already does) the side bar closes. */
+export function activateView(id: SideViewId) {
+  const tab = useWorkspace.getState().api?.getPanel(id);
+  if (tab) { tab.api.setActive(); return; }
+  showSide(id, true);
+}
+
+/** Move a view out of the side bar into the layout, as a tab. */
+export function moveToTab(id: SideViewId) {
+  setHome(id, 'tab');
+  showPanel(id);
+}
+
+/** Which bar spans the window: the side bar (full height) or the controls bar (full width). */
+export function setFullSpan(span: FullSpan) { useWorkspace.setState({ fullSpan: span }); }
+export const toggleFullSpan = () => setFullSpan(useWorkspace.getState().fullSpan === 'side' ? 'controls' : 'side');

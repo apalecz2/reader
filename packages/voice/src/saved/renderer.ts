@@ -6,12 +6,15 @@
  * keeps everything stored so far. When it stops, `onStopped` lets the app free the model.
  *
  * Only the speech is stored (pauses are added at playback), at one Kokoro speed: the player
- * stretches it to the set pace. Ported from prototypes/prerender (renderer.ts). */
+ * stretches it to the set pace. Between segments it may rest (`pace`, see pacing.ts) so the
+ * device stays usable; a segment playback is waiting for is made without resting.
+ * Ported from prototypes/prerender (renderer.ts). */
 import { Listeners, type Synthesizer } from '../kokoro/synth';
 import { SAMPLE_RATE } from '../kokoro/timing';
 import { encode, readWav, type Decoded } from './codec';
 import type { SegmentStore } from './store';
 import type { KeyedSegment } from './savedSynth';
+import type { Pace } from './pacing';
 
 export interface RenderProgress {
   /** Segments with something to say, and how many are stored. */
@@ -31,6 +34,8 @@ export interface RendererDeps {
   onStopped?: () => void;
   /** Timer for elapsed time (default performance.now). */
   now?: () => number;
+  /** How long to rest after a segment that took `workMs` to make `audioS` of speech (default: none). */
+  pace?: (workMs: number, audioS: number) => Pace;
 }
 
 /** How much of a book a render holds (segments that share words share one file). */
@@ -57,6 +62,14 @@ export class Renderer {
   error = '';
   /** Index into segments of the one being rendered (-1 = none). */
   current = -1;
+  /** Resting between segments (to leave the device to other work). */
+  resting = false;
+  /** How strained the device seemed after the last segment (0 = fine; see pacing.ts). */
+  strain = 0;
+  /** This run: when it started rendering (now()), and the words it has stored since. */
+  runStart = 0;
+  runWords = 0;
+  private wake: (() => void) | null = null;
   private cursor = 0;
   private jumped = false;
   private gen = 0;
@@ -101,6 +114,7 @@ export class Renderer {
     this.gen++;
     this.state = 'paused';
     this.current = -1;
+    this.wake?.();
     this.stopped();
     this.emit();
   }
@@ -110,6 +124,7 @@ export class Renderer {
     if (this.store.has(key) || !this.active()) return Promise.resolve();
     const i = this.segments.findIndex((s) => s.key === key);
     if (i >= 0 && i !== this.current) { this.cursor = i; this.jumped = true; }
+    this.wake?.(); // someone is listening: no resting
     return new Promise((resolve) => {
       const list = this.waiters.get(key) ?? [];
       list.push(resolve);
@@ -145,6 +160,8 @@ export class Renderer {
       const info = this.synth.info();
       if (info.status !== 'ready') throw new Error(info.error || `the voice is ${info.status}`);
       this.state = 'rendering';
+      this.runStart = this.now();
+      this.runWords = 0;
       this.emit();
       for (;;) {
         if (gen !== this.gen) return;
@@ -153,9 +170,12 @@ export class Renderer {
         this.current = i;
         this.jumped = false;
         this.emit();
-        await this.renderOne(i, gen);
+        const work = await this.renderOne(i, gen);
         if (gen !== this.gen) return;
         if (!this.jumped) this.cursor = i + 1; // else playback pulled it elsewhere meanwhile
+        const pace = this.deps.pace?.(work.ms, work.audioS);
+        if (pace) this.strain = pace.strain;
+        if (pace?.restMs && !this.waiters.size && this.nextIndex() >= 0) await this.rest(pace.restMs);
       }
       this.state = 'done';
       this.current = -1;
@@ -171,7 +191,26 @@ export class Renderer {
     }
   }
 
-  private async renderOne(i: number, gen: number) {
+  /** Wait `ms`, or until playback needs a segment or rendering stops. */
+  private rest(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        if (this.wake === done) {
+          this.wake = null;
+          this.resting = false;
+          this.emit();
+        }
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      this.wake = done;
+      this.resting = true;
+      this.emit();
+    });
+  }
+
+  private async renderOne(i: number, gen: number): Promise<{ ms: number; audioS: number }> {
     const seg = this.segments[i];
     const meta = this.store.meta;
     const t0 = this.now();
@@ -189,6 +228,7 @@ export class Renderer {
     // a segment finished while pausing is still kept
     await this.store.put(seg.key, { words: seg.words.length, starts: audio.starts, speechS: audio.speechS, samples: pcm.length, packets: enc.packets }, enc.description);
     const ms = this.now() - t0;
+    this.runWords += seg.e - seg.s + 1;
     const prev = meta.stats ?? { audioS: 0, renderMs: 0, words: 0 };
     meta.stats = { audioS: prev.audioS + audio.speechS, renderMs: prev.renderMs + ms, words: prev.words + (seg.e - seg.s + 1) };
     const p = this.progress();
@@ -199,11 +239,13 @@ export class Renderer {
     for (const w of this.waiters.get(seg.key) ?? []) w();
     this.waiters.delete(seg.key);
     if (gen === this.gen) this.emit();
+    return { ms, audioS: audio.speechS };
   }
 
   /** Stop for good (the book or the render's voice changed). */
   dispose() {
     this.gen++;
+    this.wake?.();
     if (this.active()) { this.state = 'paused'; this.current = -1; this.stopped(); }
     this.listeners = new Listeners();
   }

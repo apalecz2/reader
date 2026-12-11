@@ -1,12 +1,17 @@
 /* The app's built-in commands. Keys come from commands.ts's keymap. */
 import { registerCommands, type Command } from '../commands/commands';
-import { pickFile } from '../library/pick';
+import { navigate } from './route';
 import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { applyPreset, resetLayout, showPanel, useWorkspace } from './workspace';
-import { isSaving, pauseSaving, startSaving } from '../voice/savedSpeech';
+import {
+  applyPreset, isPanelOpen, openControlsPanel, resetLayout, setControlsBar, showPanel, toggleControlsBar, toggleFullSpan, toggleSidebar, useWorkspace,
+} from './workspace';
+import { openOptions } from './settingsUi';
+import { scrollToVoiceSettings } from '../panels/VoicePanel';
+import { isSaving, newRecording, pauseSaving, startSaving } from '../voice/savedSpeech';
+import { useSession } from '../state/session';
 import { toast } from '../state/reader';
 
 const hasBook = () => !!useReader.getState().book;
@@ -14,6 +19,8 @@ const hasBook = () => !!useReader.getState().book;
 export const ui = {
   openPalette: () => {},
   openShortcuts: () => {},
+  openChatClean: () => {},
+  openSettings: () => {},
 };
 
 function setSize(delta: number) {
@@ -52,14 +59,15 @@ export function registerAppCommands() {
     { id: 'voice.toggle', title: 'Toggle read aloud', category: 'Voice', run: () => player.setVoiceEnabled(!getSettings().voice.enabled) },
     { id: 'voice.reset', title: 'Reset voice calibration', category: 'Voice', run: player.resetVoice },
     {
-      id: 'voice.save', title: 'Save speech for this book / pause saving', category: 'Voice', when: hasBook,
-      run: () => {
-        if (isSaving()) { pauseSaving(); toast('Saving speech paused', 1400); return; }
-        const why = startSaving();
-        toast(why ?? 'Saving this book’s speech · see Saved speech', why ? 4000 : 2200);
+      id: 'voice.save', title: 'Record this book / pause recording', category: 'Voice', when: hasBook,
+      run: async () => {
+        if (isSaving()) { pauseSaving(); toast('Recording paused', 1400); return; }
+        const why = useSession.getState().recordingId ? startSaving() : await newRecording();
+        toast(why ?? 'Recording this book · see Recording', why ? 4000 : 2200);
       },
     },
-    { id: 'panel.speech', title: 'Show Saved speech', category: 'Panels', run: () => showPanel('speech', true) },
+    { id: 'panel.speech', title: 'Show Recording', category: 'Panels', run: () => showPanel('speech', true) },
+    { id: 'panel.voice', title: 'Show Voice (status, speed and memory)', category: 'Panels', run: () => showPanel('voice', true) },
     { id: 'view.smallerWord', title: 'Smaller word', category: 'View', run: () => setSize(-4) },
     { id: 'view.largerWord', title: 'Larger word', category: 'View', run: () => setSize(4) },
     { id: 'view.fullscreen', title: 'Toggle fullscreen', category: 'View', run: toggleFullscreen },
@@ -70,11 +78,14 @@ export function registerAppCommands() {
         useSettings.getState().set('reader', { theme: dark ? 'light' : 'dark' });
       },
     },
-    { id: 'library.open', title: 'Open a book…', category: 'Library', run: () => { void pickFile(); } },
-    { id: 'panel.library', title: 'Show Library', category: 'Panels', run: () => showPanel('library', true) },
+    { id: 'panel.library', title: 'Go to the Library', category: 'Library', run: () => navigate({ page: 'library' }) },
     { id: 'panel.chapters', title: 'Show Chapters', category: 'Panels', run: () => showPanel('chapters', true) },
     { id: 'panel.original', title: 'Show Original page', category: 'Panels', run: () => showPanel('original', true) },
     { id: 'panel.focal', title: 'Show Focal Reader', category: 'Panels', run: () => showPanel('focal') },
+    { id: 'view.controlsBar', title: 'Toggle controls bar', category: 'View', run: toggleControlsBar },
+    { id: 'view.sidebar', title: 'Toggle side bar', category: 'View', run: toggleSidebar },
+    { id: 'view.fullSpan', title: 'Swap full-height side bar / full-width controls bar', category: 'View', run: toggleFullSpan },
+    { id: 'panel.controls', title: 'Open Controls as a panel (under the current page)', category: 'Panels', run: openControlsPanel },
     { id: 'panel.lab', title: 'Show Voice Lab', category: 'Panels', run: () => showPanel('lab', true) },
     {
       id: 'view.scroll', title: 'Toggle guided scroll', category: 'View', run: () => {
@@ -112,12 +123,19 @@ export function registerAppCommands() {
       id: 'clean.acceptAll', title: 'Clean-up: accept all pending marks', category: 'Clean-up', when: hasBook,
       run: () => { const m = useClean.getState().map; const n = m ? decide(m.list().filter((x) => x.status === 'pending').map((x) => x.id), 'accepted') : 0; toast(`Accepted ${n} mark${n === 1 ? '' : 's'}`, 1500); },
     },
+    { id: 'clean.chat', title: 'Clean-up: use your own AI chat (copy a prompt, import the reply)…', category: 'Clean-up', run: () => ui.openChatClean(), when: hasBook },
     { id: 'clean.undo', title: 'Clean-up: undo', category: 'Clean-up', run: undoClean, when: hasBook },
     {
       id: 'clean.apply', title: 'Clean-up: toggle skipping while reading', category: 'Clean-up',
       run: () => { const on = !getSettings().clean.apply; useSettings.getState().set('clean', { apply: on }); toast(on ? 'Reading skips accepted marks' : 'Reading everything as printed', 1500); },
     },
-    { id: 'panel.settings', title: 'Show Settings', category: 'Panels', run: () => showPanel('settings', true) },
+    { id: 'settings.open', title: 'Open Settings', category: 'Settings', run: () => ui.openSettings() },
+    { id: 'settings.focal', title: 'Focal Reader options (view, word style, chunks, size, typeface)', category: 'Settings', run: () => { showPanel('focal'); openOptions('focal'); } },
+    {
+      id: 'settings.pacing', title: 'Pacing options (smart pauses, slow start, speed training)', category: 'Settings',
+      run: () => { if (!isPanelOpen('controls')) setControlsBar(true); openOptions('pacing'); },
+    },
+    { id: 'settings.voice', title: 'Voice settings (engine, voice, speed-up, memory)', category: 'Settings', run: scrollToVoiceSettings },
     { id: 'layout.reset', title: 'Reset layout to its preset', category: 'Workspace', run: resetLayout },
     { id: 'palette.open', title: 'Command palette', category: 'App', run: () => ui.openPalette() },
     { id: 'help.shortcuts', title: 'Keyboard shortcuts', category: 'App', run: () => ui.openShortcuts() },

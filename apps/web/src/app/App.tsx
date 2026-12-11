@@ -1,24 +1,34 @@
-/* App shell: top bar, the dockable workspace, global keys, drag & drop, overlays. */
+/* App shell: two pages. The library (LibraryPage), and the workspace on one document: top bar
+ * (back to the library, the clean-up and recording loaded), the dockable panels, global keys,
+ * overlays. */
 import { DockviewReact, themeDark, themeLight, type DockviewReadyEvent, type IWatermarkPanelProps } from 'dockview-react';
+import { kokoroVoiceLabel } from '@reader/voice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleKey } from '../commands/commands';
-import { openFile } from '../library/open';
-import { pickFile } from '../library/pick';
+import { useServer } from '../library/api';
+import { LibraryPage } from '../library/LibraryPage';
 import { installPlayerLifecycle } from '../player/player';
-import { installClean } from '../state/clean';
+import { installClean, useClean } from '../state/clean';
 import { Icon } from '../panels/icons';
 import { useReader } from '../state/reader';
+import { chooseCleanup, chooseRecording, installSession, isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
+import { ChatCleanDialog } from '../panels/ChatCleanDialog';
+import { SettingsModal } from './SettingsModal';
+import { ActivityBar, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
-import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
+import { navigate, useRoute } from './route';
+import { ControlsBar } from '../panels/ControlsPanel';
+import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, toggleSidebar, setSideOpen, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
 installPlayerLifecycle();
 installClean();
+installSession();
 
 function useDarkMode(): boolean {
   const theme = useSettings((s) => s.settings.reader.theme);
@@ -32,17 +42,54 @@ function useDarkMode(): boolean {
   return theme === 'system' ? sysDark : theme === 'dark';
 }
 
-/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens Settings. */
+/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens the Voice view. */
 function VoiceChip() {
   const v = useVoiceStatus();
   if (v.phase === 'none' || (!v.enabled && v.phase !== 'loading')) return null;
   return (
     <button className="voice-chip" data-phase={v.phase} title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line}`}
-      onClick={() => showPanel('settings', true)}>
+      onClick={() => (useWorkspace.getState().api ? showPanel('voice') : ui.openSettings())}>
       <i className="dot" />
       <span>{v.short}</span>
       {v.phase === 'loading' && <LoadBar value={v.progress} />}
     </button>
+  );
+}
+
+/** What the workspace has loaded: the clean-up and the recording (a recording belongs to one clean-up). */
+function SessionPickers() {
+  const doc = useSession((s) => s.doc);
+  const docId = useSession((s) => s.docId);
+  const cleanupId = useSession((s) => s.cleanupId);
+  const recordingId = useSession((s) => s.recordingId);
+  const save = useClean((s) => s.save);
+  if (!docId || isSample() || !doc) return null;
+  const recs = doc.recordings.filter((r) => r.cleanupId === cleanupId);
+  return (
+    <div className="top-group session-pickers" role="group" aria-label="This book">
+      <label className="icon-select" title="The clean-up read with (skip and reword marks)">
+        <Icon name="page" />
+        <select aria-label="Clean-up" value={cleanupId ?? ''} onChange={(e) => {
+          if (e.target.value === '+') { showPanel('review'); e.target.value = cleanupId ?? ''; return; }
+          chooseCleanup(e.target.value || null);
+        }}>
+          <option value="">No clean-up</option>
+          {doc.cleanups.map((c) => <option key={c.id} value={c.id}>{c.name}{c.id === cleanupId && save === 'unsaved' ? ' •' : ''}</option>)}
+          <option value="+">New clean-up…</option>
+        </select>
+      </label>
+      <label className="icon-select" title="The recording listened from">
+        <Icon name="voice" />
+        <select aria-label="Recording" value={recordingId ?? ''} onChange={(e) => {
+          if (e.target.value === '+') { showPanel('speech'); e.target.value = recordingId ?? ''; return; }
+          chooseRecording(e.target.value || null);
+        }}>
+          <option value="">No recording</option>
+          {recs.map((r) => <option key={r.id} value={r.id}>{kokoroVoiceLabel(r.voice)} ×{r.ks.toFixed(2)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</option>)}
+          <option value="+">New recording…</option>
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -68,64 +115,71 @@ function PresetPicker() {
   const compact = useWorkspace((s) => s.compact);
   const label = active ? `${active}${modified ? ' (changed)' : ''}` : 'Layout';
   return (
-    <label className="preset-picker" title={compact ? 'Workspace layout: compact while the window is narrow (it comes back when there’s room)' : 'Workspace layout preset'}>
+    <label className="preset-picker icon-select" title={compact ? `Layout: ${label} — compact while the window is narrow (it comes back when there’s room)` : `Layout: ${label}`}>
       <Icon name="layout" />
       <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) applyPreset(e.target.value); e.target.blur(); }}>
         <option value="" hidden>{label}</option>
-        {presets.map((p) => <option key={p.name} value={p.name}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
+        {presets.map((p) => <option key={p.name} value={p.name} title={p.description}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
       </select>
     </label>
   );
 }
 
+/** The two pages. */
 export function App() {
+  const route = useRoute((s) => s.route);
   const dark = useDarkMode();
   const font = useSettings((s) => s.settings.reader.font);
-  const loading = useReader((s) => s.loading);
-  const compact = useWorkspace((s) => s.compact);
-  const mainRef = useRef<HTMLElement>(null);
-  const [palette, setPalette] = useState(false);
-  const [shortcuts, setShortcuts] = useState(false);
-  const [dragging, setDragging] = useState(false);
-
-  ui.openPalette = () => setPalette(true);
-  ui.openShortcuts = () => setShortcuts((v) => !v);
-
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.dataset.font = font;
   }, [dark, font]);
+  return route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />;
+}
+
+function Workspace({ dark }: { dark: boolean }) {
+  const loading = useReader((s) => s.loading);
+  const title = useReader((s) => s.book?.title);
+  const author = useReader((s) => s.book?.author);
+  const hasSession = useSession((s) => !!s.docId && !!s.doc) && !isSample();
+  const online = useServer((s) => s.online);
+  const compact = useWorkspace((s) => s.compact);
+  const controlsBar = useWorkspace((s) => s.controlsBar);
+  const sideOpen = useWorkspace((s) => s.side.open);
+  const fullSpan = useWorkspace((s) => s.fullSpan);
+  const mainRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /** The room for the side bar and the layout (compact mode goes by this, not the layout alone,
+   *  so opening the side bar doesn't fold the layout). */
+  const roomWidth = () => (bodyRef.current?.clientWidth ?? 0) - (bodyRef.current?.querySelector<HTMLElement>('.activity-bar')?.offsetWidth ?? 0);
+  const [palette, setPalette] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [chatClean, setChatClean] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  ui.openPalette = () => setPalette(true);
+  ui.openShortcuts = () => setShortcuts((v) => !v);
+  ui.openChatClean = () => setChatClean(true);
+  ui.openSettings = () => setSettingsOpen(true);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (!palette) handleKey(e); };
+    // an overlay takes the keys (⌘/Ctrl+, still closes Settings)
+    const onKey = (e: KeyboardEvent) => {
+      if (settingsOpen) { if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setSettingsOpen(false); } return; }
+      if (!palette) handleKey(e);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [palette]);
+  }, [palette, settingsOpen]);
 
-  // drag & drop a book anywhere
+  // books are added on the Library page: a file dropped here is ignored (not opened by the browser)
   useEffect(() => {
-    let depth = 0;
-    const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-    const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDragging(true); e.preventDefault(); } };
-    const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
-    const leave = (e: DragEvent) => { if (hasFiles(e)) { depth = Math.max(0, depth - 1); if (!depth) setDragging(false); } };
-    const drop = async (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      depth = 0;
-      setDragging(false);
-      const f = e.dataTransfer!.files[0];
-      if (f && await openFile(f)) showPanel('focal');
-    };
-    window.addEventListener('dragenter', enter);
-    window.addEventListener('dragover', over);
-    window.addEventListener('dragleave', leave);
-    window.addEventListener('drop', drop);
+    const block = (e: DragEvent) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', block);
     return () => {
-      window.removeEventListener('dragenter', enter);
-      window.removeEventListener('dragover', over);
-      window.removeEventListener('dragleave', leave);
-      window.removeEventListener('drop', drop);
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', block);
     };
   }, []);
 
@@ -138,17 +192,17 @@ export function App() {
 
   const onReady = useCallback((e: DockviewReadyEvent) => {
     restoreLayout(e.api);
-    fitToWidth(mainRef.current?.clientWidth ?? 0);
+    fitToWidth(roomWidth());
     let t: ReturnType<typeof setTimeout> | undefined;
     e.api.onDidLayoutChange(() => { clearTimeout(t); t = setTimeout(persistLayout, 300); });
   }, []);
 
   // compact layout on narrow windows; and keep the last layout if the tab closes mid-change
   useEffect(() => {
-    const el = mainRef.current;
+    const el = bodyRef.current;
     if (!el) return;
     let raf = 0;
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(el.clientWidth)); });
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(roomWidth())); });
     ro.observe(el);
     window.addEventListener('pagehide', persistLayout);
     return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pagehide', persistLayout); };
@@ -156,37 +210,61 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand"><span>Re</span><b>a</b><span>d</span></div>
-        <button className="btn" title="Open a book (O)" onClick={() => pickFile().then((ok) => ok && showPanel('focal'))}><Icon name="open" /><span>Open</span></button>
-        <div className="top-panels">
-          <button className="icon-btn" title="Library (H)" aria-label="Library" onClick={() => showPanel('library', true)}><Icon name="library" /></button>
-          <button className="icon-btn" title="Chapters (T)" aria-label="Chapters" onClick={() => showPanel('chapters', true)}><Icon name="toc" /></button>
-          <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
-          <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => showPanel('settings', true)}><Icon name="settings" /></button>
+      <header className={'topbar' + (hasSession ? ' has-session' : '')}>
+        {/* where you are: the way out, and the book */}
+        <button className="btn exit-btn top-exit" title="Close book and back to the library (H)" aria-label="Back to library" onClick={() => navigate({ page: 'library' })}><Icon name="exit" /><span>Library</span></button>
+        <div className="top-book" title={author ? `${title} — ${author}` : title}>
+          <h1 className="top-title">{title || (loading ? 'Opening…' : '')}</h1>
+          {author && <div className="top-author">{author}</div>}
         </div>
-        <div className="spacer" />
-        <VoiceChip />
-        <PresetPicker />
-        <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
-        <button className="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
+        <div className="top-tools">
+        {/* how this book is read: its clean-up and recording */}
+        <SessionPickers />
+        {/* the workspace: panels and layout */}
+        <div className="top-group top-view" role="group" aria-label="Workspace">
+          <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
+          <button className={'icon-btn top-sidebar-toggle' + (sideOpen ? ' active' : '')} title="Side bar (⌘/Ctrl+B)" aria-label="Side bar" aria-pressed={sideOpen} onClick={toggleSidebar}><Icon name="sidebar" /></button>
+          <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
+          <PresetPicker />
+        </div>
+        </div>
+        {/* the app: status, commands, settings, help */}
+        <div className="top-group top-app" role="group" aria-label="App">
+          {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back"><i className="dot" /><span>Offline</span></span>}
+          <VoiceChip />
+          <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
+          <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
+          <button className="icon-btn top-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
+        </div>
       </header>
-      <main className={'workspace' + (compact ? ' compact' : '')} ref={mainRef}>
+      <div className={'app-body' + (compact ? ' compact' : '')} ref={bodyRef}>
+      <ActivityBar />
+      <SideBar overlay={compact} />
+      <div className="main-col">
+      <main className={'workspace' + (compact ? ' compact' : '')} ref={mainRef}
+        onPointerDown={() => { if (compact && sideOpen) setSideOpen(false); }}>
         <DockviewReact
           components={PANEL_COMPONENTS}
           onReady={onReady}
           theme={dark ? themeDark : themeLight}
           watermarkComponent={EmptyWorkspace}
+          rightHeaderActionsComponent={TabActions}
           defaultRenderer="always"
           floatingGroupBounds="boundedWithinViewport"
         />
       </main>
+      {/* side bar full height (default): the controls bar sits under the layout only */}
+      {controlsBar && fullSpan === 'side' && <ControlsBar />}
+      </div>
+      </div>
+      {controlsBar && fullSpan === 'controls' && <ControlsBar />}
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
+      {chatClean && <ChatCleanDialog onClose={() => setChatClean(false)} />}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {loading && (
         <div className="loading"><div className="loading-card"><div>{loading.text}</div><div className="bar"><i style={{ width: Math.round(loading.fraction * 100) + '%' }} /></div></div></div>
       )}
-      {dragging && <div className="drop"><div>Drop to open</div></div>}
     </div>
   );
 }

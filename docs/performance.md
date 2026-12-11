@@ -46,9 +46,15 @@ The worker reports every step: download or reading from this device (with byte c
   - freeing the worker on failure.
 - Six new e2e checks: the chip; unloading frees the model; the loading panel shows progress; the model reloads; loading a second model unloads the first.
 
+**Reading path (2026-12-08)**
+- **Long files are split for the page view.** A section over `MAX_SECTION_WORDS` (2,500) is cut into parts at block boundaries (`packages/core/src/loaders/html.ts`), wrapped in copies of its containers so the book's CSS still matches. The parts' words must equal the whole section's, or it isn't split. Measured on a 65,000-word single-file book: 8,390 elements in the page view instead of 72,850, first render 23 ms instead of 245 ms, highlighting a word 0.06 ms instead of 0.5 ms (worst 0.4 ms instead of 9 ms).
+- **Compact PDF word boxes.** `PdfBook.rects` is one `Float32Array` with `rectStart` offsets (`wordRects(book, i)`), about 5× smaller.
+- **The Speech panel's coverage strip** redraws when the marker moves (1/2000 of the book), not on every word. It drew every segment of the book per word, even with its tab hidden.
+- **The clean-up blocks cache** no longer keeps the previous book alive after another is opened.
+- **EPUB loading** no longer parses every linked stylesheet into per-section sizing rules that nothing read.
+
 **Not done:**
 - Change 4 (smaller weights). It needs the timing gate.
-- Compact PDF word boxes. That changes `PdfBook`'s type across the core and the tests.
 - Reading each opened file once. The duplicate is a temporary copy of the book file, tens of MB at most.
 - The two "found along the way" items at the end.
 
@@ -165,6 +171,7 @@ Each option has to pass the same gate as the spike: word-start error within a fe
 - **Book loaders run on the main thread,** because the HTML parsing uses `DOMParser`. A large EPUB or PDF blocks the UI while it opens. The roadmap said they ran in a worker; that's now corrected. Moving them would need a worker-safe HTML parser. That is a moderate change, worth doing if opening big books feels slow.
 - **The main JavaScript chunk is 1.6 MB.** Lazy-loading the AI providers and the Settings, Lab and Review panels would speed up first load.
 - **The 29 MB ONNX Runtime `.wasm` is in `dist` twice:** once hashed by Vite and once copied by `voiceAssets()`. Only one is fetched, so this affects disk and deploy size only.
+- **Recording can freeze the computer.** A browser can't reserve part of the GPU for other apps, and a GPU job that is running can't be interrupted, so running Kokoro back to back starves the compositor. Recording now rests between segments (`packages/voice/src/saved/pacing.ts`). Settings → Read aloud → *Recording pace* sets how much: Gentle (the default) works about 35% of the time, Balanced about 65%, Full speed 100%. With *Slow down when the computer is busy* on, it rests longer when the Compute Pressure API (Chromium only, CPU only) reports serious or critical load, or when segments take 1.6× longer than usual for their length. A segment that playback is waiting for is made without resting. The model's CPU threads now leave two cores free by default (`cpuThreads`, 0 = automatic), instead of using up to four whatever the core count.
 
 ## Is a redesign needed?
 
