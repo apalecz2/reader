@@ -38,6 +38,19 @@ type OnBytes = (loaded: number, total: number) => void;
 const openCache = (): Promise<Cache | null> =>
   typeof caches !== 'undefined' ? caches.open(CACHE).catch(() => null) : Promise.resolve(null);
 
+/** Has the server a different file than this cached copy? (A new export of the models.) Compared by
+ * ETag, else size; unreachable or unsure: no, use the cache. */
+export async function stale(url: string, cached: Response): Promise<boolean> {
+  try {
+    const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    if (!r.ok) return false;
+    const tag = r.headers.get('ETag'), mine = cached.headers.get('ETag');
+    if (tag && mine) return tag !== mine;
+    const len = r.headers.get('Content-Length'), myLen = cached.headers.get('Content-Length');
+    return !!len && !!myLen && len !== myLen;
+  } catch { return false; }
+}
+
 /** Read a response body into one buffer, sized from Content-Length when known. */
 async function readBody(r: Response, onBytes?: OnBytes): Promise<ArrayBuffer> {
   const total = +(r.headers.get('Content-Length') || 0);
@@ -75,6 +88,7 @@ async function roomFor(bytes: number): Promise<boolean> {
 async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number, total: number) => void): Promise<ArrayBuffer> {
   const cache = await openCache();
   let hit = cache ? await cache.match(url) : undefined;
+  if (hit && await stale(url, hit)) { await cache!.delete(url); hit = undefined; }
   if (!hit) {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -92,6 +106,8 @@ async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number
       });
       const headers: Record<string, string> = { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' };
       if (total) headers['Content-Length'] = String(total);
+      const etag = r.headers.get('ETag');
+      if (etag) headers.ETag = etag; // to notice a new export later (stale)
       try {
         await cache.put(url, new Response(r.body.pipeThrough(count), { headers }));
         hit = await cache.match(url);
@@ -111,7 +127,7 @@ async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number
 async function fetchSmall(url: string): Promise<ArrayBuffer> {
   const cache = await openCache();
   const hit = cache && await cache.match(url);
-  if (hit) return hit.arrayBuffer();
+  if (hit && !(await stale(url, hit))) return hit.arrayBuffer();
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   if (cache) await cache.put(url, r.clone()).catch((e) => console.warn('not cached:', url, e));

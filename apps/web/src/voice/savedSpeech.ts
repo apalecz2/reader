@@ -225,7 +225,8 @@ export async function newRecording(choice: Partial<RecordingProfile> = {}): Prom
 export async function pruneRecording(): Promise<number> {
   const { store, segments } = useSavedSpeech.getState();
   const rec = currentRecording();
-  if (!store || !rec || store.readOnly) return 0;
+  // the reading must be the recording's (its clean-up loaded and applied), or every segment looks unused
+  if (!store || !rec || cannotRecord()) return 0;
   const keep = segments.map((s) => s.key);
   const unused = store.unused(keep);
   if (!unused.length) return 0;
@@ -239,7 +240,7 @@ export async function pruneRecording(): Promise<number> {
 /** Stored segments the reading plan no longer uses. */
 export const unusedSegments = (): number => {
   const { store, segments } = useSavedSpeech.getState();
-  return store ? store.unused(segments.map((s) => s.key)).length : 0;
+  return store && !cannotRecord() ? store.unused(segments.map((s) => s.key)).length : 0;
 };
 
 /** Start following the session and reading plan. Called once by the player. */

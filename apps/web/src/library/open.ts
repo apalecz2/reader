@@ -4,8 +4,9 @@
 import { configurePdf, loadFile, loadText, type Book } from '@reader/core';
 import { pause, savePosition } from '../player/player';
 import { setBookState, toast, useReader } from '../state/reader';
+import { api } from './api';
 import { positions } from './db';
-import { docById, documentFile, flushPosition, refreshDoc } from './library';
+import { docById, documentFile, flushPosition, refreshDoc, updateDoc } from './library';
 import { SAMPLE_TEXT } from './sample';
 
 // pdf.js (~1 MB with its worker) is only fetched when a PDF is opened
@@ -51,6 +52,8 @@ export async function openDocument(id: string): Promise<boolean> {
     const file = blob instanceof File ? blob : new File([blob], name, { type: blob.type });
     const book = await loadFile(file, (f) => useReader.setState({ loading: { text: `Opening “${meta?.title || name}”…`, fraction: f } }));
     const pos = positions.newest(id, meta?.position);
+    // read here while the server was away: let other devices resume there too
+    if (pos && meta && pos.at > (meta.position?.at ?? -1)) void api.patchDocument(id, { position: pos }).then(updateDoc).catch(() => {});
     setBook(book, id, pos?.index ?? 0);
     return true;
   } catch (err) {

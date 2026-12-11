@@ -36,7 +36,6 @@ const quiet = async <T>(p: Promise<T>, fallback: T): Promise<T> => { try { retur
 
 export const cache = {
   docs: () => quiet(getDb().docs.toArray(), [] as DocumentInfo[]),
-  doc: (id: string) => quiet(getDb().docs.get(id), undefined),
   /** Replace the cached list; documents no longer listed (removed, maybe on another device)
    * drop out with their files and clean-ups. Legacy books keep their files until moved. */
   async setDocs(list: DocumentInfo[]) {
