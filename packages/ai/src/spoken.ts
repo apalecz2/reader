@@ -11,12 +11,15 @@
  * the book uses for its own parts. */
 import { Proposal, type Block, type Doc } from './doc';
 import type { CleanPrefs } from './prompts';
+import * as full from './fullSpoken';
 import { splitWs, strip } from './py';
 
 const SOURCE = 'rule';
 /** Words a single replacement may cover. */
 export const MAX_WORDS = 8;
 export const MAX_SAY_WORDS = 16;
+/** In full spoken mode numbers are written out, so a spoken form may run longer. */
+export const MAX_SAY_WORDS_FULL = 28;
 
 /* ------------------------------------------------------------ vocabulary a replacement may add */
 export const NUMBER_WORDS = new Set(splitWs(`zero oh one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen
@@ -62,17 +65,25 @@ export function structuralWords(doc: Doc): Set<string> {
   return out;
 }
 
-/** An error message if `say` adds content that isn't in the book, else null. */
-export function checkSay(doc: Doc, block: Block, original: string, say: string): string | null {
+/** An error message if `say` adds content that isn't in the book, else null.
+ *  `fullMode` (the "Read aloud in full" preset) also allows the full words a shortened form,
+ *  symbol or unit stands for. */
+export function checkSay(doc: Doc, block: Block, original: string, say: string, fullMode = false): string | null {
   if (!say.trim()) return 'say is empty; to drop the words, mark them with a skip category instead';
-  if (splitWs(say).length > MAX_SAY_WORDS) return `say may have at most ${MAX_SAY_WORDS} words`;
+  const most = fullMode ? MAX_SAY_WORDS_FULL : MAX_SAY_WORDS;
+  if (splitWs(say).length > most) return `say may have at most ${most} words`;
   const allowed = new Set([...words(block.text).map(stem), ...structuralWords(doc)]);
   for (const w of NUMBER_WORDS) allowed.add(stem(w));
   for (const w of EXPANSION_WORDS) allowed.add(stem(w));
-  const fresh = [...new Set(words(say).filter((w) => !allowed.has(stem(w)) && w.length > 1))].sort();
+  if (fullMode) for (const w of full.FULL_WORDS) allowed.add(stem(w));
+  const fresh = [...new Set(words(say).filter((w) => !allowed.has(stem(w)) && w.length > 1 &&
+    !(fullMode && full.expandsShortForm(w, original))))].sort();
   if (fresh.length) {
-    return `say adds words that are not in the text: ${fresh.join(', ')}. Use only words from the passage, ` +
-      "number words, or the book's own names for its parts";
+    return fullMode
+      ? `say adds words that are not in the text: ${fresh.join(', ')}. Use only words from the passage, number words, ` +
+        'and the full words a shortened form, symbol or unit in the marked text stands for'
+      : `say adds words that are not in the text: ${fresh.join(', ')}. Use only words from the passage, ` +
+        "number words, or the book's own names for its parts";
   }
   const nums = new Set(block.text.match(DIGITS) || []);
   for (const w of splitWs(original)) {
@@ -192,6 +203,11 @@ export function run(doc: Doc, prefs: CleanPrefs): Proposal[] {
         out.push(new Proposal(w, w + 1, 'abbreviation', `'${core}' read aloud`, SOURCE, 0.9, b.id, b.id, lead + say + trail));
       }
     });
+  }
+  if (cats.has(full.CATEGORY)) {
+    const taken = new Set<number>();
+    for (const p of out) for (let w = p.w0; w < p.w1; w++) taken.add(w);
+    out.push(...full.run(doc, taken));
   }
   return out;
 }

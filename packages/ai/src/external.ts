@@ -14,13 +14,6 @@ export const CHAT_FORMAT = 'reader-cleanup';
 export const CHAT_SOURCE = 'chat';
 
 /* ------------------------------------------------------------ what to ask for */
-/** Categories only used with chat AIs (labels for the review list). */
-export const CHAT_CATEGORIES: Record<string, [string, string]> = {
-  spoken: ['Other spoken forms',
-    'Numbers, symbols, units, dates, math and anything else a narrator would say in words: ' +
-    "'$5' → 'five dollars', '1990s' → 'nineteen nineties', '3 km' → 'three kilometres', 'x²' → 'x squared'."],
-};
-
 export type ChatAction = 'skip' | 'say' | 'keep';
 
 /** The categories offered in the prompt editor, in order, with the actions each allows. */
@@ -87,10 +80,10 @@ export const CHAT_PRESETS: Record<Exclude<ChatPreset, 'custom'>, { label: string
 export const DEFAULT_CHAT_PREFS: ChatPrefs = { preset: 'standard', actions: { ...CHAT_PRESETS.standard.actions }, instructions: '', part: '' };
 
 export function chatLabel(category: string): string {
-  return CHAT_CATEGORIES[category]?.[0] ?? CATEGORIES[category]?.[0] ?? category;
+  return CATEGORIES[category]?.[0] ?? category;
 }
 function chatDefinition(category: string): string {
-  return CHAT_CATEGORIES[category]?.[1] ?? CATEGORIES[category]?.[1] ?? '';
+  return CATEGORIES[category]?.[1] ?? '';
 }
 
 /** What "say" means for categories that are normally skipped. */
@@ -360,7 +353,7 @@ const MAX_SAY_RANGE = 400;
 export function importChatReply(doc: Doc, reply: string | ParsedReply, source = CHAT_SOURCE): ChatImport {
   const parsed = typeof reply === 'string' ? parseChatReply(reply) : reply;
   const idx = new WordIndex(doc);
-  const known = new Set([...Object.keys(CATEGORIES), ...Object.keys(CHAT_CATEGORIES)]);
+  const known = new Set(Object.keys(CATEGORIES));
   const props = new Map<string, Proposal>();
   const unplaced: Unplaced[] = [];
   /** Per quote: the key position after its last use, so repeated quotes take the next occurrence. */

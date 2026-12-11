@@ -3,10 +3,9 @@
  * the page. Keys (when this panel has focus): j/k step, a accept, r reject, A/R the
  * whole category, u undo, e edit the spoken form, Escape deselect. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { CATEGORIES, CHAT_SOURCE, chatLabel, REPLACE, type CostEstimate } from '@reader/ai';
+import { CATEGORIES, CHAT_SOURCE, chatLabel, CLEAN_PRESETS, presetOf, REPLACE, type CleanPresetId, type CostEstimate } from '@reader/ai';
 import { ui } from '../app/appCommands';
 import type { Mark } from '@reader/core';
-import { DEFAULT_CLEAN_CATEGORIES } from '@reader/shared';
 import * as player from '../player/player';
 import {
   cancelClean, costEstimate, decide, exportFiles, importSkipMap, runClean, selectMark, undoClean,
@@ -143,6 +142,9 @@ export function ReviewPanel() {
   if (!book) return <div className="panel-empty">Open a book to review its clean-up.</div>;
   if (isSample() || !docId) return <div className="panel-empty">Clean-ups are kept with books in your library. Add a book to make one.</div>;
   const profile = profiles.find((p) => p.id === clean.profile);
+  const preset = presetOf(clean);
+  const usePreset = (id: CleanPresetId) =>
+    set('clean', { categories: [...CLEAN_PRESETS[id].categories], instructions: CLEAN_PRESETS[id].instructions });
   const target = map ? into : 'new';
   const pct = run.total ? Math.round((run.done / run.total) * 100) : null;
 
@@ -154,6 +156,14 @@ export function ReviewPanel() {
             ? <>Clean-up: <b>{cleanup.name}</b> · {save === 'saving' ? 'saving…' : save === 'unsaved' ? 'not saved yet' : save === 'readonly' ? 'read-only (server unreachable)' : 'saved'}</>
             : 'No clean-up loaded: the book reads as printed. Run the rules or an AI profile to make one, or pick one at the top.'}
         </div>
+        <div className="review-filter" role="radiogroup" aria-label="Clean up for">
+          {(Object.keys(CLEAN_PRESETS) as CleanPresetId[]).map((id) => (
+            <button key={id} role="radio" aria-checked={preset === id} className={'chip' + (preset === id ? ' on' : '')}
+              title={CLEAN_PRESETS[id].note} onClick={() => usePreset(id)}>{CLEAN_PRESETS[id].label}</button>
+          ))}
+          {!preset && <button role="radio" aria-checked className="chip on" title="Your own choice of categories" onClick={() => setShowOpts(true)}>Custom</button>}
+        </div>
+        <div className="review-note">{preset ? CLEAN_PRESETS[preset].note : 'Your own choice of what to skip and reword (⋯).'}</div>
         <div className="review-line">
           <select value={clean.profile} aria-label="AI profile" onChange={(e) => set('clean', { profile: e.target.value })}>
             <option value="">Rules only (free)</option>
@@ -192,7 +202,7 @@ export function ReviewPanel() {
                 </label>
               ))}
             </div>
-            <textarea rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
+            <textarea key={clean.instructions} rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
               onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
             <div className="review-line">
               <label className="small">Reviewer
@@ -201,7 +211,6 @@ export function ReviewPanel() {
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
               </label>
-              <button className="btn" onClick={() => set('clean', { categories: [...DEFAULT_CLEAN_CATEGORIES] })}>Defaults</button>
             </div>
           </div>
         )}

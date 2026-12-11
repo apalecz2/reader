@@ -47,6 +47,18 @@ function windowIntro(doc: Doc, win: Block[], k: number, n: number): string {
 const marksOf = (data: unknown): unknown[] =>
   data && typeof data === 'object' && !Array.isArray(data) ? ((data as { marks?: unknown[] }).marks ?? []) : Array.isArray(data) ? data : [];
 
+/** Characters per call in "Read aloud in full": it returns a mark for nearly every number and
+ *  short form, so a whole book in one call would run past the reply's length limit. */
+export const FULL_SPOKEN_WINDOW = 60_000;
+
+/** Window size and block shortening for these prefs. Full spoken mode needs every block whole:
+ *  the model can only reword words it can see. */
+export function shape(prefs: CleanPrefs, windowChars: number, blockLimit: number): { windowChars: number; blockLimit: number } {
+  return prompts.isFullSpoken(prefs)
+    ? { windowChars: Math.min(windowChars, FULL_SPOKEN_WINDOW), blockLimit: 0 }
+    : { windowChars, blockLimit };
+}
+
 /* ------------------------------------------------------------------ JSON */
 export interface JsonProcessorOptions { windowChars?: number; blockLimit?: number; repair?: boolean; temperature?: number }
 
@@ -67,14 +79,19 @@ export class JsonProcessor implements Processor {
     const allowed = prompts.allowedCategories(prefs);
     const schema = prompts.marksSchema(allowed);
     const covered = coveredBlocks(doc, known);
-    const wins = windows(doc, this.windowChars);
+    const { windowChars, blockLimit } = shape(prefs, this.windowChars, this.blockLimit);
+    const full = prompts.isFullSpoken(prefs);
+    const wins = windows(doc, windowChars);
     const found: Proposal[] = [];
     for (let k = 0; k < wins.length; k++) {
       ctx.check();
       ctx.emit('progress', { done: k, total: wins.length, msg: `${this.model.name}: part ${k + 1}/${wins.length}` });
-      const user = windowIntro(doc, wins[k], k, wins.length) + prompts.render(doc, wins[k], this.blockLimit, covered) +
-        '\n\nReturn every block (or part of a block) to skip as JSON: {"marks": [...]}. ' +
-        'Return {"marks": []} if nothing should be skipped.';
+      const user = windowIntro(doc, wins[k], k, wins.length) + prompts.render(doc, wins[k], blockLimit, covered) +
+        (full
+          ? '\n\nReturn every block (or part of a block) to skip, and every word to speak differently, as JSON: ' +
+            '{"marks": [...]}. Return {"marks": []} if nothing needs a mark.'
+          : '\n\nReturn every block (or part of a block) to skip as JSON: {"marks": [...]}. ' +
+            'Return {"marks": []} if nothing should be skipped.');
       const messages: Message[] = [{ role: 'system', content: prompts.systemPrompt(prefs) }, { role: 'user', content: user }];
       const props = await this.ask(doc, messages, schema, allowed, ctx);
       found.push(...props);

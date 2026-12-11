@@ -101,6 +101,16 @@ saves the result as its first clean-up, "Rules". **AI clean** in the Clean-up pa
 task as a job on the reader server, into a new clean-up or the loaded one. The browser submits the job
 (`POST /api/v1/jobs`) and streams its progress.
 
+What a clean-up does is set by a preset at the top of the Clean-up panel (or your own categories under ⋯):
+
+- **Trim clutter** (default): skips what isn't part of the flowing text (page numbers, headers, notes,
+  captions, contents, index, links) and rewords only the few forms that read badly.
+- **Read aloud in full**: the same skips, plus the `spoken` category, so everything is written out as
+  you'd say it: abbreviations and titles ("Dr." → "Doctor"), money, units, percentages, ordinals, decades
+  and symbols by rule, and years, ranges, "St." and roman numerals in names by the AI. In this mode
+  a rewording may add the full words a short form stands for, and AI runs send whole blocks in
+  60k-character parts, since there are many more marks.
+
 Proposals arrive as pending marks: struck through (skips) or underlined (rewordings) on the Original
 page. Accept or reject them one at a time, by category or all at once, with undo. Edit "Spoken as" to
 change a rewording. Reading and read-aloud use only accepted marks. Changes save to the server as you go

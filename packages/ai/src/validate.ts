@@ -67,11 +67,11 @@ export function resolve(doc: Doc, raw: unknown, allowed: Set<string>, source: st
       throw new Invalid(`rewording may cover at most ${spoken.MAX_WORDS} words; use 'words' to mark only the words that change`);
     }
     say = splitWs(rawSay).join(' ');
-    const problem = spoken.checkSay(doc, first, doc.textOf(w0, w1), say);
+    const problem = spoken.checkSay(doc, first, doc.textOf(w0, w1), say, allowed.has('spoken'));
     if (problem) throw new Invalid(problem);
     if (say === doc.textOf(w0, w1)) throw new Invalid('say is the same as the printed text; nothing to change');
   } else if (typeof rawSay === 'string' && rawSay.trim()) {
-    throw new Invalid(`'say' is only for reword categories (${[...REPLACE].filter((c) => c !== 'reword').sort().join(', ')}); ` +
+    throw new Invalid(`'say' is only for reword categories (${[...REPLACE].filter((c) => c !== 'reword' && allowed.has(c)).sort().join(', ')}); ` +
       `${cat} marks are skipped`);
   }
   const limit = BIG.has(cat) ? MAX_WORDS_BIG : MAX_WORDS_SMALL;
