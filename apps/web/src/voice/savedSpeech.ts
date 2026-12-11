@@ -11,7 +11,7 @@
  * The player wires it up (installSavedSpeech) so this module never imports the player. */
 import { create } from 'zustand';
 import {
-  DEFAULT_KOKORO_VOICE, keySegments, normalizeKs, OpfsSegmentCache, opusSupported, RemoteSegmentStore, Renderer, renderProgress,
+  DEFAULT_KOKORO_VOICE, keySegments, normalizeKs, OpfsSegmentCache, Pacer, opusSupported, RemoteSegmentStore, Renderer, renderProgress,
   voiceSegments, type KeyedSegment, type RenderProgress, type SavedFormat, type SavedSynth, type SegmentRemote, type Synthesizer, type VoiceSource,
 } from '@reader/voice';
 import type { RecordingInfo } from '@reader/shared';
@@ -21,6 +21,7 @@ import { useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { chooseRecording, currentRecording, isSample, useSession } from '../state/session';
 import { getSettings, useSettings } from '../state/settings';
+import { cpuStrain, watchPressure } from './systemLoad';
 
 /** Can this browser record and play recordings? (WebCodecs for Opus.) */
 export const savedSupported = (): boolean => opusSupported();
@@ -151,6 +152,20 @@ function cannotRecord(): string | null {
   return null;
 }
 
+/** Stops watching CPU pressure (watched while recording, to slow down when the device is busy). */
+let unwatchPressure: (() => void) | null = null;
+function watchWhileRecording(on: boolean) {
+  if (on) unwatchPressure ??= watchPressure();
+  else { unwatchPressure?.(); unwatchPressure = null; }
+}
+
+/** How a recording paces itself: the Settings → Read aloud choices, read live so changes apply at once. */
+const newPacer = () => new Pacer({
+  load: () => getSettings().voice.renderLoad,
+  adaptive: () => getSettings().voice.adaptiveLoad,
+  pressure: cpuStrain,
+});
+
 /** Record the loaded recording from the reading position on (or resume). */
 export function startSaving(): string | null {
   if (!deps) return 'Not ready yet.';
@@ -160,11 +175,14 @@ export function startSaving(): string | null {
   const synth = deps.renderSynth();
   if (!synth) return 'This device has no natural voice to record with (it needs WebGPU, or enough memory for the CPU voice).';
   const from = useReader.getState().index;
-  if (old && old.synth === synth && !old.active()) { deps.pinModels(synth, true); old.start(from); deps.onSavingStarted(); return null; }
+  if (old && old.synth === synth && !old.active()) { deps.pinModels(synth, true); watchWhileRecording(true); old.start(from); deps.onSavingStarted(); return null; }
   old?.dispose();
   const d = deps;
+  const pacer = newPacer(); // per recording: it learns how fast this voice runs on this device
   const r: Renderer = new Renderer(segments, store!, synth, {
+    pace: (workMs, audioS) => pacer.next(workMs, audioS),
     onStopped: () => {
+      watchWhileRecording(false);
       d.pinModels(synth, false);
       d.releaseModels(synth); // about 2 GB back, unless the reader is listening from it
       const rec = currentRecording();
@@ -174,6 +192,7 @@ export function startSaving(): string | null {
   r.onChange(bump);
   useSavedSpeech.setState({ renderer: r });
   d.pinModels(synth, true);
+  watchWhileRecording(true);
   r.start(from);
   d.onSavingStarted();
   return null;

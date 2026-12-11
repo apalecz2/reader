@@ -63,6 +63,11 @@ export class WorkerSynth implements Synthesizer {
     this.touch();
   }
 
+  /** CPU threads for the next load (the loaded model keeps the count it started with). */
+  setThreads(n: number) {
+    this.opts = { ...this.opts, threads: Math.max(1, Math.round(n)) };
+  }
+
   /** Is the model loaded (or loading) in a worker now? */
   loaded(): boolean { return !!this.worker; }
 

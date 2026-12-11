@@ -78,6 +78,11 @@ let shared: { serverSynth: ServerSynth; webSynth: WorkerSynth; wasmSynth: Worker
 
 const idleMs = () => getSettings().voice.unloadAfterMin * 60000;
 
+/** Automatic CPU threads: leave two cores to the rest of the device (at most 4: more barely helps). */
+export const autoThreads = (cores = navigator.hardwareConcurrency || 4): number => Math.max(1, Math.min(4, cores - 2));
+/** CPU threads the model may use (Settings → Read aloud). */
+const cpuThreads = () => getSettings().voice.cpuThreads || autoThreads();
+
 function sharedSynths() {
   if (shared) return shared;
   const worker = (prefer: 'webgpu' | 'wasm', other: () => WorkerSynth) => new WorkerSynth({
@@ -86,7 +91,7 @@ function sharedSynths() {
     modelUrl: MODELS_URL + 'kokoro-timed-fp32.onnx',
     voicesUrl: MODELS_URL + 'voices/',
     ortUrl: '/ort/',
-    threads: Math.min(4, navigator.hardwareConcurrency || 4),
+    threads: cpuThreads(),
     idleUnloadMs: idleMs(),
     beforeLoad: () => other().unload(),
   });
@@ -95,9 +100,15 @@ function sharedSynths() {
   // the voice server is proxied on the app's own origin (the reader server, or Vite in development)
   shared = { serverSynth: new ServerSynth('/voice-api'), webSynth, wasmSynth };
   useSettings.subscribe((st, prev) => {
-    if (st.settings.voice.unloadAfterMin === prev.settings.voice.unloadAfterMin) return;
-    webSynth.setIdleUnload(idleMs());
-    wasmSynth.setIdleUnload(idleMs());
+    const now = st.settings.voice, before = prev.settings.voice;
+    if (now.unloadAfterMin !== before.unloadAfterMin) {
+      webSynth.setIdleUnload(idleMs());
+      wasmSynth.setIdleUnload(idleMs());
+    }
+    if (now.cpuThreads !== before.cpuThreads) {
+      // a loaded model keeps its threads: reload an idle one so the change applies now
+      for (const w of [webSynth, wasmSynth]) { w.setThreads(cpuThreads()); if (w.loaded() && !w.busy() && !pinned.has(w)) w.unload(); }
+    }
   });
   return shared;
 }

@@ -5,7 +5,7 @@ import { KokoroVoice } from '../src/kokoro/kokoroVoice';
 import { voiceSegments } from '../src/kokoro/segments';
 import { encodeWav, Listeners, type SynthAudio, type SynthInfo, type SynthRequest, type Synthesizer } from '../src/kokoro/synth';
 import { readWav } from '../src/saved/codec';
-import { Renderer } from '../src/saved/renderer';
+import { Renderer, type RendererDeps } from '../src/saved/renderer';
 import { keySegments, SavedSynth } from '../src/saved/savedSynth';
 import { MemorySegmentStore, normalizeKs, packSegment, profileDir, segmentKey, unpackSegment } from '../src/saved/store';
 import { ReadOnlyStore, RemoteSegmentStore, type SegmentCache, type SegmentRemote } from '../src/saved/remote';
@@ -213,12 +213,12 @@ describe('voice segments', () => {
 });
 
 /* ------------------------------------------------------------ renderer + saved synth */
-async function renderAll(source = makeSource()) {
+async function renderAll(source = makeSource(), pace?: RendererDeps['pace']) {
   const segments = keySegments(voiceSegments(source));
   const store = new MemorySegmentStore('book', 'Book', { voice: 'am_eric', ks: 1.3, format: 'pcm' });
   const synth = new ToneSynth();
   let stopped = 0;
-  const r = new Renderer(segments, store, synth, { readAudio: readBlob, onStopped: () => { stopped++; } });
+  const r = new Renderer(segments, store, synth, { readAudio: readBlob, onStopped: () => { stopped++; }, pace });
   return { segments, store, synth, r, stopped: () => stopped };
 }
 /** Render the whole book and wait for it. */
@@ -253,6 +253,28 @@ describe('Renderer', () => {
     expect(store.count()).toBe(1);
     await renderDone(r);
     expect(synth.requests.map((q) => q.words[0])).toEqual(['One', 'Seven', 'Thirteen']);
+  });
+
+  it('rests between segments as paced, but not before one playback is waiting for', async () => {
+    let rests = 0;
+    const { segments, store, synth, r } = await renderAll(undefined, () => { rests++; return { restMs: 60_000, strain: 0 }; });
+    const resting = () => new Promise<void>((res) => { const off = r.onChange(() => { if (r.resting) { off(); res(); } }); });
+    let rested = resting();
+    r.start(0);
+    await rested;
+    expect(store.count()).toBe(1);
+    // playback needs the last segment: the rest ends and it is made next
+    const wanted = r.want(segments[2].key);
+    rested = resting();
+    await wanted;
+    expect(store.has(segments[2].key)).toBe(true);
+    await rested;
+    expect(synth.requests.map((q) => q.words[0])).toEqual(['One', 'Thirteen']);
+    // pausing ends a rest at once
+    r.pause();
+    expect(r.resting).toBe(false);
+    expect(r.state).toBe('paused');
+    expect(rests).toBe(2);
   });
 
   it('reports a voice that can’t load as an error', async () => {

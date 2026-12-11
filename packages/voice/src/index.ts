@@ -15,4 +15,5 @@ export * from './saved/codec';
 export * from './saved/store';
 export * from './saved/remote';
 export { Renderer, renderProgress, type RenderState, type RenderProgress, type RendererDeps } from './saved/renderer';
+export { Pacer, RENDER_DUTY, MAX_REST_MS, type RenderLoad, type Strain, type Pace, type PacerOptions } from './saved/pacing';
 export { SavedSynth, keySegments, type KeyedSegment, type SavedBinding, type SavedStats, type SavedSynthOptions } from './saved/savedSynth';

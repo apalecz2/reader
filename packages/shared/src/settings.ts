@@ -61,6 +61,12 @@ export const VoiceSettings = z.object({
   pauseScale: z.number().min(0).max(3).catch(1),
   /** Natural voice on this device: free the model's memory (≈2 GB) after this many idle minutes; 0 = keep it loaded. */
   unloadAfterMin: z.number().min(0).max(240).catch(5),
+  /** Recording: how hard to work the device (pacing.ts): gentle rests most between segments. */
+  renderLoad: z.enum(['gentle', 'balanced', 'full']).catch('gentle'),
+  /** Recording: rest longer when the device seems busy (CPU pressure, or the voice slowing down). */
+  adaptiveLoad: z.boolean().catch(true),
+  /** Natural voice on this device: CPU threads the model may use; 0 = automatic (leaves two cores free). */
+  cpuThreads: z.number().int().min(0).max(16).catch(0),
   /** New recordings: how speech is stored (Opus bitrate; docs/prerender-feasibility.md). */
   savedFormat: z.enum(['opus16', 'opus24', 'opus32']).catch('opus24'),
 });
