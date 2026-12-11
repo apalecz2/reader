@@ -1,6 +1,5 @@
 /* The app's built-in commands. Keys come from commands.ts's keymap. */
 import { registerCommands, type Command } from '../commands/commands';
-import { pickFile } from '../library/pick';
 import { navigate } from './route';
 import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
@@ -17,6 +16,7 @@ export const ui = {
   openPalette: () => {},
   openShortcuts: () => {},
   openChatClean: () => {},
+  openSettings: () => {},
 };
 
 function setSize(delta: number) {
@@ -73,7 +73,6 @@ export function registerAppCommands() {
         useSettings.getState().set('reader', { theme: dark ? 'light' : 'dark' });
       },
     },
-    { id: 'library.open', title: 'Add a book…', category: 'Library', run: () => { void pickFile(); } },
     { id: 'panel.library', title: 'Go to the Library', category: 'Library', run: () => navigate({ page: 'library' }) },
     { id: 'panel.chapters', title: 'Show Chapters', category: 'Panels', run: () => showPanel('chapters', true) },
     { id: 'panel.original', title: 'Show Original page', category: 'Panels', run: () => showPanel('original', true) },
@@ -123,7 +122,7 @@ export function registerAppCommands() {
       id: 'clean.apply', title: 'Clean-up: toggle skipping while reading', category: 'Clean-up',
       run: () => { const on = !getSettings().clean.apply; useSettings.getState().set('clean', { apply: on }); toast(on ? 'Reading skips accepted marks' : 'Reading everything as printed', 1500); },
     },
-    { id: 'panel.settings', title: 'Show Settings', category: 'Panels', run: () => showPanel('settings', true) },
+    { id: 'settings.open', title: 'Open Settings', category: 'Settings', run: () => ui.openSettings() },
     { id: 'layout.reset', title: 'Reset layout to its preset', category: 'Workspace', run: resetLayout },
     { id: 'palette.open', title: 'Command palette', category: 'App', run: () => ui.openPalette() },
     { id: 'help.shortcuts', title: 'Keyboard shortcuts', category: 'App', run: () => ui.openShortcuts() },

@@ -1,6 +1,5 @@
-/* Adding books from the system file picker (commands, buttons, the library), then opening
- * the first one added. */
-import { navigate, readRoute } from '../app/route';
+/* Adding books to the library from the system file picker or a drop. Books are opened from
+ * the library, never straight from here. */
 import { addFile } from './library';
 
 export const ACCEPT = '.epub,.pdf,.txt,.md,.html,.htm,.xhtml,application/epub+zip,application/pdf,text/plain';
@@ -12,8 +11,8 @@ export async function addFiles(files: File[]): Promise<string[]> {
   return ids;
 }
 
-/** Pick files, add them, and (open = true) open the first in the workspace. */
-export function pickFile(open = true): Promise<boolean> {
+/** Pick files and add them to the library. */
+export function pickFile(): Promise<boolean> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -21,7 +20,6 @@ export function pickFile(open = true): Promise<boolean> {
     input.multiple = true;
     input.onchange = async () => {
       const ids = await addFiles([...(input.files ?? [])]);
-      if (open && ids.length === 1) navigate(readRoute(ids[0]));
       resolve(ids.length > 0);
     };
     input.click();

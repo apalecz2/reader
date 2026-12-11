@@ -1,16 +1,34 @@
-/* Settings: reading, voice and page options, plus workspace presets. */
-import { useEffect, useReducer, useState } from 'react';
+/* Settings: the app-wide preferences, in an overlay like VS Code's (⌘/Ctrl+,), with a search box
+ * and a list of sections. Settings that belong to one thing live with it instead: a new
+ * recording's voice, speed and quality in Recording; applying a clean-up and the AI status in
+ * Clean-up; the page's colour and text size in Original. */
+import { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import { KokoroVoice, rankVoices, SPLITS, type VoiceEngine, type VoiceOption } from '@reader/voice';
-import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, showPanel, useWorkspace } from '../app/workspace';
+import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, useWorkspace } from './workspace';
 import * as player from '../player/player';
-import { refreshProfiles, useClean } from '../state/clean';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { autoReason, deviceProfile } from '../voice/engines';
 import { describe, LoadBar } from '../voice/voiceStatus';
-import { savedSupported, useSavedSpeech } from '../voice/savedSpeech';
+import { useSavedSpeech } from '../voice/savedSpeech';
+import { Icon } from '../panels/icons';
 
-function Row({ label, note, children, col }: { label: string; note?: string; children: React.ReactNode; col?: boolean }) {
+/** The search: rows and blocks whose words don't match it are left out. */
+const Query = createContext('');
+function useMatch(text: string): boolean {
+  const q = useContext(Query).trim().toLowerCase();
+  if (!q) return true;
+  const hay = text.toLowerCase();
+  return q.split(/\s+/).every((w) => hay.includes(w));
+}
+
+/** A block that isn't a plain row (status, buttons): shown when its words match the search. */
+function Find({ text, children }: { text: string; children: React.ReactNode }) {
+  return useMatch(text) ? <>{children}</> : null;
+}
+
+function Row({ label, note, children, col, keywords = '' }: { label: string; note?: string; children: React.ReactNode; col?: boolean; keywords?: string }) {
+  if (!useMatch(`${label} ${note ?? ''} ${keywords}`)) return null;
   return (
     <label className={'row' + (col ? ' col' : '')}>
       <span>{label}{note && <small>{note}</small>}</span>
@@ -34,6 +52,7 @@ function KokoroStatus({ engine }: { engine: KokoroVoice }) {
   else if (backup) text += ' The voice server is the backup.';
   const device = st.where === 'device';
   return (
+    <Find text="natural voice kokoro model load unload download memory status">
     <div className="row col stack voice-status">
       <span>Natural voice<small>{text}</small></span>
       {st.phase === 'loading' && <LoadBar value={st.progress} />}
@@ -47,32 +66,30 @@ function KokoroStatus({ engine }: { engine: KokoroVoice }) {
         </div>
       )}
     </div>
+    </Find>
   );
 }
 
-function AISection() {
+function LibrarySection() {
   const { settings, set } = useSettings();
-  const c = settings.clean;
-  const status = useClean((s) => s.profilesStatus);
-  const profiles = useClean((s) => s.profiles);
   return (
-    <section>
-      <h3>Clean-up &amp; AI</h3>
-      <Row label="Skip accepted marks while reading" note="Off reads everything as printed">
-        <input type="checkbox" checked={c.apply} onChange={(e) => set('clean', { apply: e.target.checked })} />
+    <Section id="library" title="Library">
+      <Row label="Run the free rules on new books" note="Page numbers, URLs and note markers, found without AI, as a book’s first clean-up" keywords="clean-up rules">
+        <input type="checkbox" checked={settings.clean.autoRules} onChange={(e) => set('clean', { autoRules: e.target.checked })} />
       </Row>
-      <Row label="Run the free rules on new books" note="Page numbers, URLs and note markers, found without AI, as a book’s first clean-up">
-        <input type="checkbox" checked={c.autoRules} onChange={(e) => set('clean', { autoRules: e.target.checked })} />
-      </Row>
-      <div className="row col stack">
-        <span>AI clean-up<small>{status || `Runs on the reader server through claude-runner: ${profiles.filter((p) => p.ready).map((p) => p.label).join(', ')}.`}</small></span>
-        <div className="row-btns"><button className="btn" onClick={() => void refreshProfiles()}>Check again</button></div>
-      </div>
-    </section>
+    </Section>
   );
 }
 
-export function SettingsPanel() {
+const SECTIONS = [
+  ['reading', 'Reading'], ['focal', 'Focal Reader'], ['appearance', 'Appearance'], ['voice', 'Read aloud'], ['library', 'Library'], ['workspace', 'Workspace'],
+] as const;
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return <section data-section={id}><h3>{title}</h3>{children}</section>;
+}
+
+function SettingsBody() {
   const { settings, set } = useSettings();
   const r = settings.reader, v = settings.voice;
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -114,15 +131,41 @@ export function SettingsPanel() {
   };
 
   return (
-    <div className="settings">
-      <section>
-        <h3>Reading</h3>
+    <>
+      <Section id="reading" title="Reading">
         <Row label="Smart pauses" note="Linger on punctuation, paragraphs & long words">
           <input type="checkbox" checked={r.smart} onChange={(e) => set('reader', { smart: e.target.checked })} />
         </Row>
         <Row label="Slow start" note="Ease in over the first few words after play">
           <input type="checkbox" checked={r.ramp} onChange={(e) => set('reader', { ramp: e.target.checked })} />
         </Row>
+        <Row label={`Rare words: ${r.rarityWeight === 0 ? 'off' : `×${r.rarityWeight.toFixed(1)}`}`} col
+          note="More time for unfamiliar words, less for common ones. Your average pace stays the same.">
+          <input type="range" min={0} max={2} step={0.1} value={r.rarityWeight} onChange={(e) => set('reader', { rarityWeight: +e.target.value })} />
+        </Row>
+        {r.smart && (
+          <Row label={`Long words: ${r.lengthWeight === 0 ? 'off' : `×${r.lengthWeight.toFixed(1)}`}`} col note="Extra time for words over 8 letters">
+            <input type="range" min={0} max={2} step={0.1} value={r.lengthWeight} onChange={(e) => set('reader', { lengthWeight: +e.target.value })} />
+          </Row>
+        )}
+        <Row label="Speed training" note={r.speedRamp.on ? `Rising from ${r.speedRamp.from} to ${r.speedRamp.to} wpm over ${r.speedRamp.minutes} minutes of reading (${Math.min(r.speedRamp.minutes, Math.round(player.rampMinutes()))} done)` : 'Raise your pace gradually as you read'}>
+          <input type="checkbox" checked={r.speedRamp.on} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, on: e.target.checked } })} />
+        </Row>
+        {r.speedRamp.on && (
+          <Find text="speed training ramp from to over minutes pace wpm">
+          <div className="row ramp-row">
+            <label>From <input type="number" min={50} max={2000} step={25} value={r.speedRamp.from} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, from: +e.target.value || r.speedRamp.from } })} /></label>
+            <label>to <input type="number" min={50} max={2000} step={25} value={r.speedRamp.to} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, to: +e.target.value || r.speedRamp.to } })} /></label>
+            <label>over <input type="number" min={1} max={600} step={5} value={r.speedRamp.minutes} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, minutes: +e.target.value || r.speedRamp.minutes } })} /> min</label>
+          </div>
+          </Find>
+        )}
+        <Row label="Keep screen awake" note={player.wakeLockSupported() ? 'Stops the display sleeping while playing' : 'Not supported in this browser'}>
+          <input type="checkbox" checked={r.keepAwake} disabled={!player.wakeLockSupported()} onChange={(e) => set('reader', { keepAwake: e.target.checked })} />
+        </Row>
+      </Section>
+
+      <Section id="focal" title="Focal Reader">
         <Row label="View" col note={r.view === 'scroll' ? 'The text scrolls past a reading line, with the current words highlighted.' : 'One word (or chunk) at a time on the focus line.'}>
           <select value={r.view} onChange={(e) => set('reader', { view: e.target.value as typeof r.view })}>
             <option value="rsvp">Focal (one at a time)</option>
@@ -145,31 +188,12 @@ export function SettingsPanel() {
             <input type="checkbox" checked={r.chunkPhrase} onChange={(e) => set('reader', { chunkPhrase: e.target.checked })} />
           </Row>
         )}
-        <Row label={`Rare words: ${r.rarityWeight === 0 ? 'off' : `×${r.rarityWeight.toFixed(1)}`}`} col
-          note="More time for unfamiliar words, less for common ones. Your average pace stays the same.">
-          <input type="range" min={0} max={2} step={0.1} value={r.rarityWeight} onChange={(e) => set('reader', { rarityWeight: +e.target.value })} />
-        </Row>
-        {r.smart && (
-          <Row label={`Long words: ${r.lengthWeight === 0 ? 'off' : `×${r.lengthWeight.toFixed(1)}`}`} col note="Extra time for words over 8 letters">
-            <input type="range" min={0} max={2} step={0.1} value={r.lengthWeight} onChange={(e) => set('reader', { lengthWeight: +e.target.value })} />
-          </Row>
-        )}
-        <Row label="Speed training" note={r.speedRamp.on ? `Rising from ${r.speedRamp.from} to ${r.speedRamp.to} wpm over ${r.speedRamp.minutes} minutes of reading (${Math.min(r.speedRamp.minutes, Math.round(player.rampMinutes()))} done)` : 'Raise your pace gradually as you read'}>
-          <input type="checkbox" checked={r.speedRamp.on} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, on: e.target.checked } })} />
-        </Row>
-        {r.speedRamp.on && (
-          <div className="row ramp-row">
-            <label>From <input type="number" min={50} max={2000} step={25} value={r.speedRamp.from} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, from: +e.target.value || r.speedRamp.from } })} /></label>
-            <label>to <input type="number" min={50} max={2000} step={25} value={r.speedRamp.to} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, to: +e.target.value || r.speedRamp.to } })} /></label>
-            <label>over <input type="number" min={1} max={600} step={5} value={r.speedRamp.minutes} onChange={(e) => set('reader', { speedRamp: { ...r.speedRamp, minutes: +e.target.value || r.speedRamp.minutes } })} /> min</label>
-          </div>
-        )}
-        <Row label="Keep screen awake" note={player.wakeLockSupported() ? 'Stops the display sleeping while playing' : 'Not supported in this browser'}>
-          <input type="checkbox" checked={r.keepAwake} disabled={!player.wakeLockSupported()} onChange={(e) => set('reader', { keepAwake: e.target.checked })} />
-        </Row>
         <Row label={`Word size ${r.size}px`} col>
           <input type="range" min={28} max={120} step={2} value={r.size} onChange={(e) => set('reader', { size: +e.target.value })} />
         </Row>
+      </Section>
+
+      <Section id="appearance" title="Appearance">
         <Row label="Typeface" col>
           <select value={r.font} onChange={(e) => set('reader', { font: e.target.value as typeof r.font })}>
             <option value="serif">Serif</option>
@@ -185,10 +209,9 @@ export function SettingsPanel() {
             <option value="dark">Dark</option>
           </select>
         </Row>
-      </section>
+      </Section>
 
-      <section>
-        <h3>Read aloud</h3>
+      <Section id="voice" title="Read aloud">
         <Row label="Read aloud" note="Speech sets the pace; words follow the voice">
           <input type="checkbox" checked={v.enabled} onChange={(e) => player.setVoiceEnabled(e.target.checked)} />
         </Row>
@@ -216,7 +239,7 @@ export function SettingsPanel() {
           </select>
         </Row>
         {kokoro && (
-          <Row label="Speed-up" col note={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap)?.note ?? 'Custom split (Voice Lab)'}>
+          <Row label="Speed-up" keywords="voice kokoro speed fast" col note={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap)?.note ?? 'Custom split (Voice Lab)'}>
             <select value={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax)?.id ?? ''}
               onChange={(e) => { const sp = SPLITS.find((x) => x.id === e.target.value); if (sp) setVoice(sp.split); }}>
               {!SPLITS.some((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax) && <option value="">Custom (Kokoro ≤{v.kokoroCap}×, stretch ≤{v.stretchMax}×)</option>}
@@ -225,7 +248,7 @@ export function SettingsPanel() {
           </Row>
         )}
         {kokoro && (
-          <Row label={`Pauses between sentences ×${v.pauseScale.toFixed(1)}`} col>
+          <Row label={`Pauses between sentences ×${v.pauseScale.toFixed(1)}`} keywords="voice" col>
             <input type="range" min={0} max={2} step={0.1} value={v.pauseScale} onChange={(e) => setVoice({ pauseScale: +e.target.value })} />
           </Row>
         )}
@@ -234,25 +257,21 @@ export function SettingsPanel() {
             <input type="range" min={-300} max={300} step={10} value={v.syncMs} onChange={(e) => set('voice', { syncMs: +e.target.value })} />
           </Row>
         )}
-        {savedSupported() && (
-          <div className="row col stack">
-            <span>Recordings<small>Record a book’s natural voice once (on a device with a GPU), then listen on any device without loading the voice model, at any pace.</small></span>
-            <div className="row-btns"><button className="btn" onClick={() => showPanel('speech')}>Recording…</button></div>
-          </div>
-        )}
         <Row label="Auto-match pace" note="Learns each voice’s real speed and sets it so the book averages your pace.">
           <input type="checkbox" checked={v.autoPace} onChange={(e) => setVoice({ autoPace: e.target.checked })} />
         </Row>
+        <Find text="voice troubleshooting reset stuck slow speech log copy">
         <div className="row col stack">
           <span>Voice troubleshooting<small>If read aloud gets stuck or very slow, reset the voice. Copy the log to see what the speech engine did.</small></span>
           <div className="row-btns"><button className="btn" onClick={player.resetVoice}>Reset voice</button><button className="btn" onClick={copyLog}>Copy speech log</button></div>
         </div>
-      </section>
+        </Find>
+      </Section>
 
-      <AISection />
+      <LibrarySection />
 
-      <section>
-        <h3>Workspace</h3>
+      <Section id="workspace" title="Workspace">
+        <Find text="workspace layout presets save reset delete">
         <div className="preset-list">
           {presets.map((p) => (
             <div key={p.name} className={'preset' + (p.name === active ? ' active' : '')}>
@@ -268,7 +287,95 @@ export function SettingsPanel() {
           }}>Save current layout as preset…</button>
           <button className="btn" onClick={resetLayout}>Reset layout</button>
         </div>
-      </section>
+        </Find>
+      </Section>
+    </>
+  );
+}
+
+/** The settings overlay: search at the top, sections on the left (jump to one), settings on the right. */
+export function SettingsModal({ onClose }: { onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const [current, setCurrent] = useState<string>(SECTIONS[0][0]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [shown, setShown] = useState<string[]>(SECTIONS.map((x) => x[0]));
+  const spacerRef = useRef<HTMLDivElement>(null);
+
+  // room below the last section, so jumping to any section can bring it to the top
+  useEffect(() => {
+    const body = bodyRef.current, spacer = spacerRef.current;
+    if (!body || !spacer) return;
+    const fit = () => {
+      const visible = [...body.querySelectorAll<HTMLElement>('section[data-section]')].filter((el) => el.offsetHeight > 0);
+      const last = visible[visible.length - 1];
+      spacer.style.height = last ? Math.max(0, body.clientHeight - last.offsetHeight - 16) + 'px' : '0px';
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(body);
+    for (const el of body.querySelectorAll('section[data-section]')) ro.observe(el);
+    return () => ro.disconnect();
+  }, [query]);
+
+  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation();
+        if (query && document.activeElement === inputRef.current) setQuery(''); else onClose();
+      }
+    };
+    window.addEventListener('keydown', fn, true);
+    return () => window.removeEventListener('keydown', fn, true);
+  }, [onClose, query]);
+
+  // which sections have anything left after the search (the list hides the empty ones)
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const ids = [...body.querySelectorAll<HTMLElement>('section[data-section]')].filter((el) => el.querySelector('.row, .preset-list')).map((el) => el.dataset.section!);
+    setShown(ids);
+    setCurrent(ids[0] ?? SECTIONS[0][0]);
+    body.scrollTop = 0;
+  }, [query]);
+
+  const onScroll = () => {
+    const body = bodyRef.current!;
+    let at: string = shown[0] ?? SECTIONS[0][0];
+    // sections are measured from the top of the scrolling body (it's positioned); hidden ones are skipped
+    for (const el of body.querySelectorAll<HTMLElement>('section[data-section]')) if (el.offsetHeight > 0 && el.offsetTop <= body.scrollTop + 24) at = el.dataset.section!;
+    setCurrent(at);
+  };
+  const jump = (id: string) => {
+    const body = bodyRef.current!;
+    const el = body.querySelector<HTMLElement>(`section[data-section="${id}"]`);
+    if (el) body.scrollTo({ top: el.offsetTop - 8 });
+    setCurrent(id);
+  };
+
+  return (
+    <div className="modal settings-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
+        <div className="settings-top">
+          <Icon name="settings" />
+          <input ref={inputRef} type="search" placeholder="Search settings" aria-label="Search settings" value={query} spellCheck={false}
+            onChange={(e) => setQuery(e.target.value)} />
+          <button className="icon-btn small" onClick={onClose} aria-label="Close settings" title="Close (Esc)"><Icon name="close" /></button>
+        </div>
+        <div className="settings-main">
+          <nav className="settings-nav" aria-label="Settings sections">
+            {SECTIONS.filter(([id]) => shown.includes(id)).map(([id, title]) => (
+              <button key={id} className={current === id ? 'on' : ''} onClick={() => jump(id)}>{title}</button>
+            ))}
+          </nav>
+          <div className="settings settings-body" ref={bodyRef} onScroll={onScroll}>
+            <Query.Provider value={query}><SettingsBody /></Query.Provider>
+            {!shown.length && <p className="panel-empty">No settings match “{query}”.</p>}
+            <div ref={spacerRef} aria-hidden="true" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

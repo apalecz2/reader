@@ -22,7 +22,7 @@ import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast } from '../state/reader';
 
-export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'settings' | 'review' | 'lab' | 'speech';
+export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech';
 
 export interface PanelDef {
   id: PanelId;
@@ -48,7 +48,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
   { name: 'Read', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 240 }, { panels: ['focal'] }, { panels: ['original'], size: 520 }] } },
   { name: 'Listen', builtIn: true, spec: { columns: [{ panels: ['focal'] }] } },
   { name: 'Process', builtIn: true, spec: { columns: [{ panels: ['review', 'speech'], size: 380 }, { panels: ['original'] }, { panels: ['focal'], size: 380 }] } },
-  { name: 'Lab', builtIn: true, spec: { columns: [{ panels: ['lab', 'settings'], size: 440 }, { panels: ['focal'] }] } },
+  { name: 'Lab', builtIn: true, spec: { columns: [{ panels: ['lab'], size: 440 }, { panels: ['focal'] }] } },
   { name: 'Browse', builtIn: true, spec: { columns: [{ panels: ['chapters'], size: 260 }, { panels: ['original'] }, { panels: ['focal'], size: 420 }] } },
 ];
 

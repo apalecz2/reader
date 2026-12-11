@@ -1,13 +1,12 @@
 /* App shell: two pages. The library (LibraryPage), and the workspace on one document: top bar
  * (back to the library, the clean-up and recording loaded), the dockable panels, global keys,
- * drag & drop, overlays. */
+ * overlays. */
 import { DockviewReact, themeDark, themeLight, type DockviewReadyEvent, type IWatermarkPanelProps } from 'dockview-react';
 import { kokoroVoiceLabel } from '@reader/voice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleKey } from '../commands/commands';
 import { useServer } from '../library/api';
 import { LibraryPage } from '../library/LibraryPage';
-import { addFiles, pickFile } from '../library/pick';
 import { installPlayerLifecycle } from '../player/player';
 import { installClean, useClean } from '../state/clean';
 import { Icon } from '../panels/icons';
@@ -18,8 +17,9 @@ import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
+import { SettingsModal } from './SettingsModal';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
-import { navigate, readRoute, useRoute } from './route';
+import { navigate, useRoute } from './route';
 import { ControlsBar } from '../panels/ControlsPanel';
 import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, useWorkspace } from './workspace';
 
@@ -47,7 +47,7 @@ function VoiceChip() {
   if (v.phase === 'none' || (!v.enabled && v.phase !== 'loading')) return null;
   return (
     <button className="voice-chip" data-phase={v.phase} title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line}`}
-      onClick={() => showPanel('settings', true)}>
+      onClick={() => ui.openSettings()}>
       <i className="dot" />
       <span>{v.short}</span>
       {v.phase === 'loading' && <LoadBar value={v.progress} />}
@@ -146,42 +146,31 @@ function Workspace({ dark }: { dark: boolean }) {
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [chatClean, setChatClean] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   ui.openPalette = () => setPalette(true);
   ui.openShortcuts = () => setShortcuts((v) => !v);
   ui.openChatClean = () => setChatClean(true);
+  ui.openSettings = () => setSettingsOpen(true);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (!palette) handleKey(e); };
+    // an overlay takes the keys (⌘/Ctrl+, still closes Settings)
+    const onKey = (e: KeyboardEvent) => {
+      if (settingsOpen) { if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setSettingsOpen(false); } return; }
+      if (!palette) handleKey(e);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [palette]);
+  }, [palette, settingsOpen]);
 
-  // drag & drop a book anywhere
+  // books are added on the Library page: a file dropped here is ignored (not opened by the browser)
   useEffect(() => {
-    let depth = 0;
-    const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-    const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDragging(true); e.preventDefault(); } };
-    const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
-    const leave = (e: DragEvent) => { if (hasFiles(e)) { depth = Math.max(0, depth - 1); if (!depth) setDragging(false); } };
-    const drop = async (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      depth = 0;
-      setDragging(false);
-      const ids = await addFiles([...e.dataTransfer!.files]);
-      if (ids.length === 1) { navigate(readRoute(ids[0])); showPanel('focal'); }
-    };
-    window.addEventListener('dragenter', enter);
-    window.addEventListener('dragover', over);
-    window.addEventListener('dragleave', leave);
-    window.addEventListener('drop', drop);
+    const block = (e: DragEvent) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', block);
     return () => {
-      window.removeEventListener('dragenter', enter);
-      window.removeEventListener('dragover', over);
-      window.removeEventListener('dragleave', leave);
-      window.removeEventListener('drop', drop);
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', block);
     };
   }, []);
 
@@ -218,10 +207,9 @@ function Workspace({ dark }: { dark: boolean }) {
         <SessionPickers />
         {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back">Server unreachable</span>}
         <div className="top-panels">
-          <button className="icon-btn" title="Add a book (O)" aria-label="Add a book" onClick={() => pickFile().then((ok) => ok && showPanel('focal'))}><Icon name="open" /></button>
           <button className="icon-btn" title="Chapters (T)" aria-label="Chapters" onClick={() => showPanel('chapters', true)}><Icon name="toc" /></button>
           <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
-          <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => showPanel('settings', true)}><Icon name="settings" /></button>
+          <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
           <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
         </div>
         <div className="spacer" />
@@ -244,10 +232,10 @@ function Workspace({ dark }: { dark: boolean }) {
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
       {chatClean && <ChatCleanDialog onClose={() => setChatClean(false)} />}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {loading && (
         <div className="loading"><div className="loading-card"><div>{loading.text}</div><div className="bar"><i style={{ width: Math.round(loading.fraction * 100) + '%' }} /></div></div></div>
       )}
-      {dragging && <div className="drop"><div>Drop to add to the library and open</div></div>}
     </div>
   );
 }

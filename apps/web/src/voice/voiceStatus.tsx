@@ -27,7 +27,7 @@ export interface VoiceStatus {
 
 const MB = (b: number) => Math.round(b / 1e6); // decimal MB, as the model's "325 MB"
 
-const NOT_STORED = ' This browser has no room to store the model (a private window?), so it stays loaded rather than download it again; Settings → Voice can unload it.';
+const NOT_STORED = ' This browser has no room to store the model (a private window?), so it stays loaded rather than download it again; Settings → Read aloud can unload it.';
 
 /** Rough share of the whole load each stage ends at, so one bar runs 0 → 100% across all steps. */
 function overall(info: SynthInfo): number | null {
@@ -58,8 +58,8 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   const backupReady = backups.some((b) => b.info.status === 'ready');
   const gpu = engine.id === 'kokoro-web';
   const idleNote = unloadAfterMin > 0
-    ? ` To save memory (about 2 GB while loaded) it unloads after ${unloadAfterMin} min without reading aloud; change this in Settings → Voice.`
-    : ' It stays loaded (about 2 GB of memory) until you close the tab; Settings → Voice can unload it when idle.';
+    ? ` To save memory (about 2 GB while loaded) it unloads after ${unloadAfterMin} min without reading aloud; change this in Settings → Read aloud.`
+    : ' It stays loaded (about 2 GB of memory) until you close the tab; Settings → Read aloud can unload it when idle.';
   const base = { where, engine } as const;
 
   if (where === 'server') {

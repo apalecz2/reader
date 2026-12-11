@@ -34,3 +34,8 @@ tools/espeak-wasm/.src/
 
 # deployment secrets
 deploy/secrets/
+
+# reader server library (READER_DATA_DIR): database and book files
+.data/
+/data/
+apps/server/data/

@@ -269,6 +269,26 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .modal-card { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 18px 20px 20px; width: 100%; max-width: 620px; max-height: 76vh; overflow: auto; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .modal-head h2 { margin: 0; font-size: 17px; }
+/* settings overlay (VS Code–style): search on top, section list on the left */
+.settings-overlay { padding-top: 7vh; }
+.settings-modal { width: 100%; max-width: 860px; height: min(720px, 84vh); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.settings-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.settings-top > .ic { flex: none; width: 18px; height: 18px; }
+.settings-top input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; outline: none; }
+.settings-top input:focus { border-color: var(--accent); }
+.settings-main { flex: 1; min-height: 0; display: flex; }
+.settings-nav { flex: none; width: 170px; padding: 10px 8px; border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.settings-nav button { text-align: left; border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13.5px; }
+.settings-nav button:hover { background: var(--surface-2); color: var(--text); }
+.settings-nav button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.settings-body { flex: 1; min-width: 0; height: auto; position: relative; padding: 4px 24px 40px; }
+.settings-body section:not(:has(.row, .preset-list)) { display: none; }
+@media (max-width: 640px) {
+  .settings-overlay { padding: 0; }
+  .settings-modal { max-width: none; height: 100%; border-radius: 0; }
+  .settings-nav { display: none; }
+  .settings-body { padding: 4px 16px 32px; }
+}
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; }
 .keys div { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); color: var(--muted); }
 .keys div > span:last-child { margin-left: auto; color: var(--text); text-align: right; }
@@ -342,6 +362,8 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .mark-reason { margin-top: 3px; color: var(--muted); font-size: 12px; }
 .review-foot { display: flex; gap: 4px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 .review-foot span { flex: 1; }
+.review-foot .apply-toggle { flex: 1; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); }
+.review-foot .apply-toggle input { accent-color: var(--accent); margin: 0; }
 .btn.link { border-color: transparent; background: transparent; padding: 3px 6px; font-size: 12px; color: var(--accent); }
 
 /* ------------------------------------------------ fixation, chunks, guided scroll */

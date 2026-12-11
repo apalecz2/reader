@@ -2,12 +2,12 @@
  * then listen from it on any device with no voice model loaded, at any pace. Shows how much is
  * recorded (a strip of the book: click to jump), recording speed and time left, and its size. */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { kokoroVoiceLabel, SAVED_FORMATS } from '@reader/voice';
+import { KokoroVoice, kokoroVoiceLabel, normalizeKs, rankVoices, SAVED_FORMATS, SPLITS, type VoiceOption } from '@reader/voice';
 import * as player from '../player/player';
 import { useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
 import { chooseRecording, isSample, useSession } from '../state/session';
-import { useSettings } from '../state/settings';
+import { getSettings, useSettings } from '../state/settings';
 import {
   newRecording, newRecordingProfile, pauseSaving, pruneRecording, savedSupported, startSaving, unusedSegments, useSavedSpeech,
 } from '../voice/savedSpeech';
@@ -87,37 +87,82 @@ function Coverage() {
   );
 }
 
-/** No recording loaded: make one, or load one of this clean-up's. */
+/** The natural voices a recording can use (from whichever Kokoro engine knows them). */
+function useKokoroVoices(): VoiceOption[] {
+  const [voices, setVoices] = useState<VoiceOption[]>([]);
+  useEffect(() => {
+    const engines = player.voiceEngines().filter((e): e is KokoroVoice => e instanceof KokoroVoice);
+    const load = () => setVoices(engines.map((e) => e.voices()).find((l) => l.length) ?? []);
+    load();
+    const offs = engines.map((e) => e.onVoicesChanged(load));
+    return () => offs.forEach((off) => off());
+  }, []);
+  return voices;
+}
+
+const novel = (bpw: number) => fmtBytes(bpw * 90000);
+
+/** No recording loaded: set up a new one (voice, speed, quality), or load one of this clean-up's. */
 function NoRecording() {
   const doc = useSession((s) => s.doc);
   const cleanupId = useSession((s) => s.cleanupId);
   const cleanupName = useClean((s) => s.cleanup?.name);
-  useSettings((s) => s.settings.voice);
+  const wpm = useSettings((s) => s.settings.reader.wpm);
+  const set = useSettings((s) => s.set);
   const [busy, setBusy] = useState(false);
-  const p = newRecordingProfile();
+  const defaults = newRecordingProfile();
+  const [voice, setVoice] = useState(defaults.voice);
+  const [ks, setKs] = useState(defaults.ks);
+  const format = defaults.format; // remembered between recordings
+  const voices = useKokoroVoices();
+  const clear = new Set(rankVoices(Math.max(450, wpm), voices.map((o) => o.id)).slice(0, 4).map((x) => x.id));
+  const speeds = SPLITS.map((x) => ({ ks: normalizeKs(x.split.kokoroCap), note: x.note }));
+  if (!speeds.some((x) => x.ks === ks)) speeds.push({ ks, note: 'Your reading speed-up' });
   const mine = doc?.recordings.filter((r) => r.cleanupId === cleanupId) ?? [];
   const make = async () => {
     setBusy(true);
-    const why = await newRecording();
+    const why = await newRecording({ voice, ks, format });
     setBusy(false);
     if (why) toast(why, 5000);
   };
   return (
     <>
       <p className="speech-note">
-        No recording is loaded. A new one reads {cleanupId ? <>the clean-up <b>{cleanupName ?? '…'}</b></> : 'the book as printed (no clean-up)'} in {kokoroVoiceLabel(p.voice)} at
-        Kokoro ×{p.ks.toFixed(2)}, {formatLabel(p.format)}. It is made on this device and kept on the server, so any device can play it.
+        No recording is loaded. A new one reads {cleanupId ? <>the clean-up <b>{cleanupName ?? '…'}</b></> : 'the book as printed (no clean-up)'}.
+        It is made on this device and kept on the server, so any device can play it, stretched to your pace: one recording covers reading up to about 600 wpm clearly.
       </p>
+      <label className="row col">
+        <span>Voice</span>
+        <select value={voice} onChange={(e) => setVoice(e.target.value)}>
+          {!voices.some((o) => o.id === voice) && <option value={voice}>{kokoroVoiceLabel(voice)}</option>}
+          {voices.map((o) => <option key={o.id} value={o.id}>{o.label}{clear.has(o.id) ? ' · clear at speed' : ''}</option>)}
+        </select>
+      </label>
+      <label className="row col">
+        <span>Voice speed<small>How fast the voice speaks in the recording, before it’s stretched to your pace. Pauses aren’t recorded, so pause settings never need a new one.</small></span>
+        <select value={String(ks)} onChange={(e) => setKs(+e.target.value)}>
+          {speeds.map((x) => <option key={x.ks} value={x.ks}>Kokoro ×{x.ks.toFixed(2)} · {x.note}</option>)}
+        </select>
+      </label>
+      <label className="row col">
+        <span>Quality<small>Size of a typical novel (90,000 words).</small></span>
+        <select value={format} onChange={(e) => set('voice', { savedFormat: e.target.value as ReturnType<typeof getSettings>['voice']['savedFormat'] })}>
+          {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · about {novel(f.bytesPerWord)}</option>)}
+        </select>
+      </label>
       <div className="row-btns"><button className="btn primary" disabled={busy} onClick={() => void make()}>Record this book</button></div>
       {mine.length > 0 && (
-        <div className="speech-list">
-          {mine.map((r) => (
-            <div key={r.id} className="speech-item">
-              <span>{kokoroVoiceLabel(r.voice)}<small>×{r.ks.toFixed(2)} · {formatLabel(r.format)} · {fmtBytes(r.bytes)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</small></span>
-              <button className="btn" onClick={() => chooseRecording(r.id)}>Load</button>
-            </div>
-          ))}
-        </div>
+        <>
+          <h3>Recordings of this clean-up</h3>
+          <div className="speech-list">
+            {mine.map((r) => (
+              <div key={r.id} className="speech-item">
+                <span>{kokoroVoiceLabel(r.voice)}<small>×{r.ks.toFixed(2)} · {formatLabel(r.format)} · {fmtBytes(r.bytes)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</small></span>
+                <button className="btn" onClick={() => chooseRecording(r.id)}>Load</button>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </>
   );
@@ -196,8 +241,6 @@ function ThisBook() {
 }
 
 export function SpeechPanel() {
-  const { settings, set } = useSettings();
-  const v = settings.voice;
   const recordingId = useSession((s) => s.recordingId);
   const docId = useSession((s) => s.docId);
 
@@ -211,26 +254,11 @@ export function SpeechPanel() {
   if (!docId || isSample()) {
     return <div className="settings"><p className="speech-note">Recordings are kept with books in your library. Add a book to record it.</p></div>;
   }
-  const novel = (bpw: number) => fmtBytes(bpw * 90000);
   return (
     <div className="settings speech">
       <section>
         <h3>Recording</h3>
         {recordingId ? <ThisBook /> : <NoRecording />}
-      </section>
-      <section>
-        <h3>New recordings</h3>
-        <label className="row col">
-          <span>Quality<small>Size of a typical novel (90,000 words).</small></span>
-          <select value={v.savedFormat} onChange={(e) => set('voice', { savedFormat: e.target.value as typeof v.savedFormat })}>
-            {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · about {novel(f.bytesPerWord)}</option>)}
-          </select>
-        </label>
-        <p className="speech-note">
-          A recording uses the voice chosen in Settings, at the speed the voice speaks before the browser speeds it up (Settings → Speed-up),
-          and is stretched to your pace as it plays: one recording covers reading up to about 600 wpm clearly. Pauses aren’t recorded, so pause settings never need a new one.
-          It belongs to the clean-up it was made with.
-        </p>
       </section>
     </div>
   );

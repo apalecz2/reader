@@ -167,7 +167,7 @@ export function LibraryPage() {
           {entries.length > 0 && <p className="home-sub">{entries.length} {entries.length === 1 ? 'book' : 'books'} · estimates at {wpm} wpm{smart && !voice ? ' with smart pauses' : ''}</p>}
         </div>
         <div className="home-actions">
-          <button className="btn primary" disabled={!online || !!adding} onClick={() => void pickFile(false)}><Icon name="open" /><span>Add books</span></button>
+          <button className="btn primary" disabled={!online || !!adding} onClick={() => void pickFile()}><Icon name="open" /><span>Add books</span></button>
           <button className="btn" onClick={() => navigate(readRoute(SAMPLE_ID))}>Try the sample</button>
         </div>
       </div>

@@ -195,6 +195,42 @@ try {
     check('controls: bringing the bar back closes the panel', (await bar()) === 1 && !(await controlsPanel()));
   }
 
+  // settings: an overlay (⌘/Ctrl+,), not a panel; search narrows it; Escape closes it
+  {
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    check('settings: no Settings tab in the layout', !(await page.locator('.dv-tab').allInnerTexts()).some((t) => t.includes('Settings')));
+    await page.keyboard.press(`${mod}+Comma`);
+    await page.locator('.settings-modal').waitFor();
+    const rows0 = await page.locator('.settings-body .row').count();
+    await page.locator('.settings-top input').fill('typeface');
+    const rows1 = await page.locator('.settings-body .row').count();
+    const nav = await page.locator('.settings-nav button').allInnerTexts();
+    check('settings: search narrows to matching settings', rows0 > 15 && rows1 === 1 && nav.length === 1 && nav[0] === 'Appearance', `${rows0} → ${rows1}, ${nav}`);
+    const before = await page.evaluate(() => window.__reader.reader.getState().playing);
+    await page.keyboard.press('Space');
+    check('settings: typing in the overlay doesn’t reach the reader', (await page.evaluate(() => window.__reader.reader.getState().playing)) === before);
+    await page.locator('.settings-top input').fill('');
+    const jumps = [];
+    for (const name of ['Workspace', 'Library', 'Read aloud', 'Reading', 'Workspace']) {
+      await page.locator('.settings-nav button', { hasText: name }).click();
+      await page.waitForTimeout(150);
+      jumps.push(await page.evaluate((name) => {
+        const body = document.querySelector('.settings-body');
+        const h = [...body.querySelectorAll('section h3')].find((x) => x.textContent === name);
+        const top = h.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        return { on: document.querySelector('.settings-nav button.on')?.textContent, top: Math.round(top) };
+      }, name));
+    }
+    check('settings: each section in the list jumps to the top and stays selected, even the last',
+      jumps.every((j, i) => j.on === ['Workspace', 'Library', 'Read aloud', 'Reading', 'Workspace'][i] && j.top >= 0 && j.top < 40), JSON.stringify(jumps));
+    await page.keyboard.press('Escape');
+    check('settings: Escape closes it', (await page.locator('.settings-modal').count()) === 0);
+    await page.locator('.top-panels button[aria-label="Settings"]').click();
+    await page.locator('.settings-modal').waitFor();
+    await page.mouse.click(5, 300);
+    check('settings: clicking outside closes it', (await page.locator('.settings-modal').count()) === 0);
+  }
+
   // silent RSVP playback
   await page.keyboard.press('9'); // 900 wpm
   await page.keyboard.press('Space');
@@ -336,6 +372,13 @@ try {
   await page.locator('.review').press('u');
   check('undo', (await clean()).pending >= 1);
   await page.locator('.review-bulk .btn', { hasText: 'Accept' }).click();
+  {
+    const toggle = page.locator('.review-foot .apply-toggle input');
+    await toggle.uncheck();
+    const off = await page.evaluate(() => window.__reader.settings.getState().settings.clean.apply);
+    await toggle.check();
+    check('the Clean-up panel turns applying its marks on and off', off === false && await page.evaluate(() => window.__reader.settings.getState().settings.clean.apply));
+  }
 
   // RSVP skips accepted marks
   await page.evaluate(() => document.activeElement?.blur()); // Space would press the focused button
@@ -544,11 +587,18 @@ try {
   after = await state();
   check('reading position resumes', after.index === before.index, `${before.index} → ${after.index}`);
 
-  // PDF: back to Read layout, add the PDF from the workspace (it opens), page renders with a highlight
-  await page.locator('.preset-picker select').selectOption('Read');
-  const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.topbar .icon-btn[aria-label="Add a book"]').click()]);
+  // PDF: books are only added on the Library page; add the PDF there, open its card, back to Read layout
+  check('the workspace has no add-a-book button', (await page.locator('.topbar .icon-btn[aria-label="Add a book"]').count()) === 0);
+  await page.locator('.topbar .btn', { hasText: 'Library' }).click();
+  await page.locator('.library-page').waitFor();
+  const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.home-actions .btn', { hasText: 'Add books' }).click()]);
   await chooser2.setFiles(pdfPath);
+  const pdfCard = page.locator('.book-card').filter({ hasNotText: 'E2E Test Book' });
+  await pdfCard.locator('.book-open').waitFor({ timeout: 20000 });
+  check('adding a book on the Library page does not open it', (await page.locator('.library-page').count()) === 1);
+  await pdfCard.locator('.book-open').click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.kind === 'pdf');
+  await page.locator('.preset-picker select').selectOption('Read');
   s = await state();
   check('PDF opens', s.words > 10, `${s.words} words, first "${(await word()).trim()}"`);
   await page.locator('.pdf-page canvas').waitFor();

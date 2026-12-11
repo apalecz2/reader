@@ -9,7 +9,6 @@ import { FocalPanel } from '../panels/FocalPanel';
 import { OriginalPanel } from '../panels/OriginalPanel';
 import { ReviewPanel } from '../panels/ReviewPanel';
 import { VoiceLabPanel } from '../panels/VoiceLabPanel';
-import { SettingsPanel } from '../panels/SettingsPanel';
 import { SpeechPanel } from '../panels/SpeechPanel';
 import type { PanelDef, PanelId } from './workspace';
 
@@ -19,7 +18,6 @@ export const PANEL_DEFS: PanelDef[] = [
   { id: 'controls', title: 'Controls', defaultPosition: 'below', size: 110, minWidth: 300, minHeight: 72 },
   { id: 'original', title: 'Original', defaultPosition: 'right', size: 520, minWidth: 260, minHeight: 200 },
   { id: 'chapters', title: 'Chapters', defaultPosition: 'left', size: 260, minWidth: 170, minHeight: 140 },
-  { id: 'settings', title: 'Settings', defaultPosition: 'right', size: 360, minWidth: 280, minHeight: 200 },
   { id: 'review', title: 'Clean-up', defaultPosition: 'left', size: 380, minWidth: 280, minHeight: 200 },
   { id: 'lab', title: 'Voice Lab', defaultPosition: 'left', size: 440, minWidth: 300, minHeight: 240 },
   { id: 'speech', title: 'Recording', defaultPosition: 'right', size: 380, minWidth: 280, minHeight: 200 },
@@ -32,7 +30,6 @@ export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelP
   controls: wrap(ControlsPanel),
   original: wrap(OriginalPanel),
   chapters: wrap(ChaptersPanel),
-  settings: wrap(SettingsPanel),
   review: wrap(ReviewPanel),
   lab: wrap(VoiceLabPanel),
   speech: wrap(SpeechPanel),

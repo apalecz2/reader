@@ -62,7 +62,10 @@ let opened = ''; // recording id of the open store
 let token = 0;
 
 /** The settings a new recording takes: the chosen voice, at the speed the player speaks before stretching. */
-export function newRecordingProfile(): { voice: string; ks: number; format: SavedFormat } {
+export interface RecordingProfile { voice: string; ks: number; format: SavedFormat }
+
+/** What a new recording uses unless the Recording panel says otherwise: the reading voice and speed-up. */
+export function newRecordingProfile(): RecordingProfile {
   const v = getSettings().voice;
   return { voice: v.kokoroVoice || DEFAULT_KOKORO_VOICE, ks: normalizeKs(v.kokoroCap), format: v.savedFormat };
 }
@@ -144,7 +147,7 @@ function cannotRecord(): string | null {
   if (store.readOnly) return 'The server can’t be reached, so nothing can be recorded right now.';
   const clean = useClean.getState();
   if (rec.cleanupId && (clean.cleanup?.id !== rec.cleanupId || !clean.map)) return 'This recording’s clean-up is still loading.';
-  if (rec.cleanupId && !getSettings().clean.apply) return 'Turn on “Skip accepted marks while reading” (Settings) to record with this clean-up.';
+  if (rec.cleanupId && !getSettings().clean.apply) return 'Turn on “Skip accepted marks while reading” (Clean-up panel) to record with this clean-up.';
   return null;
 }
 
@@ -183,13 +186,13 @@ export function pauseSaving(): void {
 export const isSaving = (): boolean => !!useSavedSpeech.getState().renderer?.active();
 
 /** Make a recording of the open document with its clean-up and the current voice settings, load it and start recording. */
-export async function newRecording(): Promise<string | null> {
+export async function newRecording(choice: Partial<RecordingProfile> = {}): Promise<string | null> {
   const { docId, cleanupId } = useSession.getState();
   if (!docId || isSample()) return 'Add the book to your library to record it.';
   if (!savedSupported()) return 'This browser can’t record. Use a recent Chrome or Edge.';
   if (!deps?.renderSynth()) return 'This device has no natural voice to record with (it needs WebGPU, or enough memory for the CPU voice).';
   try {
-    const rec = await api.createRecording(docId, { cleanupId, ...newRecordingProfile() });
+    const rec = await api.createRecording(docId, { cleanupId, ...newRecordingProfile(), ...choice });
     await refreshDoc(docId);
     chooseRecording(rec.id);
     for (let i = 0; i < 100 && opened !== rec.id; i++) await new Promise((r) => setTimeout(r, 50));

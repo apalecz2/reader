@@ -8,7 +8,7 @@ import { ui } from '../app/appCommands';
 import type { Mark } from '@reader/core';
 import * as player from '../player/player';
 import {
-  cancelClean, costEstimate, decide, exportFiles, importSkipMap, runClean, selectMark, undoClean,
+  cancelClean, costEstimate, decide, exportFiles, importSkipMap, refreshProfiles, runClean, selectMark, undoClean,
   useClean, visibleMarks, type StatusFilter,
 } from '../state/clean';
 import { useReader } from '../state/reader';
@@ -66,6 +66,7 @@ export function ReviewPanel() {
   const selected = useClean((s) => s.selected);
   const filter = useClean((s) => s.filter);
   const profiles = useClean((s) => s.profiles);
+  const profilesStatus = useClean((s) => s.profilesStatus);
   const cleanup = useClean((s) => s.cleanup);
   const save = useClean((s) => s.save);
   const docId = useSession((s) => s.docId);
@@ -181,7 +182,10 @@ export function ReviewPanel() {
           <button className={'icon-btn small' + (showOpts ? ' active' : '')} title="What to clean" onClick={() => setShowOpts(!showOpts)}>⋯</button>
         </div>
         <div className="review-note">Or use any AI chat you like: <button className="btn link" onClick={() => ui.openChatClean()}>copy a prompt, import its reply…</button></div>
-        {profile && profile.ready === false && <div className="review-note warn">{profile.status}</div>}
+        {profilesStatus && !(profile && profile.ready === false) && (
+          <div className="review-note warn">AI clean-up: {profilesStatus} <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button></div>
+        )}
+        {profile && profile.ready === false && <div className="review-note warn">{profile.status} <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button></div>}
         {profile && profile.ready !== false && !run.running && <div className="review-note">{profile.note ? profile.note + ' · ' : ''}{fmtCost(cost)}</div>}
         {run.running && (
           <div className="review-note">
@@ -240,7 +244,10 @@ export function ReviewPanel() {
       </div>
 
       <div className="review-foot">
-        <span>{clean.apply ? 'Reading skips accepted marks.' : 'Marks are not applied while reading.'}</span>
+        <label className="apply-toggle" title={clean.apply ? 'Reading skips accepted marks and speaks rewordings' : 'Reading everything as printed'}>
+          <input type="checkbox" checked={clean.apply} onChange={(e) => set('clean', { apply: e.target.checked })} />
+          Skip accepted marks while reading
+        </label>
         <button className="btn link" disabled={!map} onClick={() => void exportFiles('skipmap')}>Export</button>
         <button className="btn link" onClick={() => fileRef.current?.click()}>Import</button>
         <button className="btn link" onClick={() => void exportFiles('blocks')} title="The book's blocks, for the eval CLI">Blocks</button>
