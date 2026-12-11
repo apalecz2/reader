@@ -14,6 +14,7 @@ import {
 import { useReader } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
+import { Icon } from './icons';
 
 const catLabel = chatLabel;
 const PICKABLE = Object.keys(CATEGORIES).filter((c) => c !== 'reword');
@@ -40,9 +41,9 @@ function MarkRow({ m, text, selected }: { m: Mark; text: string; selected: boole
         {m.review && <span className={'mark-review ' + m.review.verdict} title={`${m.review.by}: ${m.review.note}`}>{m.review.verdict === 'agree' ? 'reviewed ✓' : 'disputed'}</span>}
         <span className="mark-acts">
           <button className={'icon-btn small' + (m.status === 'accepted' ? ' active' : '')} title="Accept (a)"
-            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'accepted' ? 'pending' : 'accepted'); }}>✓</button>
+            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'accepted' ? 'pending' : 'accepted'); }} aria-label="Accept"><Icon name="check" /></button>
           <button className={'icon-btn small' + (m.status === 'rejected' ? ' active' : '')} title="Reject (r)"
-            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'rejected' ? 'pending' : 'rejected'); }}>✕</button>
+            onClick={(e) => { e.stopPropagation(); decide([m.id], m.status === 'rejected' ? 'pending' : 'rejected'); }} aria-label="Reject"><Icon name="close" /></button>
         </span>
       </div>
       <div className={'mark-text' + (rewording ? '' : ' skip')}>{text}</div>
@@ -179,7 +180,7 @@ export function ReviewPanel() {
           {run.running
             ? <button className="btn" onClick={cancelClean}>Cancel</button>
             : <button className="btn primary" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile, into: target })}>{clean.profile ? 'AI clean' : 'Run rules'}</button>}
-          <button className={'icon-btn small' + (showOpts ? ' active' : '')} title="What to clean" onClick={() => setShowOpts(!showOpts)}>⋯</button>
+          <button className={'icon-btn' + (showOpts ? ' active' : '')} title="What to clean" aria-label="What to clean" aria-pressed={showOpts} onClick={() => setShowOpts(!showOpts)}><Icon name="more" /></button>
         </div>
         <div className="review-note">Or use any AI chat you like: <button className="btn link" onClick={() => ui.openChatClean()}>copy a prompt, import its reply…</button></div>
         {profilesStatus && !(profile && profile.ready === false) && (
@@ -209,7 +210,7 @@ export function ReviewPanel() {
             <textarea key={clean.instructions} rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
               onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
             <div className="review-line">
-              <label className="small">Reviewer
+              <label className="field"><span>Reviewer</span>
                 <select value={clean.reviewer} onChange={(e) => set('clean', { reviewer: e.target.value })}>
                   <option value="">None</option>
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}

@@ -111,7 +111,7 @@ export function keyString(e: KeyboardEvent): string {
 
 export function displayKey(k: string): string {
   return k.replace('Mod', isMac ? '⌘' : 'Ctrl').replace('Shift', '⇧').replace('ArrowUp', '↑').replace('ArrowDown', '↓')
-    .replace('ArrowLeft', '←').replace('ArrowRight', '→').replace(/\+/g, isMac ? '' : '+');
+    .replace('ArrowLeft', '←').replace('ArrowRight', '→').replace(/\+(?!$)/g, isMac ? '' : '+'); // joins, not a final "+" key
 }
 
 /** Handle a keydown from the app or from the page-view frame. Returns true if handled. */

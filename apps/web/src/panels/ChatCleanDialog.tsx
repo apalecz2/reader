@@ -11,6 +11,7 @@ import { importChatMarks, previewChatReply, useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
+import { Icon } from './icons';
 
 const ACTION_LABEL: Record<ChatAction, string> = { skip: 'Skip', say: 'Speak as', keep: 'Keep' };
 const PRESETS = Object.keys(CHAT_PRESETS) as Exclude<ChatPreset, 'custom'>[];
@@ -103,7 +104,7 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
       <div className="modal-card chat-card" role="dialog" aria-label="Clean up with your own AI">
         <div className="modal-head">
           <h2>Clean up with your own AI</h2>
-          <button className="icon-btn small" onClick={onClose} aria-label="Close">×</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)"><Icon name="close" /></button>
         </div>
         <p className="chat-intro">
           Use any AI chat you like (Claude, ChatGPT, Gemini, Copilot…) to decide what to skip and how things should be read aloud.

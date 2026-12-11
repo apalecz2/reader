@@ -19,6 +19,7 @@ import { renderFocal } from '../reader/fixation';
 import { toast } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { voiceEngines } from '../player/player';
+import { Icon } from './icons';
 
 type Tab = 'calibrate' | 'compare' | 'profile';
 
@@ -173,14 +174,14 @@ function Calibrate() {
       <div className="lab-body">
         <p className="lab-intro">Short passages at rising speeds. After each one you answer a question and/or type back its last sentence. It stops after two misses in a row; the fastest pace you still followed is your ceiling.</p>
         <div className="lab-row">
-          <label>Mode
+          <label className="field"><span>Mode</span>
             <select value={modality} onChange={(e) => setModality(e.target.value as LabModality)}>
               <option value="listen">Listen (no text)</option>
               <option value="both">Listen and read</option>
               <option value="read">Read silently</option>
             </select>
           </label>
-          <label>Check
+          <label className="field"><span>Check</span>
             <select value={check} onChange={(e) => setCheck(e.target.value as typeof check)}>
               <option value="both">Question + dictation</option>
               <option value="recall">Question only</option>
@@ -190,9 +191,9 @@ function Calibrate() {
         </div>
         {modality !== 'read' && <ConfigEditor value={config} onChange={setConfig} />}
         <div className="lab-row">
-          <label>Start <input type="number" min={100} max={1500} step={25} value={startWpm} onChange={(e) => setStartWpm(+e.target.value || 250)} /> wpm</label>
-          <label>Step <input type="number" min={25} max={200} step={25} value={stepWpm} onChange={(e) => setStepWpm(+e.target.value || 75)} /></label>
-          <label>Pass at <input type="number" min={40} max={100} step={5} value={Math.round(threshold * 100)} onChange={(e) => setThreshold((+e.target.value || 70) / 100)} />%</label>
+          <label className="field"><span>Start</span><span className="field-ctl"><input type="number" min={100} max={1500} step={25} value={startWpm} onChange={(e) => setStartWpm(+e.target.value || 250)} /> wpm</span></label>
+          <label className="field"><span>Step</span><span className="field-ctl"><input type="number" min={25} max={200} step={25} value={stepWpm} onChange={(e) => setStepWpm(+e.target.value || 75)} /> wpm</span></label>
+          <label className="field"><span>Pass at</span><span className="field-ctl"><input type="number" min={40} max={100} step={5} value={Math.round(threshold * 100)} onChange={(e) => setThreshold((+e.target.value || 70) / 100)} /> %</span></label>
         </div>
         <button className="btn primary" onClick={start}>Start calibration</button>
       </div>
@@ -312,8 +313,8 @@ function Compare() {
         <ConfigEditor label="A" value={a} onChange={setA} />
         <ConfigEditor label="B" value={b} onChange={setB} />
         <div className="lab-row">
-          <label>Pace <input type="number" min={100} max={1500} step={25} value={wpm} onChange={(e) => setWpm(+e.target.value || 300)} /> wpm</label>
-          <label>Rounds <input type="number" min={2} max={12} value={n} onChange={(e) => setN(+e.target.value || 6)} /></label>
+          <label className="field"><span>Pace</span><span className="field-ctl"><input type="number" min={100} max={1500} step={25} value={wpm} onChange={(e) => setWpm(+e.target.value || 300)} /> wpm</span></label>
+          <label className="field"><span>Rounds</span><span className="field-ctl"><input type="number" min={2} max={12} value={n} onChange={(e) => setN(+e.target.value || 6)} /></span></label>
         </div>
         <button className="btn primary" onClick={() => { setTrials([]); newRound(0); }}>Start comparing</button>
       </div>
@@ -393,7 +394,7 @@ function Profile() {
               <span>{new Date(r.at).toLocaleDateString()}</span>
               <span>{MODALITY[r.modality]} · {configLabel(r.config)}</span>
               <b>{r.ceiling ? `${r.ceiling} wpm` : '—'}</b>
-              <button className="icon-btn small" title="Delete run" onClick={() => deleteRun(r.id)}>×</button>
+              <button className="icon-btn small" title="Delete run" aria-label="Delete run" onClick={() => deleteRun(r.id)}><Icon name="close" /></button>
             </div>
           ))}
         </div>

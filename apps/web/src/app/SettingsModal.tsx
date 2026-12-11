@@ -8,7 +8,8 @@ import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, setFullSpa
 import * as player from '../player/player';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
-import { autoReason, deviceProfile } from '../voice/engines';
+import { autoReason, autoThreads, deviceProfile } from '../voice/engines';
+import { RENDER_LOAD_OPTIONS } from '../voice/systemLoad';
 import { describe, LoadBar } from '../voice/voiceStatus';
 import { useSavedSpeech } from '../voice/savedSpeech';
 import { Icon } from '../panels/icons';
@@ -235,6 +236,23 @@ function SettingsBody() {
             </select>
           </Row>
         )}
+        <Row label="Recording pace" col keywords="load performance gpu cpu freeze slow resources gentle balanced full speed recording"
+          note={`${RENDER_LOAD_OPTIONS.find((o) => o.id === v.renderLoad)?.note ?? ''} The natural voice can’t be limited to part of the graphics card, so recording rests between passages instead.`}>
+          <select value={v.renderLoad} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof v.renderLoad })}>
+            {RENDER_LOAD_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </Row>
+        <Row label="Slow down when the computer is busy" keywords="load performance gpu cpu freeze adaptive pressure recording"
+          note="Recording rests longer when the system reports heavy CPU load, or when the voice runs slower than usual because something else is using the graphics card.">
+          <input type="checkbox" checked={v.adaptiveLoad} onChange={(e) => set('voice', { adaptiveLoad: e.target.checked })} />
+        </Row>
+        <Row label="CPU threads for the natural voice" col keywords="load performance cpu cores threads freeze wasm"
+          note={`Automatic leaves two cores to the rest of the computer (${autoThreads()} on this device). More threads speed up the CPU voice but leave less for everything else. A loaded voice reloads to apply a change.`}>
+          <select value={v.cpuThreads} onChange={(e) => set('voice', { cpuThreads: +e.target.value })}>
+            <option value={0}>Automatic ({autoThreads()})</option>
+            {Array.from({ length: Math.min(16, navigator.hardwareConcurrency || 4) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </Row>
         <Row label="Voice" col>
           <select value={voices.some((o) => o.id === voiceValue) ? voiceValue : ''} onChange={(e) => setVoice({ [voiceKey]: e.target.value })}>
             <option value="">{kokoro ? 'Default' : 'Automatic'}</option>
@@ -279,7 +297,7 @@ function SettingsBody() {
           {presets.map((p) => (
             <div key={p.name} className={'preset' + (p.name === active ? ' active' : '')}>
               <button className="btn" title={p.description} onClick={() => applyPreset(p.name)}>{p.name}</button>
-              {!p.builtIn && <button className="icon-btn small" title="Delete preset" onClick={() => deletePreset(p.name)}>×</button>}
+              {!p.builtIn && <button className="icon-btn small" title="Delete preset" aria-label={`Delete preset ${p.name}`} onClick={() => deletePreset(p.name)}><Icon name="close" /></button>}
             </div>
           ))}
         </div>
@@ -365,7 +383,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           <Icon name="settings" />
           <input ref={inputRef} type="search" placeholder="Search settings" aria-label="Search settings" value={query} spellCheck={false}
             onChange={(e) => setQuery(e.target.value)} />
-          <button className="icon-btn small" onClick={onClose} aria-label="Close settings" title="Close (Esc)"><Icon name="close" /></button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close settings" title="Close (Esc)"><Icon name="close" /></button>
         </div>
         <div className="settings-main">
           <nav className="settings-nav" aria-label="Settings sections">

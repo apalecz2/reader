@@ -139,13 +139,13 @@ function Controls({ innerRef }: { innerRef?: React.Ref<HTMLDivElement> }) {
           <button className="icon-btn" title="Next chapter (])" aria-label="Next chapter" onClick={player.nextChapter} disabled={!book}><Icon name="nextCh" /></button>
         </div>
         <div className="wpm">
-          <button className={'icon-btn small toggle' + (voiceOn ? ' on' : '')} title="Read aloud (V)" aria-label="Read aloud" aria-pressed={voiceOn}
+          <button className={'icon-btn toggle' + (voiceOn ? ' on' : '')} title="Read aloud (V)" aria-label="Read aloud" aria-pressed={voiceOn}
             onClick={() => player.setVoiceEnabled(!voiceOn)}><Icon name="voice" /></button>
-          <button className="icon-btn small" title="Slower (↓)" aria-label="Slower" onClick={() => player.setWpm(wpm - 25)}><Icon name="minus" /></button>
+          <button className="icon-btn" title="Slower (↓)" aria-label="Slower" onClick={() => player.setWpm(wpm - 25)}><Icon name="minus" /></button>
           <input type="range" className="wpm-range" min={100} max={1200} step={25} value={wpm} aria-label="Words per minute"
             style={{ ['--fill' as any]: ((wpm - 100) / 1100) * 100 + '%' }}
             onChange={(e) => player.setWpm(+e.target.value)} onMouseUp={(e) => (e.target as HTMLElement).blur()} />
-          <button className="icon-btn small" title="Faster (↑)" aria-label="Faster" onClick={() => player.setWpm(wpm + 25)}><Icon name="plus" /></button>
+          <button className="icon-btn" title="Faster (↑)" aria-label="Faster" onClick={() => player.setWpm(wpm + 25)}><Icon name="plus" /></button>
           <label className="wpm-value">
             <input type="number" min={50} max={2000} step={25} value={wpm} onChange={(e) => player.setWpm(+e.target.value || wpm)} />
             <span>wpm</span>

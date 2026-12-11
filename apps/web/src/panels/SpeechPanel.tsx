@@ -2,7 +2,7 @@
  * then listen from it on any device with no voice model loaded, at any pace. Shows how much is
  * recorded (a strip of the book: click to jump), recording speed and time left, and its size. */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { KokoroVoice, kokoroVoiceLabel, normalizeKs, rankVoices, SAVED_FORMATS, SPLITS, type VoiceOption } from '@reader/voice';
+import { KokoroVoice, kokoroVoiceLabel, normalizeKs, rankVoices, RENDER_DUTY, SAVED_FORMATS, SPLITS, type VoiceOption } from '@reader/voice';
 import * as player from '../player/player';
 import { useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
@@ -11,6 +11,7 @@ import { getSettings, useSettings } from '../state/settings';
 import {
   newRecording, newRecordingProfile, pauseSaving, pruneRecording, savedSupported, startSaving, unusedSegments, useSavedSpeech,
 } from '../voice/savedSpeech';
+import { RENDER_LOAD_OPTIONS, useCpuPressure } from '../voice/systemLoad';
 import { LoadBar } from '../voice/voiceStatus';
 
 export function fmtBytes(b: number): string {
@@ -175,6 +176,9 @@ function ThisBook() {
   const [, refresh] = useReducer((x: number) => x + 1, 0);
   // the model loading for recording reports progress through the synthesizer
   useEffect(() => renderer?.synth.onInfo(refresh), [renderer]);
+  const { settings, set } = useSettings();
+  const load = settings.voice.renderLoad;
+  const pressure = useCpuPressure();
 
   if (!title) return <p className="speech-note">Open a book to record it.</p>;
   if (error) return <p className="speech-note warn">The recording couldn’t be opened: {error}</p>;
@@ -183,7 +187,8 @@ function ThisBook() {
   const bytes = store.bytes();
   const pct = progress.wordsTotal ? progress.wordsDone / progress.wordsTotal : 0;
   const stats = store.meta.stats;
-  const wordsPerMin = stats && stats.renderMs > 0 ? stats.words / (stats.renderMs / 60000) : 0;
+  // renderMs is time spent working: the rests between passages (Recording pace) add to it
+  const wordsPerMin = stats && stats.renderMs > 0 ? (stats.words / (stats.renderMs / 60000)) * RENDER_DUTY[load] : 0;
   const xrt = stats && stats.renderMs > 0 ? stats.audioS / (stats.renderMs / 1000) : 0;
   const left = progress.wordsTotal - progress.wordsDone;
   const perWord = progress.wordsDone ? bytes / progress.wordsDone : SAVED_FORMATS.find((f) => f.id === recording.format)?.bytesPerWord ?? 705;
@@ -219,6 +224,15 @@ function ThisBook() {
             {' '}It keeps going while you read or listen, as long as this tab stays open.
           </small>
         )}
+        {state === 'rendering' && renderer!.strain > 0 && (
+          <small className="warn">The computer is busy, so recording has slowed down to leave it room.</small>
+        )}
+        {!running && !done && (pressure === 'serious' || pressure === 'critical') && (
+          <small className="warn">
+            The computer is under heavy load right now. Closing other heavy apps or tabs first keeps it responsive while recording;
+            {settings.voice.adaptiveLoad ? ' otherwise recording slows down to leave it room.' : ' or turn on “Slow down when the computer is busy” in Settings.'}
+          </small>
+        )}
         {state === 'paused' && <small>Paused. Everything recorded so far is kept.</small>}
         {state === 'error' && <small className="warn">Recording stopped: {renderer!.error}</small>}
         {state !== 'error' && !running && !done && progress.done === 0 && (
@@ -228,6 +242,14 @@ function ThisBook() {
           </small>
         )}
         {unused > 0 && <small>{unused} recorded part{unused === 1 ? ' is' : 's are'} no longer read (the clean-up changed since).</small>}
+        {!done && !store.readOnly && (
+          <label className="row col">
+            <span>Recording pace<small>{RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.note}</small></span>
+            <select value={load} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof load })}>
+              {RENDER_LOAD_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label>
+        )}
         <div className="row-btns">
           {running
             ? <button className="btn" onClick={pauseSaving}>Pause recording</button>
@@ -257,7 +279,6 @@ export function SpeechPanel() {
   return (
     <div className="settings speech">
       <section>
-        <h3>Recording</h3>
         {recordingId ? <ThisBook /> : <NoRecording />}
       </section>
     </div>

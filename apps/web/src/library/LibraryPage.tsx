@@ -122,7 +122,7 @@ function Card({ d }: { d: DocumentInfo }) {
             {recs.map((x) => <option key={x.id} value={x.id}>{recLabel(x)}</option>)}
           </select>
         </label>
-        <button className={'icon-btn small' + (manage ? ' active' : '')} title="Manage clean-ups and recordings" aria-label="Manage" onClick={() => setManage(!manage)}>⋯</button>
+        <button className={'icon-btn small' + (manage ? ' active' : '')} title="Manage clean-ups and recordings" aria-label="Manage" aria-pressed={manage} onClick={() => setManage(!manage)}><Icon name="more" /></button>
       </div>
       {manage && <Manage d={d} />}
       <button className="icon-btn small book-remove" title="Remove from library" aria-label={`Remove ${d.title} from library`}
