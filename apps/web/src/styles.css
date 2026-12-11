@@ -411,11 +411,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .wpm input[type="range"] { width: 140px; margin: 0 4px; }
 .wpm-value { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); }
 .wpm-value input { width: 64px; text-align: right; font-weight: 650; font-size: var(--fs-lg); }
-.pace { display: inline-grid; grid-template-columns: auto 4.2ch 6.5em; align-items: baseline; column-gap: 5px; width: 15.5em; flex: none; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); cursor: help; margin-left: 4px; }
-.pace-num { font-weight: 650; color: var(--text); text-align: right; }
-.pace-note { font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
-.pace.ok .pace-num, .pace.ok .pace-note { color: var(--ok); }
-.pace.slow .pace-num, .pace.slow .pace-note, .pace.fast .pace-num, .pace.fast .pace-note { color: var(--warn); }
+.pace { display: inline-flex; align-items: baseline; gap: 5px; flex: none; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); cursor: help; margin-left: 4px; }
+.pace-note { font-size: var(--fs-xs); }
+.pace.slow .pace-note { color: var(--warn); }
 
 @container (max-width: 1000px) { .control-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "transport transport" "stats wpm"; } }
 @container (max-width: 720px) {
@@ -545,6 +543,17 @@ body.resizing { cursor: col-resize; user-select: none; }
 .vp-stats > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; }
 .vp-stats dt { color: var(--muted); font-size: var(--fs-sm); flex: none; }
 .vp-stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+/* live numbers: a pulsing dot on measured rows, and a flash when a value changes */
+.vp-live { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 600; vertical-align: middle; }
+.vp-live .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
+.vp-live[data-on=true] { color: var(--ok); }
+.vp-live[data-on=true] .dot, .vp-stats.live .measured dt::before { background: var(--ok); animation: voice-pulse 1s ease-in-out infinite alternate; }
+.vp-stats .measured dt::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--border); margin-right: 6px; vertical-align: middle; }
+.vp-stats.live .measured dd { color: var(--text); animation: vp-flash 0.9s ease-out; }
+.vp-stats:not(.live) .measured dd { color: var(--muted); }
+.vp-table:not(.live) td { color: var(--muted); }
+@keyframes vp-flash { from { background: var(--accent-soft); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .vp-live .dot, .vp-stats .measured dt::before, .vp-stats .measured dd { animation: none !important; } }
 .voice-panel section > small { display: block; margin: 4px 0 8px; }
 .vp-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .vp-state .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }

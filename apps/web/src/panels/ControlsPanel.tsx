@@ -63,36 +63,31 @@ function Stats() {
   return <div className="stats" title={`Word ${(i + 1).toLocaleString()} of ${n.toLocaleString()}`}>{`${pct.toFixed(pct < 10 ? 1 : 0)}% · ${fmtTime(left)} left${chap}`}</div>;
 }
 
+/** Only when the voice can't hold the set pace: otherwise the set pace is what plays
+ *  (the measured pace is in the Voice panel's Speed section). */
 function PaceReadout() {
   const enabled = useSettings((s) => s.settings.voice.enabled);
-  const autoPace = useSettings((s) => s.settings.voice.autoPace);
-  const wpm = useSettings((s) => s.settings.reader.wpm);
   const [pace, setPace] = useState<PaceInfo | null>(null);
   useEffect(() => player.onPace(setPace), []);
   const load = useVoiceStatus();
   if (!enabled) return null;
-  let label = 'actual', num = '…', note = '', cls = '';
-  let tip = `Set pace ${wpm} wpm. "Actual" is the voice's measured speed, averaged over the last ~40 s and counted in average-length words for this book. Voices pause at punctuation and between sentences, so they tend to trail the set pace.`;
+  let note = '', tip = pace?.detail ?? '';
   if (load.phase === 'loading') {
-    label = 'voice'; note = load.progress != null ? `loading ${Math.round(load.progress * 100)}%` : 'loading'; cls = 'slow';
+    note = load.progress != null ? `loading ${Math.round(load.progress * 100)}%` : 'loading';
     tip = `${load.line}. ${load.detail}`;
   } else if (pace?.status) {
-    label = 'voice'; note = pace.status === 'loading' ? 'loading' : 'buffering'; cls = 'slow';
+    note = pace.status === 'loading' ? 'loading' : 'buffering';
   } else if (pace?.issue) {
-    label = 'voice'; note = 'stalled'; cls = 'slow';
-    tip += ` The voice stopped responding (${pace.issue}); retrying.`;
-  } else if (pace && pace.actualWpm) {
-    const p = Math.round(pace.actualWpm / 5) * 5;
-    const diff = Math.round(((p - wpm) / wpm) * 100);
-    num = String(p);
-    if (pace.atCeiling) { note = 'voice max'; cls = 'slow'; } else if (Math.abs(diff) >= 3) note = `${diff > 0 ? '+' : '−'}${Math.abs(diff)}%`;
-    if (!cls) cls = Math.abs(diff) < 5 ? 'ok' : diff < 0 ? 'slow' : 'fast';
+    note = 'stalled';
+    tip = `The voice stopped responding (${pace.issue}); retrying. ${tip}`;
+  } else if (pace?.atCeiling) {
+    note = 'voice max';
+    tip = `This voice can’t go as fast as the set pace — try another voice or a lower pace. ${tip}`;
   }
-  if (pace?.detail) tip += ' ' + pace.detail;
-  if (autoPace && pace) tip += pace.atCeiling ? ' This voice can’t go faster — try another voice or a lower set pace.' : ` Auto-match sets the voice's rate (now ×${pace.rate.toFixed(2)}).`;
+  if (!note) return null;
   return (
-    <span className={'pace ' + cls} title={tip}>
-      <span className="pace-label">{label}</span><b className="pace-num">{num}</b><small className="pace-note">{note}</small>
+    <span className="pace slow" title={tip}>
+      <span className="pace-label">voice</span><small className="pace-note">{note}</small>
     </span>
   );
 }

@@ -23,7 +23,9 @@
  * playback speed-up: Kokoro stays at its natural ~1.3× while the browser stretches up
  * to ~2.4×, and Kokoro only speeds up beyond that (measured: see PB_COMFORT). Each
  * voice's real pace (syllables per minute) is learned from the length of each segment
- * so the book averages the set wpm.
+ * so the book averages the set wpm. What actually reaches the listener is then measured
+ * against the wall clock and the rate trimmed to match it (PaceTrim), so pauses, the hand-over
+ * between clips and differences between rendering paths don't pull the pace off the set wpm.
  *
  * Keeping it smooth on any machine. From the synthesizer's measured speed (realtime
  * multiple) the engine sets how far ahead it buffers, whether to split the first
@@ -43,6 +45,7 @@ import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { silentWav, StaleError, type SynthAudio, type SynthInfo, type Synthesizer } from './synth';
 import { fastStartEnd, gapAfter, kokoroVoiceLabel, segmentEndOf, segmentEnds } from './timing';
 import { voiceSegment } from './segments';
+import { PaceTrim } from '../paceTrim';
 
 const PB_MIN = 0.5, PB_MAX = 4;          // browser playback-rate range (pitch preserved)
 const KS_MIN = 0.7, KS_NATURAL = 1.3, KS_MAX = 2.5; // Kokoro speed range
@@ -155,6 +158,12 @@ export class KokoroVoice implements VoiceEngine {
   private upmSeen = 0;
   private lastKs = 0;
   private lastPb = 0;
+  /** Wall-clock correction on top of the voice's learned pace (auto-match only). */
+  private trim = new PaceTrim();
+  /** Trim really applied to the playing passage (playback rates are clamped). */
+  private curTrim = 1;
+  /** Since the last passage ended, playback waited on synthesis or the rate changed: not a fair sample. */
+  private unfair = false;
   private unsubInfo: () => void;
 
   constructor(private synth: Synthesizer, private host: VoiceHost, private cal: CalibrationStore, deps: KokoroVoiceDeps = {}) {
@@ -224,6 +233,7 @@ export class KokoroVoice implements VoiceEngine {
     if (next.voice !== prev.voice) {
       this.voiceKey = null;
       this.upm = 0; this.upmSeen = 0;
+      this.trim.reset();
       if (this.active) this.restart(0);
       return;
     }
@@ -259,6 +269,7 @@ export class KokoroVoice implements VoiceEngine {
     this.cache.clear();
     for (const el of this.els) el._key = '';
     this.voiceKey = null;
+    this.trim.reset();
     this.errors = [];
     this.disabled = false;
   }
@@ -267,7 +278,7 @@ export class KokoroVoice implements VoiceEngine {
     const info = this.synth.info();
     const lines = [
       `${this.label}: ${info.status} · ${info.device || '?'} · rtf ${info.rtf ? info.rtf.toFixed(1) : '?'}× · phonemes ${info.exactPhonemes === false ? 'approximate' : 'exact'}`,
-      `  voice ${this.voice()} · k ${Math.round(this.k)} syl/min (from ${Math.round(this.kSeen)} s) · ks ${this.lastKs} · pb ${this.lastPb.toFixed(2)} · cache ${this.cache.size} · frame ${this.frameMs.toFixed(1)} ms · sync ${this.settings.syncMs || 0} ms`,
+      `  voice ${this.voice()} · k ${Math.round(this.k)} syl/min (from ${Math.round(this.kSeen)} s) · trim ×${this.trim.value.toFixed(3)} · ks ${this.lastKs} · pb ${this.lastPb.toFixed(2)} · cache ${this.cache.size} · frame ${this.frameMs.toFixed(1)} ms · sync ${this.settings.syncMs || 0} ms`,
       ...this.log.slice(-40).map((e) => `${new Date(e.t).toISOString().slice(11, 23)} ${e.type} ${JSON.stringify({ ...e, t: undefined, type: undefined })}`),
     ];
     return lines.join('\n');
@@ -364,6 +375,11 @@ export class KokoroVoice implements VoiceEngine {
 
   /** Total speed-up wanted over Kokoro at speed 1 and playback 1. */
   private factor(): number {
+    return this.baseFactor() * (this.settings.autoPace ? this.trim.value : 1);
+  }
+
+  /** factor() from the voice model alone, before the wall-clock trim. */
+  private baseFactor(): number {
     this.syncVoice();
     const s = this.settings;
     return s.autoPace ? (s.wpm * (this.source?.unitsPerWord || 1.4)) / this.k : s.wpm / BASE_WPM;
@@ -590,6 +606,7 @@ export class KokoroVoice implements VoiceEngine {
   }
 
   private setBuffering(on: boolean) {
+    if (on) this.unfair = true;
     if (this.buffering === on) return;
     this.buffering = on;
     this.host.onPace();
@@ -597,6 +614,7 @@ export class KokoroVoice implements VoiceEngine {
 
   private applyRate(el: AudioEl, p: Piece) {
     const pb = this.pbFor(p);
+    this.curTrim = (pb * p.data!.ks) / this.baseFactor();
     this.lastPb = pb;
     this.lastKs = p.data!.ks;
     el.defaultPlaybackRate = pb;
@@ -690,6 +708,12 @@ export class KokoroVoice implements VoiceEngine {
     let units = 0;
     for (let k = Math.max(this.unitsFrom, p.s); k <= p.e; k++) units += unitsOf(p.words[k - p.s]);
     this.learnActual(units, now - (this.prevEnd || this.wallStart));
+    // a fair sample runs end to end with no wait for synthesis: a seek's start-up or a stall
+    // would read as the voice being slow, and speeding up can't fix either
+    if (this.prevEnd && !this.unfair && !p.silent && this.settings.autoPace && this.source) {
+      this.trim.observe(units, now - this.prevEnd, this.settings.wpm * this.source.unitsPerWord, this.curTrim);
+    }
+    this.unfair = false;
     this.prevEnd = now;
     this.queue.shift();
     if (p.e >= this.source!.words.length - 1) { this.halt(); this.host.onEnd(); return; }
@@ -772,6 +796,7 @@ export class KokoroVoice implements VoiceEngine {
   }
 
   private updateRate() {
+    this.unfair = true;
     if (this.active && this.el && this.cur && this.cur.data) this.applyRate(this.el, this.cur);
     this.upm = 0; this.upmSeen = 0;
     if (!this.active) return;

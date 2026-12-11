@@ -2,7 +2,7 @@
  * opens it. Sections:
  *  - Now: the engine in use, its state (loading, ready, unloaded), load or unload it;
  *  - Settings: the engine, voice, speed split, pauses, sync (voiceOptions.tsx);
- *  - Speed: how fast this device makes speech, the pace live reading can keep up with, the buffer,
+ *  - Speed: the set and measured pace; how fast this device makes speech, the pace live reading can keep up with, the buffer,
  *    and the last passages made;
  *  - Recording: how far ahead of you the book is recorded, how fast recording goes, and whether
  *    listening at your pace would catch up with it (and how long to wait, or how fast you can go);
@@ -29,14 +29,30 @@ import { fmtBytes, fmtDur } from './SpeechPanel';
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 const minutes = (m: number) => fmtDur(m * 60);
 
-/** Label/value rows. */
-function Stats({ rows }: { rows: [string, React.ReactNode, string?][] }) {
+/** Label, value, tooltip, and whether the value is measured as it happens. */
+type Row = [string, React.ReactNode, string?, boolean?];
+
+/** Label/value rows. While `live`, measured rows carry a dot and their value flashes when it changes. */
+function Stats({ rows, live = false }: { rows: Row[]; live?: boolean }) {
   return (
-    <dl className="vp-stats">
-      {rows.map(([k, v, tip]) => (
-        <div key={k} title={tip}><dt>{k}</dt><dd>{v}</dd></div>
+    <dl className={'vp-stats' + (live ? ' live' : '')}>
+      {rows.map(([k, v, tip, measured]) => (
+        <div key={k} title={tip} className={measured ? 'measured' : undefined}>
+          <dt>{k}</dt>
+          {/* a new key remounts the value, replaying the flash */}
+          <dd key={measured && live && typeof v === 'string' ? v : undefined}>{v}</dd>
+        </div>
       ))}
     </dl>
+  );
+}
+
+/** Heading badge: whether the section's numbers are updating right now. */
+function LiveTag({ on, idle }: { on: boolean; idle: string }) {
+  return (
+    <span className="vp-live" data-on={on} title={on ? 'These numbers update as it happens' : 'Showing the last values: nothing is updating them now'}>
+      <i className="dot" />{on ? 'Live' : idle}
+    </span>
   );
 }
 
@@ -77,34 +93,44 @@ function Now({ engine }: { engine: VoiceEngine }) {
 function Speed({ engine }: { engine: VoiceEngine }) {
   const wpm = useSettings((s) => s.settings.reader.wpm);
   const recording = useSavedSpeech((s) => !!s.renderer?.active());
-  if (!(engine instanceof KokoroVoice)) return null;
+  const playing = useReader((s) => s.playing);
+  const voiceOn = useSettings((s) => s.settings.voice.enabled);
+  const reading = playing && voiceOn;
+  const pace = engine.pace();
+  const heading = <h3>Speed <LiveTag on={reading} idle="Not reading aloud" /></h3>;
+  // the set pace is what plays (auto-match trims the rate to the wall clock); this is the check
+  const paceRows: Row[] = [
+    ['Set pace', `${wpm} wpm`],
+    ['Measured pace', pace.actualWpm ? `${round5(pace.actualWpm)} wpm` : '—',
+      'What really played over the last ~40 s of reading aloud, pauses included, in average-length words for this book. Waits for the voice to catch up count too.', true],
+  ];
+  if (!(engine instanceof KokoroVoice)) return <section>{heading}<Stats rows={paceRows} live={reading} /></section>;
   if (engine.id === 'kokoro-saved') {
     return (
       <section>
-        <h3>Speed</h3>
+        {heading}
+        <Stats rows={paceRows} live={reading} />
         <p className="speech-note">Playing from this book’s recording: recorded parts play at any pace, with no voice model needed. See Recording below for how far ahead it reaches.</p>
       </section>
     );
   }
   const stats = engine.stats();
-  const pace = engine.pace();
   const info = engine.status();
   const making = makingSpeed(stats.recent);
   const limit = making ? making.wpm * LIVE_MARGIN : 0;
   const recent = stats.recent.slice(-8).reverse();
-  const rows: [string, React.ReactNode, string?][] = [
-    ['Set pace', `${wpm} wpm`],
-    ['Measured pace', pace.actualWpm ? `${round5(pace.actualWpm)} wpm` : '—', 'The voice’s real pace over the last ~40 s of reading aloud.'],
+  const rows: Row[] = [
+    ...paceRows,
     ['Voice makes speech at', making ? `${round5(making.wpm)} wpm · ${making.xrt.toFixed(1)}× realtime` : info.rtf ? `${info.rtf.toFixed(1)}× realtime` : 'not measured yet',
-      making ? `From the last ${making.n} passages made (replays excluded), at Kokoro speed ×${stats.ks.toFixed(2)}.` : 'Read aloud for a moment to measure it.'],
-    ['Live reading keeps up to', limit ? `about ${round5(limit)} wpm` : '—', `${Math.round(LIVE_MARGIN * 100)}% of the making speed, leaving a margin for slow passages and seeks.`],
-    ['Kokoro speed · playback', `×${stats.ks.toFixed(2)} · ×${stats.pb.toFixed(2)}`, 'Kokoro speaks at its own speed; the browser speeds playback up the rest of the way, keeping the pitch.'],
-    ['Kept for replay', `${stats.cachedSegments} passage${stats.cachedSegments === 1 ? '' : 's'} · ${fmtDur(stats.cachedAudioS)} of audio`],
+      making ? `From the last ${making.n} passages made (replays excluded), at Kokoro speed ×${stats.ks.toFixed(2)}.` : 'Read aloud for a moment to measure it.', true],
+    ['Live reading keeps up to', limit ? `about ${round5(limit)} wpm` : '—', `${Math.round(LIVE_MARGIN * 100)}% of the making speed, leaving a margin for slow passages and seeks.`, true],
+    ['Kokoro speed · playback', `×${stats.ks.toFixed(2)} · ×${stats.pb.toFixed(2)}`, 'Kokoro speaks at its own speed; the browser speeds playback up the rest of the way, keeping the pitch.', true],
+    ['Kept for replay', `${stats.cachedSegments} passage${stats.cachedSegments === 1 ? '' : 's'} · ${fmtDur(stats.cachedAudioS)} of audio`, undefined, true],
   ];
   return (
     <section>
-      <h3>Speed</h3>
-      <Stats rows={rows} />
+      {heading}
+      <Stats rows={rows} live={reading || stats.active} />
       {stats.active && stats.targetAheadS > 0 && (
         <div className="row col stack">
           <span>Buffered ahead<small>{Math.round(stats.aheadS)} s of the {Math.round(stats.targetAheadS)} s it aims for · {stats.queued} passage{stats.queued === 1 ? '' : 's'} queued</small></span>
@@ -121,7 +147,7 @@ function Speed({ engine }: { engine: VoiceEngine }) {
       )}
       {recording && <small>A recording is running too and shares the voice model, so live speech is slower until it pauses.</small>}
       {recent.length > 0 && (
-        <table className="vp-table">
+        <table className={'vp-table' + (stats.active ? ' live' : '')}>
           <thead><tr><th>Words</th><th>Audio</th><th>Made in</th><th>Speed</th></tr></thead>
           <tbody>
             {recent.map((r) => (
@@ -179,16 +205,16 @@ function Recording() {
   else if (state === 'done') stateLabel = 'The whole book is recorded';
   else if (state === 'error') stateLabel = `Stopped: ${renderer?.error}`;
 
-  const rows: [string, React.ReactNode, string?][] = [
-    ['State', stateLabel],
-    ['Recorded', `${progress.wordsTotal ? Math.round((progress.wordsDone / progress.wordsTotal) * 100) : 0}% · ${fmtBytes(store.bytes())}`],
+  const rows: Row[] = [
+    ['State', stateLabel, undefined, true],
+    ['Recorded', `${progress.wordsTotal ? Math.round((progress.wordsDone / progress.wordsTotal) * 100) : 0}% · ${fmtBytes(store.bytes())}`, undefined, true],
     ['Recorded ahead of you', ahead.toEnd ? 'to the end of the book' : `${ahead.lead.toLocaleString()} words · ${minutes(ahead.lead / listen)} at ${listen} wpm`,
-      'Recorded without a gap from your reading position on.'],
+      'Recorded without a gap from your reading position on.', true],
   ];
   if (workWpm) {
     rows.push(['Recording speed', `${round5(recordWpm)} wpm ${measured ? 'now' : `(est., ${loadLabel})`} · ${round5(workWpm)} wpm flat out`,
-      'Now: measured over this run, including rests between passages. Flat out: the speed while the model is working, which recording switches to when playback needs a passage.']);
-    if (leftWords > 0) rows.push(['Time to finish', running || state === 'idle' || state === 'paused' ? `about ${minutes(leftWords / recordWpm)} at this speed` : '—']);
+      'Now: measured over this run, including rests between passages. Flat out: the speed while the model is working, which recording switches to when playback needs a passage.', true]);
+    if (leftWords > 0) rows.push(['Time to finish', running || state === 'idle' || state === 'paused' ? `about ${minutes(leftWords / recordWpm)} at this speed` : '—', undefined, true]);
   }
 
   let outlook: React.ReactNode;
@@ -218,8 +244,8 @@ function Recording() {
 
   return (
     <section>
-      <h3>Recording</h3>
-      <Stats rows={rows} />
+      <h3>Recording <LiveTag on={running} idle={state === 'done' ? 'Finished' : 'Not recording'} /></h3>
+      <Stats rows={rows} live={running} />
       {renderer?.state === 'rendering' && renderer.resting && <LoadBar value={null} />}
       {outlook}
       <label className="row">
@@ -253,10 +279,10 @@ function Device({ storage }: { storage: StorageEstimate | null }) {
     : server.status === 'offline' ? 'Not reachable'
     : server.status === 'idle' ? (server.asleep ? 'Sleeping (starts on first use)' : 'Not checked yet')
     : server.status === 'loading' ? 'Loading its model…' : server.error || 'Unavailable';
-  const rows: [string, React.ReactNode, string?][] = [
+  const rows: Row[] = [
     ['Graphics', p.webgpu == null ? 'Checking…' : p.webgpu ? `WebGPU${p.adapter ? ` · ${p.adapter}` : ''}` : 'No WebGPU here'],
     ['CPU', `${p.cores} cores · the voice uses ${isolated ? threads : 1} thread${(isolated ? threads : 1) === 1 ? '' : 's'}${isolated ? '' : ' (this page can’t use more)'}`],
-    ['System load', pressure ? PRESSURE[pressure] : 'Not reported by this browser', 'The CPU pressure the operating system reports (Chrome and Edge only).'],
+    ['System load', pressure ? PRESSURE[pressure] : 'Not reported by this browser', 'The CPU pressure the operating system reports (Chrome and Edge only).', !!pressure],
     ['Memory', p.memoryGB ? `${p.memoryGB} GB or more` : 'Not reported', 'Browsers report at most 8 GB.'],
     ['Voice models in memory', loaded.length ? `${loaded.length} loaded · about ${loaded.length * 2} GB` : 'None'],
     ['Model on this device', stored ? 'Stored (325 MB)' : 'Not downloaded'],
@@ -266,7 +292,7 @@ function Device({ storage }: { storage: StorageEstimate | null }) {
   return (
     <section>
       <h3>This device</h3>
-      <Stats rows={rows} />
+      <Stats rows={rows} live={!!pressure} />
       <h4 className="vp-sub">What the voice may use</h4>
       <VoicePerformance />
     </section>
