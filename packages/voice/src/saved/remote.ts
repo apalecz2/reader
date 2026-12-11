@@ -6,7 +6,7 @@
  * copy of the index: away from the server the recording still opens, read-only, with what
  * this device has. */
 import {
-  newMeta, packSegment, parseMeta, unpackSegment, type SavedMeta, type SavedProfile, type SegmentStore, type StoredSegment,
+  fromB64, newMeta, packSegment, parseMeta, unpackSegment, type SavedMeta, type SavedProfile, type SegmentStore, type StoredSegment, toB64,
 } from './store';
 
 /** The server side of one recording. */
@@ -25,6 +25,7 @@ export interface SegmentCache {
   keys(): Promise<string[]>;
   readIndex(): Promise<{ meta: unknown; sizes: Record<string, number> } | null>;
   writeIndex(index: { meta: unknown; sizes: Record<string, number> }): Promise<void>;
+  remove(keys: string[]): Promise<void>;
 }
 
 /** Thrown by put/saveMeta on a store opened away from the server. */
@@ -32,8 +33,6 @@ export class ReadOnlyStore extends Error {
   constructor() { super('This recording is read-only while the server can’t be reached.'); this.name = 'ReadOnlyStore'; }
 }
 
-const toB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
-const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const asBuffer = (u: Uint8Array) => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) as ArrayBuffer;
 
 export interface RemoteOpenOptions {
@@ -134,8 +133,11 @@ export class RemoteSegmentStore implements SegmentStore {
     return [...this.sizes.keys()].filter((k) => !keep.has(k));
   }
 
-  /** Forget keys removed on the server. */
-  forget(keys: string[]) { for (const k of keys) this.sizes.delete(k); }
+  /** Forget keys removed on the server, here and in the device cache. */
+  forget(keys: string[]) {
+    for (const k of keys) this.sizes.delete(k);
+    void this.cache?.remove(keys).catch(() => {});
+  }
 }
 
 /* ------------------------------------------------------------ OPFS cache */
@@ -194,6 +196,11 @@ export class OpfsSegmentCache implements SegmentCache {
     if (d) await writeFile(d, 'index.json', JSON.stringify(index));
   }
 
+  async remove(keys: string[]) {
+    const d = await this.dir;
+    if (d) for (const k of keys) await d.removeEntry(k + '.seg').catch(() => {});
+  }
+
   /** Drop a recording's cache (it was deleted). */
   static async remove(id: string): Promise<void> {
     if (!OpfsSegmentCache.supported()) return;
@@ -201,5 +208,17 @@ export class OpfsSegmentCache implements SegmentCache {
       const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(CACHE_ROOT);
       await root.removeEntry(id.replace(/[^\w.-]/g, '_'), { recursive: true });
     } catch { /* not cached */ }
+  }
+
+  /** Drop the caches of recordings not in `ids` (deleted, maybe on another device). */
+  static async prune(ids: Iterable<string>): Promise<void> {
+    if (!OpfsSegmentCache.supported()) return;
+    const keep = new Set([...ids].map((id) => id.replace(/[^\w.-]/g, '_')));
+    try {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(CACHE_ROOT);
+      const gone: string[] = [];
+      for await (const [name] of (root as unknown as DirEntries).entries()) if (!keep.has(name)) gone.push(name);
+      for (const name of gone) await root.removeEntry(name, { recursive: true }).catch(() => {});
+    } catch { /* nothing cached */ }
   }
 }

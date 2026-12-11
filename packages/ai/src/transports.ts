@@ -119,6 +119,7 @@ export class ServerTransport implements AITransport {
         }
         try {
           for await (const m of readSSE(res.body!)) {
+            attempt = 0; // the limit is for failures in a row, not drops over a long job
             if (m.id) lastId = m.id;
             const e = JSON.parse(m.data) as JobEvent;
             if (e.type === 'done') return e.result as O;

@@ -37,11 +37,17 @@ const quiet = async <T>(p: Promise<T>, fallback: T): Promise<T> => { try { retur
 export const cache = {
   docs: () => quiet(getDb().docs.toArray(), [] as DocumentInfo[]),
   doc: (id: string) => quiet(getDb().docs.get(id), undefined),
-  /** Replace the cached list (removed documents drop out; their files stay until pruned). */
+  /** Replace the cached list; documents no longer listed (removed, maybe on another device)
+   * drop out with their files and clean-ups. Legacy books keep their files until moved. */
   async setDocs(list: DocumentInfo[]) {
-    await quiet(getDb().transaction('rw', getDb().docs, async () => {
-      await getDb().docs.clear();
-      await getDb().docs.bulkPut(list);
+    const d = getDb();
+    const ids = list.map((x) => x.id);
+    await quiet(d.transaction('rw', [d.docs, d.files, d.cleanups, d.books], async () => {
+      await d.docs.clear();
+      await d.docs.bulkPut(list);
+      const keep = new Set([...ids, ...(await d.books.toCollection().primaryKeys())]);
+      await d.files.bulkDelete((await d.files.toCollection().primaryKeys()).filter((k) => !keep.has(k)));
+      await d.cleanups.where('documentId').noneOf(ids).delete();
     }), undefined);
   },
   putDoc: (d: DocumentInfo) => quiet(getDb().docs.put(d), undefined),

@@ -129,6 +129,7 @@ describe('RemoteSegmentStore', () => {
       keys: async () => [...files.keys()],
       readIndex: async () => index,
       writeIndex: async (i) => { index = JSON.parse(JSON.stringify(i)); },
+      remove: async (keys) => { for (const k of keys) files.delete(k); },
     };
     const open = () => RemoteSegmentStore.open(remote, { bookId: 'b', title: 'Book', profile: PROFILE, cache, isOffline: (e) => e === offline });
     return { server, calls, remote, cache, files, open, setDown: (v: boolean) => { down = v; } };

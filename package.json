@@ -5,7 +5,7 @@
   "workspaces": [
     "packages/*",
     "apps/*",
-    "tools/*"
+    "tools/render"
   ],
   "scripts": {
     "dev": "npm run dev -w @reader/web",

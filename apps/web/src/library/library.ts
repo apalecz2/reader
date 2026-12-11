@@ -39,6 +39,7 @@ export async function refreshLibrary(): Promise<void> {
     const docs = await api.documents();
     useLibrary.setState({ docs, cached: false });
     void cache.setDocs(docs);
+    void OpfsSegmentCache.prune(docs.flatMap((d) => d.recordings.map((r) => r.id)));
   } catch (e) {
     if (!(e instanceof ApiError) || !e.offline) toast(`Couldn’t load the library: ${(e as Error).message}`, 5000);
     useLibrary.setState({ docs: await cache.docs(), cached: true });

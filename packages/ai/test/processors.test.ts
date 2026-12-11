@@ -200,6 +200,24 @@ describe('transports', () => {
     expect(urls).toEqual(['/api/v1/ai/profiles']);
   });
 
+  it('follows a long job through many dropped streams, resuming from the last event', async () => {
+    const lastIds: (string | null)[] = [];
+    let n = 0;
+    const f = (async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/v1/jobs')) return new Response(JSON.stringify({ id: 'j' }), { status: 201 });
+      lastIds.push(new Headers(init?.headers).get('Last-Event-ID'));
+      n++;
+      // 25 streams that each carry one event and then drop, then the end
+      const ev = n <= 25 ? { type: 'log', message: `m${n}` } : { type: 'done', result: 'ok' };
+      return new Response(`id: ${n}\ndata: ${JSON.stringify(ev)}\n\n`);
+    }) as typeof fetch;
+    const seen: unknown[] = [];
+    const out = await new ServerTransport({ base: '/api', fetch: f }).runTask('skip-clean', {}, { onEvent: (e) => seen.push(e) });
+    expect(out).toBe('ok');
+    expect(seen).toHaveLength(25);
+    expect(lastIds.slice(0, 3)).toEqual([null, '1', '2']);
+  });
+
   it('SSE parser', async () => {
     const body = new Response('id: 1\ndata: {"a":1}\n\n: ping\n\nid: 2\nevent: x\ndata: {"b":\ndata: 2}\n\n').body!;
     const got = [];

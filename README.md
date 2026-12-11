@@ -273,7 +273,7 @@ Needs the timed model from `prototypes/focal_voice/models/` and the Python venv 
 ```sh
 python3 tools/voice-spike/reference.py                         # native reference run
 tools/voice-spike/.venv/bin/python tools/voice-spike/make_variants.py   # q8 / q8c model variants
-npm run spike -w @reader/voice-spike                           # browser runs → tools/voice-spike/results/summary.md
+(cd tools/voice-spike && npm install && npm run spike)        # browser runs → tools/voice-spike/results/summary.md (not a workspace: its own install)
 ```
 
 ## Conventions

@@ -107,8 +107,8 @@ export function unpackSegment(buf: ArrayBuffer): StoredSegment {
   return { words: h.w, starts: h.st.map((t) => t / 1000), speechS: h.sp / 1000, samples: h.n, packets };
 }
 
-const toB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
-const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export const toB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+export const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export function newMeta(bookId: string, title: string, profile: SavedProfile): SavedMeta {
   const now = Date.now();

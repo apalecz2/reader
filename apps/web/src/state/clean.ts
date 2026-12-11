@@ -100,6 +100,9 @@ let unsubMap: (() => void) | null = null;
 let loadSeq = 0;
 /** Saving: one at a time, in order. */
 let saving: Promise<void> = Promise.resolve();
+/** Saves are failing because the server can't be reached (retrying; told the user once). */
+let retrying = false;
+const RETRY_MS = 10_000;
 
 function recomputePlan() {
   const { map } = useClean.getState();
@@ -117,18 +120,39 @@ async function saveNow(map: SkipMap): Promise<void> {
   try {
     const info = await api.saveCleanup(c.id, c.rev, json);
     if (useClean.getState().map !== map) return;
+    if (retrying) toast('Clean-up changes saved', 2000);
+    retrying = false;
     useClean.setState({ cleanup: info, save: 'saved' });
     void cache.putCleanup({ ...info, map: json });
   } catch (e) {
     if (useClean.getState().map !== map) return;
     if (e instanceof ApiError && e.status === 409) {
-      toast('This clean-up was changed on another device: loaded its latest version.', 5000);
+      await keepAsCopy(c, json);
       void reload();
       return;
     }
+    if (e instanceof ApiError && e.offline) {
+      if (!retrying) toast('Clean-up changes aren’t saved: the server can’t be reached. They’ll be saved when it’s back.', 5000);
+      retrying = true;
+      scheduleSave(map, RETRY_MS);
+      return;
+    }
     useClean.setState({ save: 'unsaved' });
-    if (e instanceof ApiError && e.offline) toast('Clean-up changes aren’t saved: the server can’t be reached. They’ll be saved when it’s back.', 5000);
-    else toast(`Couldn’t save the clean-up: ${(e as Error).message}`, 5000);
+    toast(`Couldn’t save the clean-up: ${(e as Error).message}`, 5000);
+  }
+}
+
+/** Another device saved this clean-up first: keep this device's version as a new clean-up
+ * (it may hold an AI run), so loading the latest loses nothing. */
+async function keepAsCopy(c: CleanupInfo, json: SkipMapJSON) {
+  const name = `${c.name.slice(0, 180)} (this device)`;
+  try {
+    const copy = await api.createCleanup(c.documentId, { name, origin: 'copy' });
+    await api.saveCleanup(copy.id, copy.rev, json);
+    void refreshDoc(c.documentId);
+    toast(`This clean-up was changed on another device: loaded its latest version. Your changes are kept as “${name}”.`, 7000);
+  } catch (e) {
+    toast(`This clean-up was changed on another device, and your changes couldn’t be kept: ${(e as Error).message}`, 7000);
   }
 }
 
@@ -153,6 +177,7 @@ async function load(book: Book | null, docId: string | null, cleanupId: string |
   if (seq !== loadSeq) return;
   unsubMap?.();
   unsubMap = null;
+  retrying = false;
   cancelClean();
   useClean.setState({ cleanup: null, map: null, plan: null, rev: 0, save: 'saved', run: IDLE, selected: null });
   if (!book || !docId) return;
