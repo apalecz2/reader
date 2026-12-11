@@ -177,7 +177,8 @@ does the voice work in its browser; the server stores everything and stays light
 - **AI:** only through the reader server to claude-runner (`ClaudeRunner` in `@reader/ai/server`).
   Removed: BYOK keys, AI in the browser, `claude -p`, the Anthropic and OpenAI-compatible providers, the
   tool processor.
-- **Recordings** are made only in the browser, never by the voice server.
+- **Recordings** are made in the browser, or by the desktop renderer ([tools/render](../tools/render)):
+  CUDA on the desktop's GPU at about 19× realtime, writing to the same recordings. Never by the voice server.
 - **Voice server:** loads on first use, runs the model in a child process that ends after 2 idle minutes,
   2 threads at low priority, a bounded queue. The client shows it as sleeping.
 - **Deployment:** `deploy/compose.yml` with the reader and voice images.
@@ -187,6 +188,11 @@ does the voice work in its browser; the server stores everything and stays light
   desktop, play on the phone).
 - [ ] A recording check in the end-to-end run (needs the exported model files on the test machine).
 - [ ] Settings are still per device (localStorage). Sync them if that turns out to matter.
+- [ ] **A render queue** (design and costs: [cloud-rendering.md](cloud-rendering.md)).
+  - "Record this book" queues a job with the segment list from the browser.
+  - The desktop renderer drains the queue when it's idle.
+  - Optionally, a serverless GPU worker (Modal or RunPod) takes urgent work when the desktop is off.
+  - First, measure T4 and L4 speed with `npm run bench -w @reader/render`, and check libopus against Chrome's encoder.
 
 ### Phase 7: Later
 

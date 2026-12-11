@@ -6,8 +6,10 @@
  * - The free rules run in this browser (and on every book added: library.ts).
  * - AI runs are jobs on the reader server, which calls claude-runner. Their marks go into a
  *   new clean-up or the loaded one (chosen at the start) as pending marks to review.
+ * - Marks from the user's own AI chat (a pasted reply, packages/ai external.ts) go in the
+ *   same way, as pending marks.
  * - Reading uses only accepted marks (the reading plan), when "apply" is on. */
-import { Doc, estimateCost, rules, ServerTransport, type CostEstimate } from '@reader/ai';
+import { Doc, estimateCost, importChatReply, rules, ServerTransport, type ChatImport, type CostEstimate } from '@reader/ai';
 import { buildBlocks, buildPlan, SkipMap, type BlocksFile, type Book, type ReadingPlan, type SkipMapJSON } from '@reader/core';
 import type { AIProfile, CleanupInfo, CleanupOrigin, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
 import { create } from 'zustand';
@@ -347,6 +349,39 @@ export async function importSkipMap(file: File) {
   }
 }
 
+/* ------------------------------------------------------------ marks from the user's own AI chat */
+let docCache: { blocks: BlocksFile; doc: Doc } | null = null;
+
+async function bookDoc(): Promise<Doc | null> {
+  const blocks = await bookBlocks();
+  if (!blocks) return null;
+  if (docCache?.blocks !== blocks) docCache = { blocks, doc: Doc.fromJSON(blocks as never) };
+  return docCache.doc;
+}
+
+/** What a pasted chat reply would add (nothing changes). */
+export async function previewChatReply(text: string): Promise<ChatImport | null> {
+  const doc = await bookDoc();
+  return doc ? importChatReply(doc, text) : null;
+}
+
+/** Add a chat reply's marks, as pending marks to review, into a new clean-up or the loaded one. */
+export async function importChatMarks(text: string, o: { into: 'new' | 'current'; name?: string }): Promise<ChatImport | null> {
+  const preview = await previewChatReply(text);
+  if (!preview) return null;
+  if (!preview.proposals.length) { toast('Nothing in that reply could be placed in this book.', 4000); return preview; }
+  const map = o.into === 'current' && useClean.getState().map
+    ? useClean.getState().map!
+    : await createAndLoad(o.name?.trim() || `AI chat · ${shortDate()}`, 'ai');
+  if (!map) return null;
+  if (useClean.getState().save === 'readonly') { toast('This clean-up is read-only while the server can’t be reached.', 4000); return null; }
+  const doc = await bookDoc();
+  const added = map.addProposals(preview.proposals.map((p) => p.toJSON(doc ?? undefined)) as never, null);
+  useClean.setState({ filter: { status: 'pending', category: '' } });
+  toast(`Imported ${added} mark${added === 1 ? '' : 's'} to review${preview.unplaced.length ? ` · ${preview.unplaced.length} couldn’t be placed` : ''}`, 3500);
+  return preview;
+}
+
 /* ------------------------------------------------------------ install */
 let installed = false;
 export function installClean() {
@@ -362,7 +397,7 @@ export function installClean() {
     const firstDoc = doc !== lastDocInfo && !lastDocInfo;
     lastBook = book; lastDoc = docId; lastCleanup = cleanupId; lastDocInfo = doc;
     // the blocks hold their book (words, zip, pages): don't keep the last one alive
-    if (blocksCache && blocksCache.book !== book) blocksCache = null;
+    if (blocksCache && blocksCache.book !== book) { blocksCache = null; docCache = null; }
     if (changed || firstDoc) {
       if (!book || !docId || useReader.getState().bookId !== docId) { void load(null, null, null); return; }
       void load(book, docId, cleanupId);

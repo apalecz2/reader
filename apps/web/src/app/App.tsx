@@ -17,6 +17,7 @@ import { useSettings } from '../state/settings';
 import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
+import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, readRoute, useRoute } from './route';
 import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, useWorkspace } from './workspace';
@@ -142,10 +143,12 @@ function Workspace({ dark }: { dark: boolean }) {
   const mainRef = useRef<HTMLElement>(null);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
+  const [chatClean, setChatClean] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   ui.openPalette = () => setPalette(true);
   ui.openShortcuts = () => setShortcuts((v) => !v);
+  ui.openChatClean = () => setChatClean(true);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (!palette) handleKey(e); };
@@ -236,6 +239,7 @@ function Workspace({ dark }: { dark: boolean }) {
       </main>
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
+      {chatClean && <ChatCleanDialog onClose={() => setChatClean(false)} />}
       {loading && (
         <div className="loading"><div className="loading-card"><div>{loading.text}</div><div className="bar"><i style={{ width: Math.round(loading.fraction * 100) + '%' }} /></div></div></div>
       )}

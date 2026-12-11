@@ -365,6 +365,32 @@ try {
   check('the choice is remembered for the book', (await page.evaluate(() => window.__reader.session.getState().cleanupId)) === rulesId
     && new globalThis.URL(page.url()).searchParams.get('c') === rulesId, page.url());
 
+  // clean up with your own AI chat: make the prompt, paste a reply, import it into a new clean-up
+  await page.locator('.review-note .btn.link', { hasText: 'copy a prompt' }).click();
+  await page.locator('.chat-card').waitFor({ timeout: 5000 });
+  const promptText = () => page.locator('.chat-prompt').innerText();
+  const standard = await promptText();
+  await page.locator('.chat-preset', { hasText: 'Just page clutter' }).click();
+  const minimal = await promptText();
+  await page.locator('.chat-cat', { hasText: 'Index' }).locator('button', { hasText: 'Skip' }).click();
+  const custom = await promptText();
+  check('the chat prompt follows the options', standard.includes('E2E Test Book') && standard.includes('- abbreviation:') && !minimal.includes('- index:')
+    && custom.includes('- index:') && (await page.locator('.chat-card .review-note', { hasText: 'Custom' }).count()) === 1);
+  await page.locator('.chat-tabs .chip', { hasText: 'Import' }).click();
+  await page.locator('.chat-reply').fill('Sure!\n```json\n{"format":"reader-cleanup","done":true,"marks":[\n' +
+    '{"action":"say","category":"spoken","text":"several ordinary words","before":"Beta paragraph 2 has","say":"a few plain words","reason":"test"},\n' +
+    '{"action":"skip","category":"caption","text":"Not in this book at all"},\n]}\n```');
+  await page.waitForFunction(() => /1<\/b> placed/.test(document.querySelector('.chat-preview')?.innerHTML ?? ''), null, { timeout: 5000 });
+  check('the pasted reply is previewed', (await page.locator('.chat-unplaced summary').innerText()).includes('1'));
+  await page.locator('.chat-import .btn.primary').click();
+  await page.waitForFunction((id) => { const c = window.__reader.clean.getState(); return c.cleanup && c.cleanup.id !== id && c.map?.size === 1; }, rulesId, { timeout: 10000 });
+  const chatMark = await page.evaluate(() => { const c = window.__reader.clean.getState(); const m = c.map.list()[0]; return { name: c.cleanup.name, say: m.say, source: m.source, status: m.status, text: window.__reader.reader.getState().book.words.slice(m.w0, m.w1).join(' ') }; });
+  check('a chat reply imports as marks to review', chatMark.say === 'a few plain words' && chatMark.source === 'chat' && chatMark.status === 'pending'
+    && chatMark.text === 'several ordinary words,' && chatMark.name.startsWith('AI chat') && (await page.locator('.chat-card').count()) === 0, JSON.stringify(chatMark));
+  check('the imported mark shows as from your AI', (await page.locator('.mark-row .mark-src').first().innerText()) === 'your AI');
+  await page.locator('.session-pickers select[aria-label="Clean-up"]').selectOption(rulesId);
+  await page.waitForFunction((id) => window.__reader.clean.getState().cleanup?.id === id && !!window.__reader.clean.getState().map, rulesId, { timeout: 10000 });
+
   // reading options: chunks and word style
   const setReader = (patch) => page.evaluate((p) => window.__reader.settings.getState().set('reader', p), patch);
   await page.evaluate(() => document.activeElement?.blur());

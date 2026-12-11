@@ -86,6 +86,13 @@ export const CleanSettings = z.object({
   profile: z.string().catch(''),
   /** Second-opinion reviewer profile ('' = none). */
   reviewer: z.string().catch(''),
+  /** The prompt for cleaning with the user's own AI chat (packages/ai external.ts). */
+  chat: z.object({
+    preset: z.enum(['minimal', 'standard', 'spoken', 'custom']).catch('standard'),
+    /** category → skip | say | keep; empty = the preset's. */
+    actions: z.record(z.string(), z.enum(['skip', 'say', 'keep'])).catch({}),
+    instructions: z.string().catch(''),
+  }).catch({ preset: 'standard', actions: {}, instructions: '' }),
 });
 
 export const Settings = z.object({

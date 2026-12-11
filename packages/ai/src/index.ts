@@ -17,3 +17,4 @@ export * from './transports';
 export * from './cost';
 export * from './score';
 export { ClaudeRunner, runnerInput, retryAfterSeconds } from './providers/claudeRunner';
+export * from './external';

@@ -3,7 +3,8 @@
  * the page. Keys (when this panel has focus): j/k step, a accept, r reject, A/R the
  * whole category, u undo, e edit the spoken form, Escape deselect. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { CATEGORIES, REPLACE, type CostEstimate } from '@reader/ai';
+import { CATEGORIES, CHAT_SOURCE, chatLabel, REPLACE, type CostEstimate } from '@reader/ai';
+import { ui } from '../app/appCommands';
 import type { Mark } from '@reader/core';
 import { DEFAULT_CLEAN_CATEGORIES } from '@reader/shared';
 import * as player from '../player/player';
@@ -15,7 +16,7 @@ import { useReader } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 
-const catLabel = (c: string) => CATEGORIES[c]?.[0] ?? c;
+const catLabel = chatLabel;
 const PICKABLE = Object.keys(CATEGORIES).filter((c) => c !== 'reword');
 
 function fmtCost(c: CostEstimate | null): string {
@@ -36,7 +37,7 @@ function MarkRow({ m, text, selected }: { m: Mark; text: string; selected: boole
       onClick={() => { selectMark(m.id); player.go(m.w0); }}>
       <div className="mark-top">
         <span className={'mark-cat' + (rewording ? ' say' : '')}>{catLabel(m.category)}</span>
-        <span className="mark-src" title={`Proposed by ${m.source}`}>{m.source === 'rule' ? 'rule' : m.source === 'user' ? 'you' : 'AI'}</span>
+        <span className="mark-src" title={`Proposed by ${m.source}`}>{m.source === 'rule' ? 'rule' : m.source === 'user' ? 'you' : m.source === CHAT_SOURCE ? 'your AI' : 'AI'}</span>
         {m.review && <span className={'mark-review ' + m.review.verdict} title={`${m.review.by}: ${m.review.note}`}>{m.review.verdict === 'agree' ? 'reviewed ✓' : 'disputed'}</span>}
         <span className="mark-acts">
           <button className={'icon-btn small' + (m.status === 'accepted' ? ' active' : '')} title="Accept (a)"
@@ -169,6 +170,7 @@ export function ReviewPanel() {
             : <button className="btn primary" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile, into: target })}>{clean.profile ? 'AI clean' : 'Run rules'}</button>}
           <button className={'icon-btn small' + (showOpts ? ' active' : '')} title="What to clean" onClick={() => setShowOpts(!showOpts)}>⋯</button>
         </div>
+        <div className="review-note">Or use any AI chat you like: <button className="btn link" onClick={() => ui.openChatClean()}>copy a prompt, import its reply…</button></div>
         {profile && profile.ready === false && <div className="review-note warn">{profile.status}</div>}
         {profile && profile.ready !== false && !run.running && <div className="review-note">{profile.note ? profile.note + ' · ' : ''}{fmtCost(cost)}</div>}
         {run.running && (

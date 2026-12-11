@@ -16,6 +16,7 @@ const hasBook = () => !!useReader.getState().book;
 export const ui = {
   openPalette: () => {},
   openShortcuts: () => {},
+  openChatClean: () => {},
 };
 
 function setSize(delta: number) {
@@ -114,6 +115,7 @@ export function registerAppCommands() {
       id: 'clean.acceptAll', title: 'Clean-up: accept all pending marks', category: 'Clean-up', when: hasBook,
       run: () => { const m = useClean.getState().map; const n = m ? decide(m.list().filter((x) => x.status === 'pending').map((x) => x.id), 'accepted') : 0; toast(`Accepted ${n} mark${n === 1 ? '' : 's'}`, 1500); },
     },
+    { id: 'clean.chat', title: 'Clean-up: use your own AI chat (copy a prompt, import the reply)…', category: 'Clean-up', run: () => ui.openChatClean(), when: hasBook },
     { id: 'clean.undo', title: 'Clean-up: undo', category: 'Clean-up', run: undoClean, when: hasBook },
     {
       id: 'clean.apply', title: 'Clean-up: toggle skipping while reading', category: 'Clean-up',
