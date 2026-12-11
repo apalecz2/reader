@@ -5,7 +5,7 @@ import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { applyPreset, openControlsPanel, resetLayout, showPanel, toggleControlsBar, useWorkspace } from './workspace';
+import { applyPreset, openControlsPanel, resetLayout, showPanel, toggleControlsBar, toggleFullSpan, toggleSidebar, useWorkspace } from './workspace';
 import { isSaving, newRecording, pauseSaving, startSaving } from '../voice/savedSpeech';
 import { useSession } from '../state/session';
 import { toast } from '../state/reader';
@@ -78,6 +78,8 @@ export function registerAppCommands() {
     { id: 'panel.original', title: 'Show Original page', category: 'Panels', run: () => showPanel('original', true) },
     { id: 'panel.focal', title: 'Show Focal Reader', category: 'Panels', run: () => showPanel('focal') },
     { id: 'view.controlsBar', title: 'Toggle controls bar', category: 'View', run: toggleControlsBar },
+    { id: 'view.sidebar', title: 'Toggle side bar', category: 'View', run: toggleSidebar },
+    { id: 'view.fullSpan', title: 'Swap full-height side bar / full-width controls bar', category: 'View', run: toggleFullSpan },
     { id: 'panel.controls', title: 'Open Controls as a panel (under the current page)', category: 'Panels', run: openControlsPanel },
     { id: 'panel.lab', title: 'Show Voice Lab', category: 'Panels', run: () => showPanel('lab', true) },
     {

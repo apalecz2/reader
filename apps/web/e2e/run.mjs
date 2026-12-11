@@ -117,20 +117,20 @@ try {
   const lib = () => page.evaluate(() => window.__reader.library.getState().docs);
   let docs = await lib();
   const docId = docs[0]?.id;
-  check('adding a book uploads it with a Rules clean-up', docs.length === 1 && docs[0].cleanups.length === 1 && docs[0].cleanups[0].origin === 'rules' && docs[0].lastCleanupId === docs[0].cleanups[0].id,
+  check('adding a book uploads it without running the rules', docs.length === 1 && docs[0].cleanups.length === 0 && !docs[0].lastCleanupId,
     JSON.stringify(docs.map((d) => ({ title: d.title, cleanups: d.cleanups.map((c) => c.name) }))));
-  check('the card offers its clean-up', (await page.locator('.book-load select').first().inputValue()) === docs[0].cleanups[0].id);
+  check('the card reads it as printed', (await page.locator('.book-load select').first().inputValue()) === '');
   await page.locator('.book-card .book-open').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book');
   await page.waitForSelector('.dv-tab');
   check('opening a book goes to its workspace', new globalThis.URL(page.url()).pathname === `/read/${docId}`, page.url());
   const tabs = await page.locator('.dv-tab').allInnerTexts();
-  check('default Read layout opens its panels', ['Chapters', 'Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library') || t.includes('Controls')), tabs.join(', '));
+  check('default Read layout opens its panels, with Chapters in the side bar', ['Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library') || t.includes('Controls') || t.includes('Chapters')) && await page.locator('.sidebar:not([hidden]) [data-view="chapters"]:not([hidden])').count() === 1, tabs.join(', '));
   let s = await state();
   check('EPUB opens', s.words > 100, `${s.words} words`);
   check('focal shows the first word', (await word()).trim() === 'Alpha', await word());
-  check('chapters panel lists the TOC', (await page.locator('.toc-item').count()) === 3);
-  check('the workspace picks the Rules clean-up', await page.locator('.session-pickers select[aria-label="Clean-up"]').inputValue() === docs[0].cleanups[0].id);
+  check('chapters panel lists the TOC', (await page.locator('.sidebar .toc-item').count()) === 3);
+  check('the workspace opens with no clean-up', await page.locator('.session-pickers select[aria-label="Clean-up"]').inputValue() === '');
 
   // the original page renders in its frame with the current word highlighted
   const frame = page.frameLocator('.book-frame');
@@ -142,8 +142,8 @@ try {
     const frameWords = () => page.evaluate(() => document.querySelector('.book-frame')?.contentDocument?.querySelectorAll('.w').length ?? 0);
     const ws = () => page.evaluate(() => { const w = window.__reader.workspace.getState(); return { groups: w.api.groups.length, panels: w.api.panels.length, compact: w.compact, label: document.querySelector('.preset-picker option[value=""]').textContent }; });
     const words0 = await frameWords();
-    await page.evaluate(() => { const a = window.__reader.workspace.getState().api; a.getPanel('original').api.moveTo({ group: a.getPanel('chapters').group }); });
-    await page.locator('.dv-tab', { hasText: 'Chapters' }).click();
+    await page.evaluate(() => { const a = window.__reader.workspace.getState().api; a.getPanel('original').api.moveTo({ group: a.getPanel('focal').group }); });
+    await page.locator('.dv-tab', { hasText: 'Focal Reader' }).click();
     await page.locator('.dv-tab', { hasText: 'Original' }).click();
     await page.waitForTimeout(300);
     check('workspace: the original page survives switching tabs', words0 > 100 && (await frameWords()) === words0, `${words0} → ${await frameWords()}`);
@@ -155,20 +155,135 @@ try {
     check('workspace: a changed layout says so', (await ws()).label === 'Read (changed)', (await ws()).label);
     await page.locator('.preset-picker select').selectOption('Read');
     let w = await ws();
-    check('workspace: choosing the active preset resets it', w.groups === 3 && w.label === 'Read', JSON.stringify(w));
+    check('workspace: choosing the active preset resets it', w.groups === 2 && w.label === 'Read', JSON.stringify(w));
     await page.setViewportSize({ width: 600, height: 900 });
     await page.waitForTimeout(300);
     w = await ws();
-    check('workspace: a narrow window gets one tab group', w.compact && w.groups === 1 && w.panels === 3, JSON.stringify(w));
+    check('workspace: a narrow window gets one tab group', w.compact && w.groups === 1 && w.panels === 2, JSON.stringify(w));
+    check('workspace: when narrow, the side bar floats over the layout', await page.locator('.sidebar.overlay').count() === 1);
     await page.setViewportSize({ width: 1500, height: 900 });
     await page.waitForTimeout(300);
     w = await ws();
-    check('workspace: the full layout comes back when wide', !w.compact && w.groups === 3 && (await frameWords()) === words0, JSON.stringify(w));
+    check('workspace: the full layout comes back when wide', !w.compact && w.groups === 2 && (await frameWords()) === words0, JSON.stringify(w));
     await page.evaluate(() => { for (const p of [...window.__reader.workspace.getState().api.panels]) p.api.close(); });
     await page.locator('.ws-empty').waitFor();
     await page.locator('.ws-empty button', { hasText: 'Reset' }).click();
-    check('workspace: with every panel closed there is a way back', (await ws()).groups === 3);
+    check('workspace: with every panel closed there is a way back', (await ws()).groups === 2);
     await frame.locator('.w.cur').first().waitFor();
+  }
+
+  // the side bar: one view at a time beside the layout, toggled like VS Code's; a view moves to a tab and back
+  {
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    const side = () => page.evaluate(() => {
+      const w = window.__reader.workspace.getState();
+      const el = document.querySelector('.sidebar');
+      return { open: !!el && !el.hidden, view: w.side.view, tabs: w.api.panels.map((p) => p.id).sort().join(','), shown: document.querySelector('.side-view:not([hidden])')?.dataset.view };
+    });
+    await page.keyboard.press(`${mod}+b`);
+    let b = await side();
+    check('side bar: ⌘/Ctrl+B closes it', !b.open, JSON.stringify(b));
+    await page.keyboard.press(`${mod}+b`);
+    b = await side();
+    check('side bar: ⌘/Ctrl+B opens it on the same view', b.open && b.shown === 'chapters', JSON.stringify(b));
+    await page.locator('.activity[aria-label="Clean-up"]').click();
+    b = await side();
+    check('side bar: the activity bar switches the view', b.open && b.shown === 'review', JSON.stringify(b));
+    await page.locator('.activity[aria-label="Clean-up"]').click();
+    b = await side();
+    check('side bar: clicking the shown view’s icon closes it', !b.open, JSON.stringify(b));
+    await page.keyboard.press('t');
+    b = await side();
+    check('side bar: T shows Chapters there', b.open && b.shown === 'chapters', JSON.stringify(b));
+    await page.locator('.side-head button[aria-label="Open as a tab"]').click();
+    await page.waitForTimeout(200);
+    b = await side();
+    check('side bar: a view opens as a tab instead', !b.open && b.tabs.includes('chapters') && (await page.locator('.dv-tab', { hasText: 'Chapters' }).count()) === 1 && (await page.locator('.toc-item').count()) === 3, JSON.stringify(b));
+    await page.keyboard.press('t');
+    b = await side();
+    check('side bar: as a tab, it works like a tab (T closes it)', !b.open && !b.tabs.includes('chapters'), JSON.stringify(b));
+    await page.keyboard.press('t');
+    await page.locator('.dv-tab', { hasText: 'Chapters' }).click();
+    await page.locator('.tab-actions button[aria-label="Move to the side bar"]').click();
+    await page.waitForTimeout(200);
+    b = await side();
+    check('side bar: a tab moves back into the side bar', b.open && b.shown === 'chapters' && !b.tabs.includes('chapters'), JSON.stringify(b));
+    const w0 = await page.locator('.sidebar').evaluate((el) => el.offsetWidth);
+    const box = await page.locator('.side-resize').boundingBox();
+    await page.mouse.move(box.x + 3, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 83, box.y + 200, { steps: 4 });
+    await page.mouse.up();
+    const w1 = await page.locator('.sidebar').evaluate((el) => el.offsetWidth);
+    check('side bar: dragging its edge resizes it', Math.abs(w1 - w0 - 80) <= 4, `${w0} → ${w1}`);
+    await page.locator('.side-resize').dblclick();
+  }
+
+  // which bar spans the window: the side bar's full height (default) or the controls bar's full width
+  {
+    const geo = () => page.evaluate(() => {
+      const r = (q) => document.querySelector(q)?.getBoundingClientRect();
+      const bar = r('.controls-bar'), sideEl = r('.sidebar'), act = r('.activity-bar');
+      return { barLeft: Math.round(bar.left), sideRight: Math.round(sideEl.right), sideBottom: Math.round(sideEl.bottom), actBottom: Math.round(act.bottom), barTop: Math.round(bar.top), h: innerHeight };
+    });
+    let g = await geo();
+    check('layout: by default the side bar takes the full height', g.barLeft >= g.sideRight - 1 && g.sideBottom === g.h && g.actBottom === g.h, JSON.stringify(g));
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma');
+    await page.locator('.settings-modal select[aria-label="Which bar spans the window"]').selectOption('controls');
+    await page.keyboard.press('Escape');
+    g = await geo();
+    check('layout: the setting gives the controls bar the full width instead', g.barLeft === 0 && Math.abs(g.sideBottom - g.barTop) <= 1 && Math.abs(g.actBottom - g.barTop) <= 1, JSON.stringify(g));
+    check('layout: the choice is remembered', await page.evaluate(() => localStorage.getItem('reader:full-span')) === 'controls');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+    await page.locator('.palette input').fill('swap full-height');
+    await page.keyboard.press('Enter');
+    // the palette runs its command just after it closes
+    await page.waitForFunction(() => window.__reader.workspace.getState().fullSpan === 'side', null, { timeout: 2000 }).catch(() => {});
+    g = await geo();
+    check('layout: the command palette swaps it back', g.barLeft >= g.sideRight - 1 && g.sideBottom === g.h, JSON.stringify(g));
+  }
+
+  // every built-in preset: its tabs, the side bar's view (or closed) and the controls bar
+  {
+    const now = () => page.evaluate(() => {
+      const w = window.__reader.workspace.getState();
+      const sideEl = document.querySelector('.sidebar');
+      return {
+        tabs: w.api.panels.map((p) => p.id).sort().join(','), side: sideEl && !sideEl.hidden ? document.querySelector('.side-view:not([hidden])')?.dataset.view ?? '?' : null,
+        bar: !!document.querySelector('.controls-bar'), label: document.querySelector('.preset-picker option[value=""]').textContent,
+      };
+    });
+    const want = {
+      Read: { tabs: 'focal,original', side: 'chapters', bar: true },
+      Listen: { tabs: 'focal', side: null, bar: true },
+      Browse: { tabs: 'focal,original', side: 'chapters', bar: true },
+      Process: { tabs: 'focal,original', side: 'review', bar: true },
+      Lab: { tabs: 'lab', side: null, bar: false },
+    };
+    const got = {};
+    for (const name of Object.keys(want)) {
+      await page.locator('.preset-picker select').selectOption(name);
+      await page.waitForTimeout(150);
+      got[name] = await now();
+    }
+    const bad = Object.keys(want).filter((n) => { const x = want[n], y = got[n]; return x.tabs !== y.tabs || x.side !== y.side || x.bar !== y.bar || y.label !== n; });
+    check('presets: each built-in preset sets its tabs, side bar and controls', bad.length === 0, bad.map((n) => `${n}: ${JSON.stringify(got[n])}`).join('; '));
+
+    // a preset of your own keeps the side bar and the controls as they were
+    await page.locator('.preset-picker select').selectOption('Read');
+    await page.locator('.activity[aria-label="Recording"]').click();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+j' : 'Control+j');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma');
+    page.once('dialog', (d) => d.accept('Mine'));
+    await page.locator('.settings-modal .btn', { hasText: 'Save current layout as preset' }).click();
+    await page.keyboard.press('Escape');
+    await page.locator('.preset-picker select').selectOption('Listen');
+    await page.locator('.preset-picker select').selectOption('Mine');
+    await page.waitForTimeout(150);
+    const mine = await now();
+    check('presets: your own preset brings back its side bar view and controls', mine.tabs === 'focal,original' && mine.side === 'speech' && !mine.bar && mine.label === 'Mine', JSON.stringify(mine));
+    await page.locator('.preset-picker select').selectOption('Read');
+    check('presets: back to Read', JSON.stringify(await now()) === JSON.stringify({ ...want.Read, label: 'Read' }), JSON.stringify(await now()));
   }
 
   // the playback controls: a bar pinned under the workspace (no tab header), or a panel under a page
@@ -211,7 +326,7 @@ try {
     check('settings: typing in the overlay doesn’t reach the reader', (await page.evaluate(() => window.__reader.reader.getState().playing)) === before);
     await page.locator('.settings-top input').fill('');
     const jumps = [];
-    for (const name of ['Workspace', 'Library', 'Read aloud', 'Reading', 'Workspace']) {
+    for (const name of ['Workspace', 'Appearance', 'Read aloud', 'Reading', 'Workspace']) {
       await page.locator('.settings-nav button', { hasText: name }).click();
       await page.waitForTimeout(150);
       jumps.push(await page.evaluate((name) => {
@@ -222,7 +337,7 @@ try {
       }, name));
     }
     check('settings: each section in the list jumps to the top and stays selected, even the last',
-      jumps.every((j, i) => j.on === ['Workspace', 'Library', 'Read aloud', 'Reading', 'Workspace'][i] && j.top >= 0 && j.top < 40), JSON.stringify(jumps));
+      jumps.every((j, i) => j.on === ['Workspace', 'Appearance', 'Read aloud', 'Reading', 'Workspace'][i] && j.top >= 0 && j.top < 40), JSON.stringify(jumps));
     await page.keyboard.press('Escape');
     check('settings: Escape closes it', (await page.locator('.settings-modal').count()) === 0);
     await page.locator('.top-panels button[aria-label="Settings"]').click();
@@ -345,20 +460,24 @@ try {
     }
   }
 
-  // clean-up: the rules ran on open; review them in the Process layout
+  // clean-up: run the rules (a new Rules clean-up); review them in the Process layout
   const clean = () => page.evaluate(() => {
     const c = window.__reader.clean.getState();
     const n = c.map?.counts();
     return { ...n, plan: c.plan ? c.plan.skippedCount : 0, say: c.plan ? c.plan.say.size : 0, sources: c.map ? [...new Set(c.map.list().map((m) => m.source))] : [] };
   });
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.locator('.palette input').fill('run the rules');
+  await page.keyboard.press('Enter');
   await page.waitForFunction(() => (window.__reader.clean.getState().map?.counts().pending ?? 0) >= 3, null, { timeout: 10000 });
+  check('running the rules makes a Rules clean-up', await page.evaluate(() => window.__reader.clean.getState().cleanup?.origin === 'rules'));
   let c = await clean();
   check('the rules clean-up marks the page number, URL and abbreviation', c.pending >= 3, `${c.pending} pending`);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
   await page.locator('.palette input').fill('layout process');
   await page.keyboard.press('Enter');
   await page.locator('.mark-row').first().waitFor();
-  check('Process layout opens the Clean-up review', (await page.locator('.dv-tab').allInnerTexts()).some((t) => t.includes('Clean-up')), `${await page.locator('.mark-row').count()} rows`);
+  check('Process layout opens the Clean-up review in the side bar', (await page.locator('.sidebar:not([hidden]) [data-view="review"]:not([hidden])').count()) === 1, `${await page.locator('.mark-row').count()} rows`);
   const abbrRow = page.locator('.mark-row', { hasText: 'e.g.' });
   await abbrRow.click();
   await frame.locator('.w.msel').first().waitFor();
@@ -416,7 +535,8 @@ try {
   await page.locator('.review-line select[aria-label="AI profile"]').selectOption('runner-haiku');
   await page.locator('.review-line select[aria-label="Where the marks go"]').selectOption('new');
   await page.locator('.review-line .btn', { hasText: 'AI clean' }).click();
-  await page.waitForFunction(() => { const c = window.__reader.clean.getState(); return !c.run.running && c.run.msg.startsWith('Done'); }, null, { timeout: 15000 });
+  // the Rules run left a "Done" too: wait for this run's, in a clean-up other than the Rules one
+  await page.waitForFunction((rid) => { const c = window.__reader.clean.getState(); return c.cleanup?.id !== rid && !c.run.running && c.run.label !== 'Rules' && c.run.msg.startsWith('Done'); }, rulesId, { timeout: 15000 }).catch(() => {});
   const ai = await page.evaluate(() => { const c = window.__reader.clean.getState(); return { id: c.cleanup?.id, name: c.cleanup?.name, origin: c.cleanup?.origin, captions: c.map.list().filter((m) => m.category === 'caption').length }; });
   check('AI clean runs through claude-runner into a new clean-up', ai.id !== rulesId && ai.origin === 'ai' && ai.captions === 1 && runnerCalls.length >= 1
     && runnerCalls[0].profile === 'reader-clean' && runnerCalls[0].model === 'haiku', JSON.stringify(ai));
@@ -502,7 +622,10 @@ try {
   await page.locator('.palette input').fill('layout lab');
   await page.keyboard.press('Enter');
   await page.locator('.lab').waitFor();
-  check('Lab layout opens the Voice Lab', (await page.locator('.dv-tab').allInnerTexts()).some((t) => t.includes('Voice Lab')));
+  {
+    const labTabs = await page.locator('.dv-tab').allInnerTexts();
+    check('Lab layout is the Voice Lab on its own, without the controls bar', labTabs.length === 1 && labTabs[0].includes('Voice Lab') && (await page.locator('.controls-bar').count()) === 0, labTabs.join(', '));
+  }
   await page.locator('.lab-row select').nth(0).selectOption('read');
   await page.locator('.lab-row select').nth(1).selectOption('recall');
   await page.locator('.lab-row input[type=number]').nth(0).fill('800');
@@ -548,6 +671,7 @@ try {
   await page.waitForTimeout(200);
   const listenTabs = await page.locator('.dv-tab').allInnerTexts();
   check('command palette applies the Listen preset', listenTabs.length === 1 && listenTabs[0].includes('Focal'), listenTabs.join(', '));
+  check('the Listen preset brings the controls bar back', (await page.locator('.controls-bar').count()) === 1);
 
   // reload: the same document, clean-up, layout and position come back
   const before = await state();

@@ -25,6 +25,12 @@ const PATHS: Record<string, string> = {
   panelBottom: 'M3 5h18v14H3z M3 14h18',
   splitDown: 'M3 5h18v14H3z M3 12h18 M12 14.5v3 M10.5 16l1.5 1.5 1.5-1.5',
   chevronDown: 'M6 9l6 6 6-6',
+  sidebar: 'M3 5h18v14H3z M9 5v14',
+  clean: 'M4 20l8-8 M14 4l1.2 2.8L18 8l-2.8 1.2L14 12l-1.2-2.8L10 8l2.8-1.2z M18 14l.7 1.3L20 16l-1.3.7L18 18l-.7-1.3L16 16l1.3-.7z',
+  record: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21',
+  lab: 'M9 3h6 M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3 M7.5 15h9',
+  toTab: 'M3 5h18v14H3z M3 9h18 M8 5v4',
+  toSide: 'M3 5h18v14H3z M9 5v14 M15 12h-3 M13.5 10.5L12 12l1.5 1.5',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {

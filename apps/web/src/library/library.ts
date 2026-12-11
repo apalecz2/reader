@@ -1,13 +1,11 @@
 /* The library as the app sees it: documents on the reader server, each with its clean-ups
  * and recordings, cached on this device for when the server can't be reached. Adding a
  * document reads it here (title, chapters, cover) and uploads the file. */
-import { Doc, rules } from '@reader/ai';
-import { buildBlocks, loadFile, sha256Hex, SkipMap, type Book } from '@reader/core';
+import { loadFile, sha256Hex, type Book } from '@reader/core';
 import type { BookKind, DocumentInfo, DocumentUpload, ReadingPosition } from '@reader/shared';
 import { OpfsSegmentCache } from '@reader/voice';
 import { create } from 'zustand';
 import { toast, useReader } from '../state/reader';
-import { getSettings } from '../state/settings';
 import { api, ApiError, useServer } from './api';
 import { makeCover } from './covers';
 import { cache, positions } from './db';
@@ -88,32 +86,10 @@ export async function describe(file: File, book: Book): Promise<DocumentUpload> 
 /** Upload a file and its details. Returns the document id. */
 async function upload(file: File, book: Book, id: string): Promise<DocumentInfo> {
   if (!(await api.hasFile(id))) await api.putFile(id, file);
-  let d = await api.putDocument(id, await describe(file, book));
+  const d = await api.putDocument(id, await describe(file, book));
   void cache.putFile(id, file);
-  if (!d.cleanups.length && getSettings().clean.autoRules) d = await rulesCleanup(book, d);
   updateDoc(d);
   return d;
-}
-
-/** The free rules over a new book, saved as its first clean-up (loaded when it's opened). */
-async function rulesCleanup(book: Book, d: DocumentInfo): Promise<DocumentInfo> {
-  try {
-    const s = getSettings().clean;
-    const prefs = { categories: s.categories, instructions: s.instructions };
-    const blocks = await buildBlocks(book, d.id);
-    const doc = Doc.fromJSON(blocks as never);
-    const found = rules.run(doc, prefs).map((p) => p.toJSON(doc));
-    if (!found.length) return d;
-    const map = new SkipMap(book, d.id);
-    map.prefs = prefs;
-    map.finishRun('rules', found as never);
-    const c = await api.createCleanup(d.id, { name: 'Rules', origin: 'rules' });
-    await api.saveCleanup(c.id, c.rev, map.toJSON());
-    return await api.patchDocument(d.id, { lastCleanupId: c.id });
-  } catch (e) {
-    console.warn('the rules pass failed', e);
-    return d;
-  }
 }
 
 /** Add a book to the library (read it, upload it). Returns its id, or null if it failed. */

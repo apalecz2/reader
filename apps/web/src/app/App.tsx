@@ -18,10 +18,11 @@ import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { SettingsModal } from './SettingsModal';
+import { ActivityBar, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
 import { ControlsBar } from '../panels/ControlsPanel';
-import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, useWorkspace } from './workspace';
+import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, toggleSidebar, setSideOpen, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
@@ -118,7 +119,7 @@ function PresetPicker() {
       <Icon name="layout" />
       <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) applyPreset(e.target.value); e.target.blur(); }}>
         <option value="" hidden>{label}</option>
-        {presets.map((p) => <option key={p.name} value={p.name}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
+        {presets.map((p) => <option key={p.name} value={p.name} title={p.description}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
       </select>
     </label>
   );
@@ -142,7 +143,13 @@ function Workspace({ dark }: { dark: boolean }) {
   const online = useServer((s) => s.online);
   const compact = useWorkspace((s) => s.compact);
   const controlsBar = useWorkspace((s) => s.controlsBar);
+  const sideOpen = useWorkspace((s) => s.side.open);
+  const fullSpan = useWorkspace((s) => s.fullSpan);
   const mainRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /** The room for the side bar and the layout (compact mode goes by this, not the layout alone,
+   *  so opening the side bar doesn't fold the layout). */
+  const roomWidth = () => (bodyRef.current?.clientWidth ?? 0) - (bodyRef.current?.querySelector<HTMLElement>('.activity-bar')?.offsetWidth ?? 0);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [chatClean, setChatClean] = useState(false);
@@ -183,17 +190,17 @@ function Workspace({ dark }: { dark: boolean }) {
 
   const onReady = useCallback((e: DockviewReadyEvent) => {
     restoreLayout(e.api);
-    fitToWidth(mainRef.current?.clientWidth ?? 0);
+    fitToWidth(roomWidth());
     let t: ReturnType<typeof setTimeout> | undefined;
     e.api.onDidLayoutChange(() => { clearTimeout(t); t = setTimeout(persistLayout, 300); });
   }, []);
 
   // compact layout on narrow windows; and keep the last layout if the tab closes mid-change
   useEffect(() => {
-    const el = mainRef.current;
+    const el = bodyRef.current;
     if (!el) return;
     let raf = 0;
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(el.clientWidth)); });
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(roomWidth())); });
     ro.observe(el);
     window.addEventListener('pagehide', persistLayout);
     return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pagehide', persistLayout); };
@@ -207,9 +214,9 @@ function Workspace({ dark }: { dark: boolean }) {
         <SessionPickers />
         {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back">Server unreachable</span>}
         <div className="top-panels">
-          <button className="icon-btn" title="Chapters (T)" aria-label="Chapters" onClick={() => showPanel('chapters', true)}><Icon name="toc" /></button>
           <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
           <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
+          <button className={'icon-btn' + (sideOpen ? ' active' : '')} title="Side bar (⌘/Ctrl+B)" aria-label="Side bar" aria-pressed={sideOpen} onClick={toggleSidebar}><Icon name="sidebar" /></button>
           <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
         </div>
         <div className="spacer" />
@@ -218,17 +225,27 @@ function Workspace({ dark }: { dark: boolean }) {
         <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
         <button className="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
       </header>
-      <main className={'workspace' + (compact ? ' compact' : '')} ref={mainRef}>
+      <div className={'app-body' + (compact ? ' compact' : '')} ref={bodyRef}>
+      <ActivityBar />
+      <SideBar overlay={compact} />
+      <div className="main-col">
+      <main className={'workspace' + (compact ? ' compact' : '')} ref={mainRef}
+        onPointerDown={() => { if (compact && sideOpen) setSideOpen(false); }}>
         <DockviewReact
           components={PANEL_COMPONENTS}
           onReady={onReady}
           theme={dark ? themeDark : themeLight}
           watermarkComponent={EmptyWorkspace}
+          rightHeaderActionsComponent={TabActions}
           defaultRenderer="always"
           floatingGroupBounds="boundedWithinViewport"
         />
       </main>
-      {controlsBar && <ControlsBar />}
+      {/* side bar full height (default): the controls bar sits under the layout only */}
+      {controlsBar && fullSpan === 'side' && <ControlsBar />}
+      </div>
+      </div>
+      {controlsBar && fullSpan === 'controls' && <ControlsBar />}
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
       {chatClean && <ChatCleanDialog onClose={() => setChatClean(false)} />}

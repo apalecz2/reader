@@ -10,7 +10,7 @@ import { OriginalPanel } from '../panels/OriginalPanel';
 import { ReviewPanel } from '../panels/ReviewPanel';
 import { VoiceLabPanel } from '../panels/VoiceLabPanel';
 import { SpeechPanel } from '../panels/SpeechPanel';
-import type { PanelDef, PanelId } from './workspace';
+import type { PanelDef, PanelId, SideViewId } from './workspace';
 
 export const PANEL_DEFS: PanelDef[] = [
   // min sizes: the smallest each stays usable at (the focal word fits; the controls' rows and pace readout fit)
@@ -24,6 +24,12 @@ export const PANEL_DEFS: PanelDef[] = [
 ];
 
 const wrap = (C: FunctionComponent<IDockviewPanelProps>): FunctionComponent<IDockviewPanelProps> => (props) => <div className="panel-root"><C {...props} /></div>;
+
+/** The side views as they show in the side bar (no dockview props). */
+export const SIDE_COMPONENTS: Record<SideViewId, FunctionComponent> = {
+  chapters: ChaptersPanel, review: ReviewPanel, speech: SpeechPanel, lab: VoiceLabPanel,
+};
+export const SIDE_ICONS: Record<SideViewId, string> = { chapters: 'toc', review: 'clean', speech: 'record', lab: 'lab' };
 
 export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelProps>> = {
   focal: wrap(FocalPanel),

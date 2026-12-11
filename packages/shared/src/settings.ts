@@ -78,8 +78,6 @@ export const DEFAULT_CLEAN_CATEGORIES = ['header_footer', 'page_number', 'url', 
 export const CleanSettings = z.object({
   /** Reading uses accepted marks: skip and reword. */
   apply: z.boolean().catch(true),
-  /** Run the free rules pass on every book added to the library (its first clean-up). */
-  autoRules: z.boolean().catch(true),
   categories: z.array(z.string()).catch(DEFAULT_CLEAN_CATEGORIES),
   instructions: z.string().catch('back matter for reference: glossary, further reading / bibliography, notes'),
   /** AI profile id on the server ('' = rules only). */

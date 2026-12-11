@@ -3,7 +3,7 @@
  * - A document can have several clean-ups on the server; the session says which one is
  *   loaded (or none). Its marks autosave there, with the revision they started from, so a
  *   change made on another device isn't overwritten.
- * - The free rules run in this browser (and on every book added: library.ts).
+ * - The free rules run in this browser, only when asked (adding a book doesn't run them).
  * - AI runs are jobs on the reader server, which calls claude-runner. Their marks go into a
  *   new clean-up or the loaded one (chosen at the start) as pending marks to review.
  * - Marks from the user's own AI chat (a pasted reply, packages/ai external.ts) go in the

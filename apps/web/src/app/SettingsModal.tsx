@@ -2,9 +2,9 @@
  * and a list of sections. Settings that belong to one thing live with it instead: a new
  * recording's voice, speed and quality in Recording; applying a clean-up and the AI status in
  * Clean-up; the page's colour and text size in Original. */
-import { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { KokoroVoice, rankVoices, SPLITS, type VoiceEngine, type VoiceOption } from '@reader/voice';
-import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, useWorkspace } from './workspace';
+import { applyPreset, deletePreset, resetLayout, saveCurrentAsPreset, setFullSpan, useWorkspace, type FullSpan } from './workspace';
 import * as player from '../player/player';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
@@ -70,19 +70,22 @@ function KokoroStatus({ engine }: { engine: KokoroVoice }) {
   );
 }
 
-function LibrarySection() {
-  const { settings, set } = useSettings();
+/** Which bar spans the window. */
+function SpanRow() {
+  const span = useWorkspace((s) => s.fullSpan);
   return (
-    <Section id="library" title="Library">
-      <Row label="Run the free rules on new books" note="Page numbers, URLs and note markers, found without AI, as a book’s first clean-up" keywords="clean-up rules">
-        <input type="checkbox" checked={settings.clean.autoRules} onChange={(e) => set('clean', { autoRules: e.target.checked })} />
-      </Row>
-    </Section>
+    <Row label="Full-height side bar or full-width controls" col keywords="layout side bar controls bar bottom height width span"
+      note={span === 'side' ? 'The side bar runs the full height of the window; the controls bar sits under the layout only.' : 'The controls bar runs the full width of the window, under the side bar too.'}>
+      <select value={span} aria-label="Which bar spans the window" onChange={(e) => setFullSpan(e.target.value as FullSpan)}>
+        <option value="side">Side bar takes the full height</option>
+        <option value="controls">Controls bar takes the full width</option>
+      </select>
+    </Row>
   );
 }
 
 const SECTIONS = [
-  ['reading', 'Reading'], ['focal', 'Focal Reader'], ['appearance', 'Appearance'], ['voice', 'Read aloud'], ['library', 'Library'], ['workspace', 'Workspace'],
+  ['reading', 'Reading'], ['focal', 'Focal Reader'], ['appearance', 'Appearance'], ['voice', 'Read aloud'], ['workspace', 'Workspace'],
 ] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -268,14 +271,14 @@ function SettingsBody() {
         </Find>
       </Section>
 
-      <LibrarySection />
 
       <Section id="workspace" title="Workspace">
+        <SpanRow />
         <Find text="workspace layout presets save reset delete">
         <div className="preset-list">
           {presets.map((p) => (
             <div key={p.name} className={'preset' + (p.name === active ? ' active' : '')}>
-              <button className="btn" onClick={() => applyPreset(p.name)}>{p.name}</button>
+              <button className="btn" title={p.description} onClick={() => applyPreset(p.name)}>{p.name}</button>
               {!p.builtIn && <button className="icon-btn small" title="Delete preset" onClick={() => deletePreset(p.name)}>×</button>}
             </div>
           ))}
@@ -330,8 +333,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', fn, true);
   }, [onClose, query]);
 
-  // which sections have anything left after the search (the list hides the empty ones)
-  useEffect(() => {
+  // which sections have anything left after the search (the list hides the empty ones); before
+  // paint, so the list never lags the results
+  useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
     const ids = [...body.querySelectorAll<HTMLElement>('section[data-section]')].filter((el) => el.querySelector('.row, .preset-list')).map((el) => el.dataset.section!);
