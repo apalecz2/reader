@@ -55,13 +55,9 @@ kbd {
 .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 
 /* ------------------------------------------------ top bar */
-.topbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex: none; min-width: 0; }
 .brand { font-family: var(--word-font); font-size: 22px; margin-right: 6px; user-select: none; }
 .brand b { color: var(--accent); font-weight: inherit; }
-.top-panels { display: flex; gap: 4px; }
 .spacer { flex: 1; }
-.preset-picker { min-width: 0; }
-.preset-picker select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 
 .btn, .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -83,6 +79,78 @@ button:disabled { opacity: .4; cursor: default; }
    (tooltips on the label still show while over the control) */
 label { pointer-events: none; cursor: default; }
 label :is(input, select, textarea, button, a, [role], [tabindex], [contenteditable]) { pointer-events: auto; }
+
+/* ------------------------------------------------ top bar (reading)
+   [← Library] [Title / author ……] | [clean-up][recording] | [panels][layout] | [status][⌘][settings][?]
+   Wide: one row, the title takes the room left over (ellipsis, full title in its tooltip).
+   Narrower: the title row keeps the way out, the book and the app buttons; the tools move to a
+   second row, which wraps rather than squeezes. */
+.topbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex: none; min-width: 0; }
+.top-exit { flex: none; }
+.top-book { flex: 1 1 0; min-width: 10ch; display: flex; flex-direction: column; justify-content: center; padding: 0 4px; line-height: 1.25; }
+.top-title { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-author { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-tools { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.top-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.top-view { flex: none; }
+.top-app { flex: none; }
+/* a thin rule between groups on the one-row bar */
+.top-tools > .top-group + .top-group, .top-app { border-left: 1px solid var(--border); padding-left: 8px; }
+.session-pickers { flex: 0 1 auto; gap: 6px; }
+.session-pickers label { flex: 0 1 auto; min-width: 0; }
+.session-pickers select, .preset-picker select { width: 100%; max-width: 22ch; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-overflow: ellipsis; }
+.preset-picker { flex: none; min-width: 0; }
+.preset-picker select { max-width: 16ch; }
+.offline-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--warn); color: var(--warn); font-size: 12px; white-space: nowrap; cursor: help; }
+.offline-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }
+
+/* Narrowing: first compact in place, keeping one row as long as possible … */
+@media (max-width: 1240px) {
+  /* the layout picker shows only its icon (the layout's name is in its tooltip and list) */
+  .preset-picker select { width: 60px; max-width: none; color: transparent; }
+  .preset-picker option { color: var(--text); }
+}
+@media (max-width: 1080px) {
+  .top-exit { width: 36px; height: 36px; padding: 0; }
+  .top-exit span { display: none; }
+  .session-pickers select { max-width: 18ch; }
+}
+@media (max-width: 960px) {
+  .topbar, .top-tools { gap: 6px; }
+  .top-tools > .top-group + .top-group, .top-app { padding-left: 6px; }
+}
+/* … then, only with a book's pickers to show, one second row (never more): the pickers share it with
+   the workspace buttons, and shrink rather than wrap */
+@media (max-width: 900px) {
+  .topbar.has-session { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "exit book app" "tools tools tools"; row-gap: 6px; }
+  .topbar.has-session .top-exit { grid-area: exit; }
+  .topbar.has-session .top-book { grid-area: book; }
+  .topbar.has-session .top-app { grid-area: app; border-left: 0; padding-left: 0; }
+  .topbar.has-session .top-tools { grid-area: tools; }
+  .topbar.has-session .session-pickers { flex: 1 1 auto; }
+  .topbar.has-session .session-pickers label { flex: 1 1 0; }
+  .topbar.has-session .session-pickers select { max-width: none; }
+}
+@media (max-width: 720px) { .offline-chip { padding: 0 9px; } .offline-chip span { display: none; } }
+@media (max-width: 600px) {
+  .topbar { padding: 6px 8px; }
+  /* a long title gets two lines (in the same height) rather than an early ellipsis; the author is in the tooltip */
+  .top-title { font-size: 14px; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .top-author { display: none; }
+}
+/* phones: the side bar opens from the activity bar and closes on a tap outside, and on a narrow
+   screen the layout is compact whatever the preset: both stay in the command palette */
+@media (max-width: 520px) {
+  .topbar .top-sidebar-toggle, .topbar .preset-picker, .topbar .top-help { display: none; }
+  .top-book { min-width: 0; padding: 0 2px; }
+  .topbar, .top-tools { gap: 4px; }
+  /* the pickers keep their room for words: no icons */
+  .session-pickers > .icon-select > svg.ic { display: none; }
+  :root .session-pickers > .icon-select > select { padding-left: 10px; padding-right: 26px; background-position: right 8px center; }
+  .top-tools > .top-group + .top-group, .top-app { border-left: 0; padding-left: 0; }
+}
+/* no keyboard on touch screens: the shortcuts sheet isn't useful there */
+@media (hover: none) and (pointer: coarse) { .top-help { display: none; } }
 
 /* ------------------------------------------------ workspace */
 /* activity bar + side bar (VS Code–style), left of the layout */
@@ -122,7 +190,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 .ws-empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 /* compact (narrow) workspace: one tab group; tabs scroll rather than squeeze */
 .workspace.compact .dv-tab { padding-left: 10px; padding-right: 6px; }
-.preset-picker select { max-width: 16ch; text-overflow: ellipsis; }
 .panel-empty { color: var(--muted); text-align: center; padding: 40px 16px; }
 
 /* ------------------------------------------------ focal reader */
@@ -338,7 +405,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .drop { position: fixed; inset: 10px; z-index: 70; border: 3px dashed var(--accent); border-radius: 18px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 650; color: var(--accent); pointer-events: none; }
 
 @media (max-width: 640px) {
-  .topbar .btn span, .brand { display: none; }
+  .brand { display: none; }
   .keys { grid-template-columns: 1fr; }
 }
 .settings input.text { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
@@ -521,13 +588,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .book-manage-row small { color: var(--muted); }
 .book-manage-row.muted { color: var(--muted); }
 .btn.small { padding: 2px 8px; font-size: 12px; }
-.top-title { min-width: 0; max-width: 28ch; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.session-pickers { display: flex; gap: 6px; min-width: 0; }
-.session-pickers label { min-width: 0; }
-.session-pickers select { max-width: 22ch; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-overflow: ellipsis; }
-.offline-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--warn); color: var(--warn); white-space: nowrap; }
 .speech-list { margin-top: 8px; }
-@media (max-width: 760px) { .top-title { display: none; } .session-pickers select { max-width: 14ch; } }
 
 /* ------------------------------------------------ clean up with your own AI chat */
 .modal-card.chat-card { max-width: 980px; max-height: 84vh; }

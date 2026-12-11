@@ -66,7 +66,7 @@ function SessionPickers() {
   if (!docId || isSample() || !doc) return null;
   const recs = doc.recordings.filter((r) => r.cleanupId === cleanupId);
   return (
-    <div className="session-pickers">
+    <div className="top-group session-pickers" role="group" aria-label="This book">
       <label className="icon-select" title="The clean-up read with (skip and reword marks)">
         <Icon name="page" />
         <select aria-label="Clean-up" value={cleanupId ?? ''} onChange={(e) => {
@@ -115,7 +115,7 @@ function PresetPicker() {
   const compact = useWorkspace((s) => s.compact);
   const label = active ? `${active}${modified ? ' (changed)' : ''}` : 'Layout';
   return (
-    <label className="preset-picker icon-select" title={compact ? 'Workspace layout: compact while the window is narrow (it comes back when there’s room)' : 'Workspace layout preset'}>
+    <label className="preset-picker icon-select" title={compact ? `Layout: ${label} — compact while the window is narrow (it comes back when there’s room)` : `Layout: ${label}`}>
       <Icon name="layout" />
       <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) applyPreset(e.target.value); e.target.blur(); }}>
         <option value="" hidden>{label}</option>
@@ -140,6 +140,8 @@ export function App() {
 function Workspace({ dark }: { dark: boolean }) {
   const loading = useReader((s) => s.loading);
   const title = useReader((s) => s.book?.title);
+  const author = useReader((s) => s.book?.author);
+  const hasSession = useSession((s) => !!s.docId && !!s.doc) && !isSample();
   const online = useServer((s) => s.online);
   const compact = useWorkspace((s) => s.compact);
   const controlsBar = useWorkspace((s) => s.controlsBar);
@@ -208,22 +210,32 @@ function Workspace({ dark }: { dark: boolean }) {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <button className="btn exit-btn" title="Close book and back to the library (H)" aria-label="Back to library" onClick={() => navigate({ page: 'library' })}><Icon name="exit" /><span>Library</span></button>
-        <div className="top-title" title={title}>{title || ''}</div>
-        <SessionPickers />
-        {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back">Server unreachable</span>}
-        <div className="top-panels">
-          <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
-          <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
-          <button className={'icon-btn' + (sideOpen ? ' active' : '')} title="Side bar (⌘/Ctrl+B)" aria-label="Side bar" aria-pressed={sideOpen} onClick={toggleSidebar}><Icon name="sidebar" /></button>
-          <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
+      <header className={'topbar' + (hasSession ? ' has-session' : '')}>
+        {/* where you are: the way out, and the book */}
+        <button className="btn exit-btn top-exit" title="Close book and back to the library (H)" aria-label="Back to library" onClick={() => navigate({ page: 'library' })}><Icon name="exit" /><span>Library</span></button>
+        <div className="top-book" title={author ? `${title} — ${author}` : title}>
+          <h1 className="top-title">{title || (loading ? 'Opening…' : '')}</h1>
+          {author && <div className="top-author">{author}</div>}
         </div>
-        <div className="spacer" />
-        <VoiceChip />
-        <PresetPicker />
-        <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
-        <button className="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
+        <div className="top-tools">
+        {/* how this book is read: its clean-up and recording */}
+        <SessionPickers />
+        {/* the workspace: panels and layout */}
+        <div className="top-group top-view" role="group" aria-label="Workspace">
+          <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
+          <button className={'icon-btn top-sidebar-toggle' + (sideOpen ? ' active' : '')} title="Side bar (⌘/Ctrl+B)" aria-label="Side bar" aria-pressed={sideOpen} onClick={toggleSidebar}><Icon name="sidebar" /></button>
+          <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
+          <PresetPicker />
+        </div>
+        </div>
+        {/* the app: status, commands, settings, help */}
+        <div className="top-group top-app" role="group" aria-label="App">
+          {!online && <span className="offline-chip" title="Changes, new books and recording wait until the server is back"><i className="dot" /><span>Offline</span></span>}
+          <VoiceChip />
+          <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
+          <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
+          <button className="icon-btn top-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
+        </div>
       </header>
       <div className={'app-body' + (compact ? ' compact' : '')} ref={bodyRef}>
       <ActivityBar />
