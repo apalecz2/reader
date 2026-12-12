@@ -23,7 +23,7 @@ import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
 import { ControlsBar } from '../panels/ControlsPanel';
 import { useTheme } from './themes';
-import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, toggleSidebar, setSideOpen, useWorkspace } from './workspace';
+import { choosePreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, toggleSidebar, setSideOpen, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
 registerAppCommands();
@@ -106,7 +106,7 @@ function PresetPicker() {
   return (
     <label className="preset-picker icon-select" title={compact ? `Layout: ${label} — compact while the window is narrow (it comes back when there’s room)` : `Layout: ${label}`}>
       <Icon name="layout" />
-      <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) applyPreset(e.target.value); e.target.blur(); }}>
+      <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) choosePreset(e.target.value); e.target.blur(); }}>
         <option value="" hidden>{label}</option>
         {presets.map((p) => <option key={p.name} value={p.name} title={p.description}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
       </select>

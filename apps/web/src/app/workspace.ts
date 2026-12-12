@@ -18,7 +18,8 @@
  *     toggled with ⌘/Ctrl+B), or as a tab in the layout. Never both; each remembers its place, and its
  *     activity bar icon always brings it to the side bar (from a tab too);
  *   - layout changes the user makes (panels opened, closed, moved) animate; a window resize, a split
- *     dragged, or the side bar's and controls bar's own slides don't (the layout follows those);
+ *     dragged, or the side bar's and controls bar's own slides don't (the layout follows those), and
+ *     a preset (or any rebuild) snaps;
  *   - the playback controls are shown one of two ways, never both: the controls bar pinned under
  *     the workspace (outside the layout, no tab header; toggled like VS Code's panel), or the
  *     Controls panel, which opens as a split under the active page. Other panels don't open into
@@ -203,10 +204,6 @@ function addPanel(api: DockviewApi, id: PanelId, position?: Position) {
 }
 
 
-/** A width hint, capped to a share of the workspace. */
-function fitWidth(api: DockviewApi, px: number) {
-  return Math.round(Math.max(160, Math.min(px, api.width * MAX_SHARE)));
-}
 
 /* ------------------------------------------------------------ our own changes vs the user's */
 let quiet = 0;
@@ -279,7 +276,8 @@ function loadLayout(api: DockviewApi, layout: SerializedDockview | null | undefi
   const ready = layout ? prepareLayout(layout) : null;
   if (!ready) return false;
   try {
-    quietly(() => api.fromJSON(ready));
+    // panels open before and after keep their content (no remount, no flicker)
+    quietly(() => api.fromJSON(ready, { reuseExistingPanels: true }));
     return api.panels.length > 0;
   } catch (e) {
     console.warn('Stored layout could not be loaded', e);
@@ -288,22 +286,34 @@ function loadLayout(api: DockviewApi, layout: SerializedDockview | null | undefi
   }
 }
 
+/** A preset's columns as a stored layout, so it loads like one: panels open in both layouts are
+ *  kept (not re-created, which would blank them for a frame). */
+export function specLayout(spec: PresetSpec, width: number, height: number): SerializedDockview {
+  const cols = spec.columns.map((c) => ({ ...c, panels: c.panels.filter((p) => panelDefs[p]) })).filter((c) => c.panels.length);
+  // a column's width hint, capped to a share of the workspace
+  const sized = cols.map((c) => (c.size ? Math.round(Math.max(160, Math.min(c.size, width * MAX_SHARE))) : 0));
+  const free = cols.length - sized.filter(Boolean).length;
+  const rest = Math.max(0, width - sized.reduce((a, b) => a + b, 0));
+  const panels: Json = {};
+  for (const c of cols) for (const p of c.panels) panels[p] = { id: p, contentComponent: p, title: panelDefs[p].title };
+  return {
+    grid: {
+      root: {
+        type: 'branch', size: height,
+        data: cols.map((c, i) => ({
+          type: 'leaf', size: sized[i] || Math.floor(rest / free),
+          data: { views: c.panels, activeView: c.panels[0], id: `preset-${i}` },
+        })),
+      },
+      width, height, orientation: 'HORIZONTAL',
+    },
+    panels,
+    activeGroup: 'preset-0',
+  } as unknown as SerializedDockview;
+}
+
 function build(api: DockviewApi, spec: PresetSpec) {
-  quietly(() => {
-    api.clear();
-    let prevColumnFirst: string | null = null;
-    const sized: { id: string; size: number }[] = [];
-    for (const col of spec.columns) {
-      const [first, ...rest] = col.panels.filter((p) => panelDefs[p]);
-      if (!first) continue;
-      addPanel(api, first, prevColumnFirst ? { referencePanel: prevColumnFirst, direction: 'right' } : undefined);
-      for (const p of rest) addPanel(api, p, { referencePanel: first, direction: 'within' });
-      if (rest.length) api.getPanel(first)?.api.setActive();
-      if (col.size) sized.push({ id: first, size: col.size });
-      prevColumnFirst = first;
-    }
-    for (const s of sized) api.getPanel(s.id)?.group.api.setSize({ width: fitWidth(api, s.size) });
-  });
+  if (!loadLayout(api, specLayout(spec, api.width, api.height))) quietly(() => api.clear());
 }
 
 /* ------------------------------------------------------------ compact mode */
@@ -414,9 +424,26 @@ export function applyPreset(name: string) {
     api.updateOptions({ disableFloatingGroups: true, disableDnd: true });
     foldIntoOneGroup(api);
   }
+  // the new layout snaps in (panes don't glide: see animateLayout), softened by a fade: opacity
+  // only, so nothing dockview measures moves
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelector('.workspace')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  }
   localStorage.setItem(ACTIVE_KEY, name);
   useWorkspace.setState({ activePreset: name, modified: false });
   persistLayout();
+}
+
+/** The preset picker. Choosing the active preset just as it was applied does nothing (re-applying
+ *  would only fade the same layout in again); changed in any way, it resets it. */
+export function choosePreset(name: string) {
+  const { api, presets, activePreset, modified, side, controlsBar, compact } = useWorkspace.getState();
+  const p = presets.find((x) => x.name === name);
+  const unchanged = !!api?.panels.length && !!p && name === activePreset && !modified
+    // compact, the side bar stays closed until asked for, whatever the preset says
+    && (compact || !p.sidebar || (p.sidebar === 'closed' ? !side.open : side.open && side.view === p.sidebar))
+    && (!p.controls || !!api.getPanel('controls') || controlsBar === (p.controls === 'bar'));
+  if (!unchanged) applyPreset(name);
 }
 
 /** Back to the active preset (or Read). */
@@ -447,6 +474,9 @@ export function deletePreset(name: string) {
 }
 
 /* ------------------------------------------------------------ start-up and persistence */
+let sashWatched = false;
+/** The grid when a split's handle was pressed (null: none is). */
+let sashFrom: string | null = null;
 /** Restore the last layout, or the active/default preset, and watch for the user's changes. */
 export function restoreLayout(api: DockviewApi) {
   useWorkspace.setState({ api, compact: false });
@@ -470,6 +500,13 @@ export function restoreLayout(api: DockviewApi) {
   api.onDidAddPanel(markModified);
   api.onDidRemovePanel(markModified);
   api.onDidMovePanel(markModified);
+  // a split dragged changes the layout too (sizes the app sets, a window resize, don't)
+  if (!sashWatched) {
+    sashWatched = true;
+    const grid = () => JSON.stringify(useWorkspace.getState().api?.toJSON().grid);
+    window.addEventListener('pointerdown', (e) => { sashFrom = (e.target as Element).closest?.('.workspace .dv-sash') ? grid() : null; }, true);
+    window.addEventListener('pointerup', () => { if (sashFrom !== null && grid() !== sashFrom) markModified(); sashFrom = null; }, true);
+  }
   api.onDidAddPanel(animateLayout);
   api.onDidRemovePanel(animateLayout);
   api.onDidMovePanel(animateLayout);
@@ -477,11 +514,34 @@ export function restoreLayout(api: DockviewApi) {
 
 /** The panes glide to their new places for a moment (.workspace.motion in the CSS). Only around a
  *  change to the layout: on all the time, they'd trail a window resize or a split being dragged.
- *  Called in the same task as the change, before the browser restyles, so the change animates. */
+ *  Called in the same task as the change, before the browser restyles, so the change animates.
+ *  Dockview draws each panel's content in an overlay placed over its pane's on-screen box, which it
+ *  measures right after a change: mid-glide, so wrong. A glide can also start late (a preset's side
+ *  bar slide resizes the workspace for 0.2s), so no timer catches them all: when a pane's glide
+ *  really ends (or is cut short), every overlay is placed again. */
 let motionTimer: ReturnType<typeof setTimeout> | undefined;
+let settleFrame = 0;
+const watched = new WeakSet<Element>();
+function settled(e: Event) {
+  if (!(e.target as Element).classList?.contains('dv-view')) return;
+  cancelAnimationFrame(settleFrame);
+  // a forced layout makes every panel report its size, which re-measures its overlay
+  settleFrame = requestAnimationFrame(() => {
+    const { api } = useWorkspace.getState();
+    api?.layout(api.width, api.height, true);
+  });
+}
 export function animateLayout() {
+  // a rebuild (a preset, a stored layout, compact mode) re-creates the panels: there's no old place
+  // to glide from, only dockview's half-built one, so it snaps
+  if (quiet) return;
   const el = document.querySelector('.workspace');
   if (!el) return;
+  if (!watched.has(el)) {
+    watched.add(el);
+    el.addEventListener('transitionend', settled);
+    el.addEventListener('transitioncancel', settled);
+  }
   el.classList.add('motion');
   clearTimeout(motionTimer);
   motionTimer = setTimeout(() => el.classList.remove('motion'), 260);

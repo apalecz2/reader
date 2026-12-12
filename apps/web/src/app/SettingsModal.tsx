@@ -6,7 +6,7 @@
  *  - applying a clean-up and the AI status: Clean-up; the page's colour and text size: Original. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  applyPreset, deletePreset, isPanelOpen, resetLayout, saveCurrentAsPreset, setControlsBar, setFullSpan, showPanel, useWorkspace, type FullSpan,
+  choosePreset, deletePreset, isPanelOpen, resetLayout, saveCurrentAsPreset, setControlsBar, setFullSpan, showPanel, useWorkspace, type FullSpan,
 } from './workspace';
 import { Find, openOptions, Query, Row } from './settingsUi';
 import { customById, customColors, isDark, paletteColors, PALETTES, recordColor, THEME_COLORS, THEMES, undoColor, useColorUndo } from './themes';
@@ -188,7 +188,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         <div className="preset-list">
           {presets.map((p) => (
             <div key={p.name} className={'preset' + (p.name === active ? ' active' : '')}>
-              <button className="btn" title={p.description} onClick={() => applyPreset(p.name)}>{p.name}</button>
+              <button className="btn" title={p.description} onClick={() => choosePreset(p.name)}>{p.name}</button>
               {!p.builtIn && <button className="icon-btn small" title="Delete preset" aria-label={`Delete preset ${p.name}`} onClick={() => deletePreset(p.name)}><Icon name="close" /></button>}
             </div>
           ))}
