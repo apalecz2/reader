@@ -16,6 +16,7 @@ import {
 import { SAMPLE_ID } from './open';
 import { addFiles, pickFile } from './pick';
 import { Select } from '../app/Select';
+import { Notifications } from '../app/Notifications';
 
 type State = 'reading' | 'new' | 'done';
 
@@ -170,6 +171,7 @@ export function LibraryPage() {
         <div className="home-actions">
           <button className="btn primary" disabled={!online || !!adding} onClick={() => void pickFile()}><Icon name="open" /><span>Add books</span></button>
           <button className="btn" onClick={() => navigate(readRoute(SAMPLE_ID))}>Try the sample</button>
+          <Notifications />
         </div>
       </div>
       {!online && (

@@ -19,7 +19,7 @@ import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { SettingsModal } from './SettingsModal';
 import { Select } from './Select';
-import { Notifications } from './Notifications';
+import { GlobalPopups, Notifications } from './Notifications';
 import { ActivityBar, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
@@ -137,7 +137,7 @@ export function App() {
   const dark = useTheme();
   const font = useSettings((s) => s.settings.reader.font);
   useEffect(() => { document.documentElement.dataset.font = font; }, [font]);
-  return <>{route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />}<Notifications corner={route.page === 'library' ? 'bottom' : 'top'} /></>;
+  return <>{route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />}<GlobalPopups /></>;
 }
 
 function Workspace({ dark }: { dark: boolean }) {
@@ -158,6 +158,11 @@ function Workspace({ dark }: { dark: boolean }) {
   /** The room for the side bar and the layout (compact mode goes by this, not the layout alone,
    *  so opening the side bar doesn't fold the layout). */
   const room = (): [number, number] => [(bodyRef.current?.clientWidth ?? 0) - (bodyRef.current?.querySelector<HTMLElement>('.activity-bar')?.offsetWidth ?? 0), bodyRef.current?.clientHeight ?? 0];
+  // the open side bar would squeeze the layout under its panes' minimum widths: it floats over it instead
+  const sideW = useWorkspace((s) => s.side.width);
+  const [roomW, setRoomW] = useState(0);
+  const [layoutMinW, setLayoutMinW] = useState(0);
+  const floatSide = compact || roomW - sideW < layoutMinW;
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [chatClean, setChatClean] = useState(false);
@@ -203,8 +208,10 @@ function Workspace({ dark }: { dark: boolean }) {
   const onReady = useCallback((e: DockviewReadyEvent) => {
     restoreLayout(e.api);
     fitToWidth(...room());
+    setRoomW(room()[0]);
+    setLayoutMinW(e.api.minimumWidth);
     let t: ReturnType<typeof setTimeout> | undefined;
-    e.api.onDidLayoutChange(() => { clearTimeout(t); t = setTimeout(persistLayout, 300); });
+    e.api.onDidLayoutChange(() => { setLayoutMinW(e.api.minimumWidth); clearTimeout(t); t = setTimeout(persistLayout, 300); });
   }, []);
 
   // compact layout on narrow windows; and keep the last layout if the tab closes mid-change
@@ -212,7 +219,7 @@ function Workspace({ dark }: { dark: boolean }) {
     const el = bodyRef.current;
     if (!el) return;
     let raf = 0;
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(...room())); });
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { fitToWidth(...room()); setRoomW(room()[0]); }); });
     ro.observe(el);
     window.addEventListener('pagehide', persistLayout);
     return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pagehide', persistLayout); };
@@ -244,14 +251,15 @@ function Workspace({ dark }: { dark: boolean }) {
           <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
           <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
           <button className="icon-btn top-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
+          <Notifications />
         </div>
       </header>
       <div className={'app-body' + (compact ? ' compact' : '')} ref={bodyRef}>
       <ActivityBar />
-      <SideBar overlay={compact} />
+      <SideBar overlay={floatSide} />
       <div className="main-col">
       <main className={'workspace' + (compact ? ' compact' : '')} ref={mainRef}
-        onPointerDown={() => { if (compact && sideOpen) setSideOpen(false); }}>
+        onPointerDown={() => { if (floatSide && sideOpen) setSideOpen(false); }}>
         <DockviewReact
           components={PANEL_COMPONENTS}
           onReady={onReady}

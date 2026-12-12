@@ -39,6 +39,7 @@ const PATHS: Record<string, string> = {
   toSide: 'M3 5h18v14H3z M9 5v14 M18 12h-6 M14.5 9.5L12 12l2.5 2.5',
   pages: 'M7 2h10v8H7z M7 14h10v8H7z',
   eject: 'M12 5l7 8H5z M5 18h14',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0',
   trash: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3',
 };
 

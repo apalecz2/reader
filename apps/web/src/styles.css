@@ -397,12 +397,14 @@ body.resizing { cursor: col-resize; user-select: none; }
 .panel-nav { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
 .panel-nav .select { flex: 0 1 auto; max-width: 100%; font-size: var(--fs-sm); }
 .panel-title { margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.panel-actions { display: flex; gap: var(--gap-1); }
+.panel-actions { flex: none; display: flex; gap: var(--gap-1); }
 /* buttons that belong together sit close; groups are set apart */
 .head-group { display: flex; align-items: center; gap: var(--gap-1); min-width: 0; }
 .head-group + .head-group { margin-left: var(--gap-2); padding-left: var(--gap-2); border-left: 1px solid var(--border); }
 .head-group .panel-title { margin: 0 var(--gap-1); font-variant-numeric: tabular-nums; overflow: visible; }
 .head-group[aria-label="Pages"] { flex: none; }
+/* a narrow page: the chapter list alone (its arrows go) so the page's own buttons keep their room */
+@container (max-width: 340px) { .head-group[aria-label="Chapters"] > .icon-btn { display: none; } .head-group .select { min-width: 5ch; } }
 .head-group .select { min-width: 8ch; }
 .icon-btn.text-btn { gap: 0; padding: 0 2px; font: 600 var(--fs-sm) var(--ui-font); }
 .icon-btn.text-btn sup { font-size: 9px; margin-left: 1px; line-height: 0; }
@@ -414,7 +416,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .focal-titles { flex: 1; min-width: 0; }
 .book-title { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chapter-title { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 120px; overflow: hidden; }
+.stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 120px; overflow: hidden; container-type: size; }
+/* a short stage: the hint would sit on the word */
+@container (max-height: 260px) { .hint { display: none; } }
 .rsvp { width: 100%; max-width: 980px; padding: 0 16px; user-select: none; cursor: pointer; }
 .word {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline;
@@ -449,26 +453,31 @@ body.resizing { cursor: col-resize; user-select: none; }
 .sv-text p { margin: 0 0 .8em; }
 .sv-text span { cursor: pointer; border-radius: 4px; transition: background .12s; }
 .sv-text span.cur { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-/* notifications (state/notify.ts): small, frosted, out of the way; the oldest on top. In the reader they
-   sit under the top bar's right end; on the library (no bar, content up top) in the bottom-right corner. */
-.notices { position: fixed; z-index: 80; right: var(--pad); width: min(300px, calc(100vw - 2 * var(--pad)));
-  display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-.notices.top { top: 56px; }
-.notices.bottom { bottom: var(--pad); }
-.notice { pointer-events: auto; padding: 6px 4px 6px 10px; border-radius: var(--radius); font-size: var(--fs-sm); line-height: 1.35;
-  background: var(--surface); background: color-mix(in srgb, var(--surface) 86%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-  border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); animation: notice-in .2s ease-out; transition: background .15s; }
-.notice:hover { background: var(--surface); }
-.notice-line { --control-h: 20px; display: flex; align-items: flex-start; gap: 6px; }
-.notice-line b { flex: 1; min-width: 0; padding-top: 1px; font-weight: 500; }
-.notice-line span { padding-top: 1px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.notice-line .icon-btn { flex: none; width: 20px; height: 20px; border: 0; background: none; color: var(--muted); opacity: .7; }
+/* notifications (state/notify.ts): an area that drops out of the header's bell, over the content, the
+   two one shape (the button's bottom edge opens into it). A new one peeks out alone; opened, all of them. */
+.notif { position: relative; flex: none; display: flex; }
+.notif-btn { position: relative; }
+.notif.showing .notif-btn { z-index: 81; background: var(--surface); color: var(--text); border-color: var(--border); border-bottom-color: transparent;
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* covers the area's top border under the button, so the two read as one */
+.notif.showing .notif-btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--surface); }
+.notices { position: absolute; z-index: 80; top: 100%; right: 0; width: min(360px, calc(100vw - 2 * var(--pad)));
+  max-height: min(70vh, 480px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); border-top-right-radius: 0;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .14); }
+.notices:empty, .notif:not(.showing) .notices { display: none; }
+.notice { padding: 8px 6px 10px 14px; font-size: var(--fs-md); line-height: 1.35; animation: notice-in .18s ease-out; }
+.notice + .notice { border-top: 1px solid var(--border); }
+.notice-empty { padding: 16px 14px; color: var(--muted); font-size: var(--fs-md); text-align: center; }
+.notice-line { --control-h: var(--control-h-sm); display: flex; align-items: flex-start; gap: 8px; }
+.notice-line b { flex: 1; min-width: 0; padding-top: 5px; font-weight: 500; }
+.notice-line span { padding-top: 5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.notice-line .icon-btn { flex: none; border: 0; background: none; color: var(--muted); opacity: .7; }
 .notice-line .icon-btn:hover { opacity: 1; color: var(--text); }
-.notice-line .icon-btn svg.ic { width: 12px; height: 12px; }
-.notice .loadbar { height: 3px; margin: 6px 6px 0 0; }
-.notice-detail { margin-top: 4px; padding-right: 6px; white-space: pre-line; color: var(--muted); font-size: var(--fs-xs); }
-@keyframes notice-in { from { opacity: 0; transform: translateX(12px); } }
+.notice-line .icon-btn svg.ic { width: 16px; height: 16px; }
+.notice .loadbar { height: 3px; margin: 6px 8px 0 0; }
+.notice-detail { margin-top: 2px; padding-right: 8px; white-space: pre-line; color: var(--muted); font-size: var(--fs-sm); }
+@keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } }
 /* the HUD: a value you just changed, in the middle, gone in a moment; its size is a setting (reader.hudSize) */
 .hud { position: fixed; z-index: 81; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: calc(100vw - 32px); pointer-events: none;
   padding: 8px 16px; border-radius: 12px; font-size: var(--fs-lg); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
@@ -487,13 +496,18 @@ body.resizing { cursor: col-resize; user-select: none; }
 .controls-bar:not(.open) { grid-template-rows: 0fr; visibility: hidden; border-top-width: 0; }
 /* shut, it's no height: its content is uncovered from the top as it rises, not squashed */
 .controls-bar-inner { position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
-.controls-bar .controls { padding-right: 48px; }
-.bar-actions { --control-h: var(--control-h-sm); position: absolute; top: 6px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+/* every control in the bar is one height (--control-h, 36px), the play button the one exception;
+   the bar's own actions sit at the end of the timeline, small, out of the way of the transport */
 .controls { --control-h: var(--control-h-lg); flex: none; padding: 6px var(--pad) 10px; }
-.progress-wrap { position: relative; height: 22px; display: flex; align-items: center; }
+.progress-line { display: flex; align-items: center; gap: var(--gap-2); }
+.bar-actions { --control-h: var(--control-h-sm); flex: none; display: flex; gap: var(--gap-1); }
+.progress-wrap { position: relative; flex: 1; min-width: 0; height: var(--control-h-sm); display: flex; align-items: center; }
 .ticks { position: absolute; left: 8px; right: 8px; top: 50%; height: 10px; margin-top: -5px; pointer-events: none; }
 .ticks i { position: absolute; top: 0; width: 1px; height: 10px; background: var(--muted); opacity: .45; }
-.control-row { display: grid; align-items: center; gap: 4px 12px; margin-top: 4px; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); grid-template-areas: "stats transport wpm"; }
+/* wide: one row, the transport centred. Narrower, things give way in this order, never wrapping:
+   the stats truncate, the slower/faster buttons go (the slider and the box stay), then two rows
+   (stats + speed over the transport), then three, and finally the slider (the box stays) */
+.control-row { display: grid; align-items: center; gap: 6px 12px; margin-top: 4px; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); grid-template-areas: "stats transport wpm"; }
 .stats { grid-area: stats; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .transport { grid-area: transport; justify-self: center; display: flex; align-items: center; gap: 4px; }
 .play { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin: 0 6px; box-shadow: 0 4px 14px var(--accent-soft); flex: none; }
@@ -501,8 +515,11 @@ body.resizing { cursor: col-resize; user-select: none; }
 .play svg.ic { width: 22px; height: 22px; stroke-width: 2.4; }
 .controls:not(.playing) .play svg { fill: currentColor; }
 .wpm { grid-area: wpm; display: flex; align-items: center; gap: 4px; justify-self: end; min-width: 0; }
-.wpm input[type="range"] { width: 140px; margin: 0 4px; }
-.wpm-value { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); }
+.wpm input[type="range"] { flex: 0 1 140px; width: auto; min-width: 48px; margin: 0 4px; }
+/* the options button is the same box as its neighbours here */
+.wpm .icon-btn.small { --control-h: var(--control-h-lg); }
+.wpm .icon-btn.small svg.ic { width: 18px; height: 18px; }
+.wpm-value { display: flex; align-items: center; gap: 6px; flex: none; color: var(--muted); font-size: var(--fs-sm); }
 .wpm-value input { width: 64px; text-align: right; font-weight: 650; font-size: var(--fs-lg); }
 .pace { display: inline-flex; align-items: baseline; gap: 5px; flex: none; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); cursor: help; margin-left: 4px;
   width: 10.5em; justify-content: center; font-variant-numeric: tabular-nums; }
@@ -510,20 +527,26 @@ body.resizing { cursor: col-resize; user-select: none; }
 .pace-note { font-size: var(--fs-xs); }
 .pace.slow .pace-note { color: var(--warn); }
 
-@container (max-width: 1000px) { .control-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "transport transport" "stats wpm"; } }
-@container (max-width: 720px) {
-  .control-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stats" "transport" "wpm"; justify-items: center; gap: 6px; }
-  .wpm { justify-self: center; max-width: 100%; }
-  .wpm input[type="range"] { flex: 1 1 auto; width: auto; min-width: 50px; max-width: 140px; }
-  .stats { text-align: center; max-width: 100%; }
+@container (max-width: 1000px) {
+  .wpm-step { display: none; }
   .pace { width: 7.5em; }
   .pace-label { display: none; }
 }
-@container (max-width: 440px) { .wpm { flex-wrap: wrap; justify-content: center; row-gap: 4px; } .controls { padding-left: 10px; padding-right: 10px; } }
-@container (max-width: 380px) { .controls { --control-h: 32px; } .transport { gap: 2px; } }
+@container (max-width: 760px) {
+  .control-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stats wpm" "transport transport"; }
+}
+@container (max-width: 480px) {
+  .control-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stats" "transport" "wpm"; }
+  .stats { text-align: center; }
+  .wpm { justify-self: stretch; justify-content: center; }
+  .wpm input[type="range"] { flex: 1 1 auto; max-width: 200px; }
+  .controls { padding-left: 10px; padding-right: 10px; }
+}
+@container (max-width: 380px) { .controls { --control-h: 32px; } .transport { gap: 2px; } .play { margin: 0 4px; } }
+@container (max-width: 300px) { .wpm input[type="range"] { display: none; } }
 
 /* ================================================================ original page */
-.original { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; background: var(--surface-2); }
+.original { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; background: var(--surface-2); container-type: inline-size; }
 .panel-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .panel-body .frame-host { position: absolute; inset: 0; }
 .panel-body .pdf-host { position: absolute; inset: 0; overflow: auto; padding: 16px; overscroll-behavior: contain; display: none; }

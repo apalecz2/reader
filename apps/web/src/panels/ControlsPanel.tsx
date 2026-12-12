@@ -114,14 +114,14 @@ function useFitHeight(props: IDockviewPanelProps | undefined, ref: React.RefObje
 }
 
 /** The controls themselves, shared by the bar and the panel. */
-function Controls({ innerRef }: { innerRef?: React.Ref<HTMLDivElement> }) {
+function Controls({ innerRef, actions }: { innerRef?: React.Ref<HTMLDivElement>; actions?: React.ReactNode }) {
   const book = useReader((s) => s.book);
   const playing = useReader((s) => s.playing);
   const wpm = useSettings((s) => s.settings.reader.wpm);
   const voiceOn = useSettings((s) => s.settings.voice.enabled);
   return (
     <div className={'controls' + (playing ? ' playing' : '')} ref={innerRef}>
-      <Progress />
+      <div className="progress-line"><Progress />{actions}</div>
       <div className="control-row">
         <Stats />
         <div className="transport">
@@ -138,11 +138,11 @@ function Controls({ innerRef }: { innerRef?: React.Ref<HTMLDivElement> }) {
         <div className="wpm">
           <button className={'icon-btn toggle' + (voiceOn ? ' on' : '')} title="Read aloud (V)" aria-label="Read aloud" aria-pressed={voiceOn}
             onClick={() => player.setVoiceEnabled(!voiceOn)}><Icon name="voice" /></button>
-          <button className="icon-btn" title="Slower (↓)" aria-label="Slower" onClick={() => player.setWpm(wpm - 25)}><Icon name="minus" /></button>
+          <button className="icon-btn wpm-step" title="Slower (↓)" aria-label="Slower" onClick={() => player.setWpm(wpm - 25)}><Icon name="minus" /></button>
           <input type="range" className="wpm-range" min={100} max={1200} step={25} value={wpm} aria-label="Words per minute"
             style={{ ['--fill' as any]: ((wpm - 100) / 1100) * 100 + '%' }}
             onChange={(e) => player.setWpm(+e.target.value)} onMouseUp={(e) => (e.target as HTMLElement).blur()} />
-          <button className="icon-btn" title="Faster (↑)" aria-label="Faster" onClick={() => player.setWpm(wpm + 25)}><Icon name="plus" /></button>
+          <button className="icon-btn wpm-step" title="Faster (↑)" aria-label="Faster" onClick={() => player.setWpm(wpm + 25)}><Icon name="plus" /></button>
           <label className="wpm-value">
             <input type="number" min={50} max={2000} step={25} value={wpm} onChange={(e) => player.setWpm(+e.target.value || wpm)} />
             <span>wpm</span>
@@ -169,11 +169,11 @@ export function ControlsBar({ open }: { open: boolean }) {
   return (
     <section className={'controls-bar' + (open ? ' open' : '')} inert={!open} aria-label="Playback controls">
       <div className="controls-bar-inner">
-        <Controls />
-        <div className="bar-actions">
-          <button className="icon-btn small" title="Open as a panel under the current page" aria-label="Open controls as a panel" onClick={openControlsPanel}><Icon name="splitDown" /></button>
-          <button className="icon-btn small" title="Hide controls (⌘/Ctrl+J)" aria-label="Hide controls" onClick={() => setControlsBar(false)}><Icon name="chevronDown" /></button>
-        </div>
+        <Controls actions={
+          <div className="bar-actions">
+            <button className="icon-btn small" title="Open as a panel under the current page" aria-label="Open controls as a panel" onClick={openControlsPanel}><Icon name="splitDown" /></button>
+            <button className="icon-btn small" title="Hide controls (⌘/Ctrl+J)" aria-label="Hide controls" onClick={() => setControlsBar(false)}><Icon name="chevronDown" /></button>
+          </div>} />
       </div>
     </section>
   );
