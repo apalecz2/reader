@@ -4,6 +4,7 @@ import { navigate } from './route';
 import * as player from '../player/player';
 import { decide, runClean, undoClean, useClean } from '../state/clean';
 import { useReader } from '../state/reader';
+import { hud } from '../state/notify';
 import { getSettings, useSettings } from '../state/settings';
 import {
   applyPreset, isPanelOpen, openControlsPanel, resetLayout, setControlsBar, showPanel, toggleControlsBar, toggleFullSpan, toggleSidebar, useWorkspace,
@@ -27,7 +28,7 @@ export const ui = {
 function setSize(delta: number) {
   const size = Math.max(28, Math.min(120, getSettings().reader.size + delta));
   useSettings.getState().set('reader', { size });
-  toast(size + 'px', 900);
+  hud(size + 'px');
 }
 
 function toggleFullscreen() {
@@ -91,14 +92,14 @@ export function registerAppCommands() {
       id: 'view.scroll', title: 'Toggle guided scroll', category: 'View', run: () => {
         const v = getSettings().reader.view === 'scroll' ? 'rsvp' : 'scroll';
         useSettings.getState().set('reader', { view: v });
-        toast(v === 'scroll' ? 'Guided scroll' : 'One at a time', 1000);
+        hud(v === 'scroll' ? 'Guided scroll' : 'One at a time', 1000);
       },
     },
     {
       id: 'view.chunks', title: 'Words at a time: 1 → 2 → 3', category: 'View', run: () => {
         const n = getSettings().reader.chunkSize % 3 + 1;
         useSettings.getState().set('reader', { chunkSize: n });
-        toast(n === 1 ? 'One word at a time' : `Up to ${n} words at a time`, 1000);
+        hud(n === 1 ? 'One word at a time' : `Up to ${n} words at a time`, 1000);
       },
     },
     {
@@ -106,7 +107,7 @@ export function registerAppCommands() {
         const order = ['pivot', 'bold', 'plain'] as const;
         const f = order[(order.indexOf(getSettings().reader.fixation) + 1) % 3];
         useSettings.getState().set('reader', { fixation: f });
-        toast({ pivot: 'Focus letter', bold: 'Bold word starts', plain: 'Plain words' }[f], 1000);
+        hud({ pivot: 'Focus letter', bold: 'Bold word starts', plain: 'Plain words' }[f], 1000);
       },
     },
     {

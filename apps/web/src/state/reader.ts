@@ -3,6 +3,7 @@
  * they always agree on where the reader is. */
 import { create } from 'zustand';
 import { chapterPosFor, sortToc, type Book, type TocEntry } from '@reader/core';
+import { notify } from './notify';
 
 export interface ReaderState {
   book: Book | null;
@@ -15,8 +16,6 @@ export interface ReaderState {
   chapterPos: number;
   /** Bumped when the reader jumps (user navigation), so views re-center instead of smooth-following. */
   jumpSeq: number;
-  /** Short status message shown by the focal panel. */
-  toast: { text: string; ms: number; seq: number; at: number } | null;
   loading: { text: string; fraction: number } | null;
 }
 
@@ -28,7 +27,6 @@ export const useReader = create<ReaderState>(() => ({
   tocSorted: [],
   chapterPos: -1,
   jumpSeq: 0,
-  toast: null,
   loading: null,
 }));
 
@@ -47,7 +45,7 @@ export function setIndexState(index: number, jump = false) {
   useReader.setState(jump ? { index, chapterPos, jumpSeq: s.jumpSeq + 1 } : { index, chapterPos });
 }
 
-let toastSeq = 0;
+/** A notification (see state/notify.ts). */
 export function toast(text: string, ms = 1200) {
-  useReader.setState({ toast: { text, ms, seq: ++toastSeq, at: Date.now() } });
+  notify({ text, ms });
 }

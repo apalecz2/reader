@@ -9,6 +9,7 @@ import {
 import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHost } from '@reader/voice';
 import { syncPosition } from '../library/library';
 import { setIndexState, toast, useReader } from '../state/reader';
+import { hud } from '../state/notify';
 import { getSettings, useSettings } from '../state/settings';
 import { autoEngine, chainOf, createEngines, modelSynths, pinModels, probeDevice, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
 import { hasSaved, installSavedSpeech } from '../voice/savedSpeech';
@@ -239,7 +240,7 @@ export function go(i: number) {
 export function setWpm(v: number, announce = false) {
   const wpm = Math.max(50, Math.min(2000, Math.round(v)));
   useSettings.getState().set('reader', { wpm });
-  if (announce) toast(`${wpm} wpm`, 900);
+  if (announce) hud(`${wpm} wpm`);
   if (voiceActive()) engine.update(voiceSettings());
 }
 

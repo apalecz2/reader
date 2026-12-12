@@ -19,7 +19,7 @@ import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { SettingsModal } from './SettingsModal';
 import { Select } from './Select';
-import { Toast } from './Toast';
+import { Notifications } from './Notifications';
 import { ActivityBar, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
@@ -44,7 +44,7 @@ function VoiceChip() {
       <button className="voice-chip-main" title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line} Open the Voice view`}
         onClick={() => (useWorkspace.getState().api ? showPanel('voice') : ui.openSettings())}>
         <i className="dot" />
-        <span>{v.short}</span>
+        <span className="voice-chip-label">{v.short}</span>
         {v.phase === 'loading' && <LoadBar value={v.progress} />}
       </button>
       {canUnload && <button className="voice-chip-unload" title="Unload the voice to free memory (about 2 GB)" aria-label="Unload voice" onClick={unloadVoice}><Icon name="eject" /></button>}
@@ -137,7 +137,7 @@ export function App() {
   const dark = useTheme();
   const font = useSettings((s) => s.settings.reader.font);
   useEffect(() => { document.documentElement.dataset.font = font; }, [font]);
-  return <>{route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />}<Toast /></>;
+  return <>{route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />}<Notifications corner={route.page === 'library' ? 'bottom' : 'top'} /></>;
 }
 
 function Workspace({ dark }: { dark: boolean }) {

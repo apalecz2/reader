@@ -9,23 +9,8 @@ import { useClean } from '../state/clean';
 import { useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { ScrollView } from './ScrollView';
-import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { OptionsPopover } from '../app/settingsUi';
 import { FocalOptions } from './readerOptions';
-
-/** While the natural voice loads, say so over the reader (pressing Play waits for it). */
-function VoiceLoading() {
-  const v = useVoiceStatus();
-  if (!v.enabled || v.phase !== 'loading') return null;
-  return (
-    <div className="voice-loading" role="status" aria-live="polite">
-      <div className="vl-line"><b>Loading the natural voice</b><span>{v.progress != null ? `${Math.round(v.progress * 100)}%` : ''}</span></div>
-      <LoadBar value={v.progress} />
-      <div className="vl-step">{v.line}</div>
-      <div className="vl-detail">{v.detail}</div>
-    </div>
-  );
-}
 
 function WordDisplay() {
   const wordRef = useRef<HTMLDivElement>(null);
@@ -88,7 +73,6 @@ export function FocalPanel() {
       <div className="stage">
         {book ? (view === 'scroll' ? <ScrollView /> : <WordDisplay />) : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}
         {book && <div className="hint">Press <kbd>Space</kbd> to play</div>}
-        <VoiceLoading />
       </div>
     </div>
   );

@@ -58,9 +58,14 @@ function voiceAssets(): Plugin {
   };
 }
 
+// A stopped server answers 502 like any gateway would, so the app reads it as offline. (Vite's own
+// handler answers an empty 500, which looks like the server failing: an error toast per request.)
+const configure = (p: any) => p.on('error', (_e: unknown, _req: unknown, res: any) => {
+  if (res && 'writeHead' in res && !res.headersSent) res.writeHead(502).end();
+});
 const proxy = {
-  '/voice-api': { target: VOICE_SERVER, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/voice-api/, '') },
-  '/api': { target: READER_SERVER, changeOrigin: true },
+  '/voice-api': { target: VOICE_SERVER, changeOrigin: true, configure, rewrite: (p: string) => p.replace(/^\/voice-api/, '') },
+  '/api': { target: READER_SERVER, changeOrigin: true, configure },
 };
 
 export default defineConfig({

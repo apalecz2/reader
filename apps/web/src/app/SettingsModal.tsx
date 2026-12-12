@@ -32,6 +32,19 @@ function SpanRow() {
 }
 
 /** Explanations and diagnostics across the app: off by default; also the ⓘ in the side bar. */
+function HudSizeRow() {
+  const size = useSettings((s) => s.settings.reader.hudSize);
+  const set = useSettings((s) => s.set);
+  return (
+    <Row label="Pop-up size" keywords="hud overlay popup centre center indicator volume text size wpm zoom"
+      note="The pop-up in the middle of the screen when you change a value such as text size, pace or zoom.">
+      <Select value={size} onChange={(e) => set('reader', { hudSize: e.target.value as typeof size })}>
+        <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
+      </Select>
+    </Row>
+  );
+}
+
 function DetailsRow() {
   const on = useSettings((s) => s.settings.reader.showDetails);
   const set = useSettings((s) => s.set);
@@ -179,6 +192,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
     <>
       <Section id="appearance" title="Appearance">
         <ThemeRows />
+        <HudSizeRow />
         <DetailsRow />
       </Section>
 

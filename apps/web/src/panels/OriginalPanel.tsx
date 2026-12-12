@@ -11,6 +11,7 @@ import { PdfView } from '../pageview/pdfView';
 import * as player from '../player/player';
 import { selectMark, useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
+import { hud } from '../state/notify';
 import { useSettings } from '../state/settings';
 import { isDark } from '../app/themes';
 import type { ReaderSettings } from '@reader/shared';
@@ -174,14 +175,14 @@ export function OriginalPanel() {
   const zoom = (delta: number) => {
     const z = Math.round(Math.min(2, Math.max(0.7, page.zoom + delta)) * 10) / 10;
     setSettings('page', { zoom: z });
-    toast(`Page text ${Math.round(z * 100)}%`, 900);
+    hud(`Page text ${Math.round(z * 100)}%`);
   };
 
   const cycleLook = () => {
     const order = ['auto', 'paper', 'sepia', 'night'] as const;
     const next = order[(order.indexOf(page.look) + 1) % order.length];
     setSettings('page', { look: next });
-    toast('Page colour: ' + LOOK_NAMES[next], 1200);
+    hud('Page colour: ' + LOOK_NAMES[next], 1200);
   };
 
   const isPdf = book?.kind === 'pdf';
