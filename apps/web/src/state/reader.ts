@@ -6,7 +6,7 @@ import { chapterPosFor, sortToc, type Book, type TocEntry } from '@reader/core';
 
 export interface ReaderState {
   book: Book | null;
-  /** SHA-256 of the book file ('sample' for the built-in sample). */
+  /** The open document's id ('sample' for the built-in sample). */
   bookId: string | null;
   index: number;
   playing: boolean;

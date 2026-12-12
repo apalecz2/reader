@@ -84,11 +84,11 @@ export async function describe(file: File, book: Book): Promise<DocumentUpload> 
   };
 }
 
-/** Upload a file and its details. Returns the document id. */
-async function upload(file: File, book: Book, id: string): Promise<DocumentInfo> {
-  if (!(await api.hasFile(id))) await api.putFile(id, file);
-  const d = await api.putDocument(id, await describe(file, book));
-  void cache.putFile(id, file);
+/** Upload a file (by its SHA-256) and its details. Returns the document. */
+async function upload(file: File, book: Book, sha256: string): Promise<DocumentInfo> {
+  if (!(await api.hasFile(sha256))) await api.putFile(sha256, file);
+  const d = await api.createDocument({ ...(await describe(file, book)), sha256 });
+  void cache.putFile(d.id, file);
   updateDoc(d);
   return d;
 }
@@ -101,13 +101,13 @@ export async function addFile(file: File): Promise<string | null> {
   }
   useLibrary.setState({ adding: { name: file.name, fraction: 0 } });
   try {
-    const [book, id] = await Promise.all([
+    const [book, sha] = await Promise.all([
       loadFile(file, (f) => useLibrary.setState({ adding: { name: file.name, fraction: f * 0.8 } })),
       sha256Hex(file),
     ]);
     if (!book.words.length) throw new Error('No readable text was found in this file. (Scanned PDFs without a text layer are not supported.)');
     useLibrary.setState({ adding: { name: file.name, fraction: 0.85 } });
-    await upload(file, book, id);
+    const { id } = await upload(file, book, sha);
     if (book.kind === 'pdf') { try { book.pdf.destroy(); } catch { /* ignore */ } }
     cache.persist();
     return id;
@@ -212,14 +212,14 @@ export async function moveLegacyLibrary(): Promise<void> {
     useLibrary.setState({ adding: { name: file.name, fraction: moved / books.length } });
     try {
       const book = await loadFile(file);
-      const d = await upload(file, book, b.id);
+      const d = await upload(file, book, await sha256Hex(file)); // the old local id was the hash; the server gives a new id
       const map = await cache.legacySkipMap(b.id);
       if (map?.marks?.length && !d.cleanups.length) {
-        const c = await api.createCleanup(b.id, { name: 'From this browser', origin: 'manual' });
+        const c = await api.createCleanup(d.id, { name: 'From this browser', origin: 'manual' });
         await api.saveCleanup(c.id, c.rev, map);
       }
       const pos = positions.get(b.id);
-      if (pos) await api.patchDocument(b.id, { position: pos });
+      if (pos) await api.patchDocument(d.id, { position: pos });
       await cache.removeLegacy(b.id);
       moved++;
     } catch (e) {

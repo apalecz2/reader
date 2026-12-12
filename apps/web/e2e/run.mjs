@@ -102,7 +102,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
   // a missing voice server is expected (it's optional): only other failures count
   // expected misses: the optional voice server, a file not yet uploaded (HEAD before upload), absent model files
-  const expected = (url) => /\/voice-api\/|\/api\/v1\/documents\/[0-9a-f]+\/file$|\/models\//.test(url);
+  const expected = (url) => /\/voice-api\/|\/api\/v1\/documents\/[A-Za-z0-9]+\/file$|\/models\//.test(url);
   page.on('console', (m) => { if (m.type() === 'error' && !expected(m.location()?.url || '')) errors.push(`${m.text()} (${m.location()?.url})`); });
   const state = () => page.evaluate(() => { const s = window.__reader.reader.getState(); return { index: s.index, playing: s.playing, bookId: s.bookId, title: s.book?.title, words: s.book?.words.length, kind: s.book?.kind }; });
   const word = () => page.locator('.word').textContent();

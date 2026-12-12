@@ -1,11 +1,13 @@
 /* The `library` routes (registered under /api):
  *
+ *   PUT    /v1/files/:sha256                     a file (raw body; its SHA-256 must match)
+ *   HEAD   /v1/files/:sha256                     is it stored?
+ *
  *   GET    /v1/documents                         every document, with its clean-ups and recordings
+ *   POST   /v1/documents                         add one for an uploaded file (DocumentCreate): 201, or
+ *                                                200 with the existing document for that file
  *   GET    /v1/documents/:id                     one document
- *   PUT    /v1/documents/:id/file                the file (raw body; its SHA-256 must be :id)
- *   HEAD   /v1/documents/:id/file                is it stored?
- *   GET    /v1/documents/:id/file                download it
- *   PUT    /v1/documents/:id                     what the browser read from it (DocumentUpload)
+ *   GET    /v1/documents/:id/file                download its file
  *   PATCH  /v1/documents/:id                     reading state (DocumentPatch)
  *   DELETE /v1/documents/:id                     with its clean-ups and recordings
  *
@@ -24,7 +26,7 @@
  *   DELETE /v1/recordings/:rid */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { CleanupCreate, DocumentPatch, DocumentUpload, RecordingCreate, SEGMENT_KEY } from '@reader/shared';
+import { CleanupCreate, DocumentCreate, DocumentPatch, RecordingCreate, SEGMENT_KEY } from '@reader/shared';
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { BadRequest, Conflict, Library, NotFound } from '../library';
@@ -54,32 +56,36 @@ export const libraryPlugin: FastifyPluginAsync<LibraryPluginOptions> = async (ap
   // raw bodies: files and segments
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: FILE_LIMIT }, (_req, body, done) => done(null, body));
 
+  app.put<P<'sha'>>('/v1/files/:sha', { bodyLimit: FILE_LIMIT }, async (req, reply) => {
+    if (!Buffer.isBuffer(req.body)) return reply.code(415).send({ error: 'send the file as application/octet-stream' });
+    try { await lib.putFile(req.params.sha, req.body); return reply.code(204).send(); } catch (e) { return fail(reply, e); }
+  });
+
+  app.head<P<'sha'>>('/v1/files/:sha', async (req, reply) => reply.code(lib.hasFile(req.params.sha) ? 200 : 404).send());
+
   app.get('/v1/documents', async () => ({ documents: lib.list() }));
+
+  app.post('/v1/documents', async (req, reply) => {
+    const m = parse(DocumentCreate, req.body, reply);
+    if (!m) return;
+    try {
+      const { info, created } = lib.createDocument(m);
+      return reply.code(created ? 201 : 200).send(info);
+    } catch (e) { return fail(reply, e); }
+  });
 
   app.get<P<'id'>>('/v1/documents/:id', async (req, reply) => {
     try { return lib.get(req.params.id); } catch (e) { return fail(reply, e); }
   });
 
-  app.put<P<'id'>>('/v1/documents/:id/file', { bodyLimit: FILE_LIMIT }, async (req, reply) => {
-    if (!Buffer.isBuffer(req.body)) return reply.code(415).send({ error: 'send the file as application/octet-stream' });
-    try { await lib.putFile(req.params.id, req.body); return reply.code(204).send(); } catch (e) { return fail(reply, e); }
-  });
-
-  app.head<P<'id'>>('/v1/documents/:id/file', async (req, reply) => reply.code(lib.hasFile(req.params.id) ? 200 : 404).send());
-
   app.get<P<'id'>>('/v1/documents/:id/file', async (req, reply) => {
-    if (!lib.hasFile(req.params.id)) return reply.code(404).send({ error: 'no such file' });
-    const path = lib.sourcePath(req.params.id);
-    const { size } = await stat(path);
-    // a file never changes: its id is its hash
+    let path: string, size: number;
+    try { path = lib.documentFile(req.params.id); size = (await stat(path)).size; } catch (e) {
+      return e instanceof NotFound ? fail(reply, e) : reply.code(404).send({ error: 'no such file' });
+    }
+    // a document's file never changes: it is stored by its hash
     return reply.header('Content-Type', 'application/octet-stream').header('Content-Length', size)
       .header('Cache-Control', 'private, max-age=31536000, immutable').send(createReadStream(path));
-  });
-
-  app.put<P<'id'>>('/v1/documents/:id', async (req, reply) => {
-    const m = parse(DocumentUpload, req.body, reply);
-    if (!m) return;
-    try { return lib.putMeta(req.params.id, m); } catch (e) { return fail(reply, e); }
   });
 
   app.patch<P<'id'>>('/v1/documents/:id', async (req, reply) => {

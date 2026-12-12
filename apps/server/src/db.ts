@@ -8,6 +8,8 @@ import { DatabaseSync } from 'node:sqlite';
 const MIGRATIONS: string[] = [
   `CREATE TABLE documents (
      id TEXT PRIMARY KEY,
+     -- the file, stored once by its hash; one document per file (per owner, once there are users)
+     sha256 TEXT NOT NULL UNIQUE,
      name TEXT NOT NULL, size INTEGER NOT NULL, kind TEXT NOT NULL,
      title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', words INTEGER NOT NULL,
      toc TEXT NOT NULL DEFAULT '[]', cover TEXT,

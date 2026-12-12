@@ -90,9 +90,10 @@ ones) and finds any of the others by search.
 
 ### Library
 
-A book (id = SHA-256 of its file) has any number of **clean-ups** and **recordings**; each recording
+A book has any number of **clean-ups** and **recordings**; each recording
 belongs to one clean-up or none. Pick them on the book's card or in the top bar. The workspace opens
-`/read/<book>?c=<clean-up>&r=<recording>`, and choices and position are kept on the server. Devices cache
+`/read/<book>?c=<clean-up>&r=<recording>` (ids are 8 random letters and digits, so links stay short and
+bookmarkable), and choices and position are kept on the server. Devices cache
 what they've opened; with the server unreachable, cached books open read-only.
 
 ### Clean-up (skips and rewordings)

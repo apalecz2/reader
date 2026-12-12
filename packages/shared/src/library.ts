@@ -1,5 +1,6 @@
 /* Library records, shared by the web app and the server (which holds the only real copy;
- * devices cache it). A document's id is the SHA-256 of its file. Each document has zero or
+ * devices cache it). Ids are short and random (newId): a document's file is stored once by its
+ * SHA-256, which is not its id, so the same file can be several documents. Each document has zero or
  * more clean-ups (sets of skip and reword marks) and zero or more recordings (saved speech);
  * a recording belongs to one clean-up, or to none (the document as is). */
 import { z } from 'zod';
@@ -27,6 +28,13 @@ export const DocumentUpload = z.object({
   cover: z.string().max(400_000).nullable().default(null),
 });
 export type DocumentUpload = z.infer<typeof DocumentUpload>;
+
+/** Add a document: its details, and the SHA-256 (hex) of its file, uploaded first. */
+export const DocumentCreate = DocumentUpload.extend({ sha256: z.string().regex(/^[a-f0-9]{64}$/) });
+export type DocumentCreate = z.infer<typeof DocumentCreate>;
+
+/** Ids of documents, clean-ups and recordings: random, URL-safe, short enough for links. */
+export const ID_RE = /^[A-Za-z0-9]{8}$/;
 
 export const CleanupOrigin = z.enum(['rules', 'ai', 'manual', 'copy']);
 export type CleanupOrigin = z.infer<typeof CleanupOrigin>;
@@ -98,6 +106,7 @@ export type RecordingIndex = z.infer<typeof RecordingIndex>;
 /** A document as the library lists it. */
 export const DocumentInfo = DocumentUpload.extend({
   id: z.string(),
+  sha256: z.string(),
   addedAt: z.number(),
   lastOpened: z.number(),
   finishedAt: z.number().nullable(),

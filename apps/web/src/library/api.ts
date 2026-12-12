@@ -2,7 +2,7 @@
  * Every call reports whether the server answered, so the app can tell "offline" apart
  * from a refusal. */
 import type {
-  Cleanup, CleanupCreate, CleanupInfo, DocumentInfo, DocumentPatch, DocumentUpload, RecordingCreate, RecordingIndex, RecordingInfo,
+  Cleanup, CleanupCreate, CleanupInfo, DocumentCreate, DocumentInfo, DocumentPatch, RecordingCreate, RecordingIndex, RecordingInfo,
 } from '@reader/shared';
 import { create } from 'zustand';
 
@@ -57,15 +57,17 @@ const enc = encodeURIComponent;
 export const api = {
   documents: async () => (await json<{ documents: DocumentInfo[] }>('/documents')).documents,
   document: (id: string) => json<DocumentInfo>(`/documents/${enc(id)}`),
-  hasFile: async (id: string) => {
-    try { await call(`/documents/${enc(id)}/file`, { method: 'HEAD' }); return true; } catch (e) {
+  /** Files are stored once by their SHA-256 (hex). */
+  hasFile: async (sha: string) => {
+    try { await call(`/files/${enc(sha)}`, { method: 'HEAD' }); return true; } catch (e) {
       if (e instanceof ApiError && e.status === 404) return false;
       throw e;
     }
   },
-  putFile: (id: string, file: Blob) => bytes(`/documents/${enc(id)}/file`, file).then(() => undefined),
+  putFile: (sha: string, file: Blob) => bytes(`/files/${enc(sha)}`, file).then(() => undefined),
   file: async (id: string) => (await call(`/documents/${enc(id)}/file`)).blob(),
-  putDocument: (id: string, m: DocumentUpload) => json<DocumentInfo>(`/documents/${enc(id)}`, 'PUT', m),
+  /** Add a document for an uploaded file (or get the one already made from it). */
+  createDocument: (m: DocumentCreate) => json<DocumentInfo>('/documents', 'POST', m),
   patchDocument: (id: string, p: DocumentPatch) => json<DocumentInfo>(`/documents/${enc(id)}`, 'PATCH', p),
   /** Reading state on page close: keepalive so it survives the unload. */
   patchDocumentBeacon: (id: string, p: DocumentPatch) => {

@@ -1,17 +1,18 @@
 /* The library: documents, clean-ups and recordings, in SQLite (db.ts) with files beside it:
  *
- *   <data>/docs/<docId>/source               the original file
+ *   <data>/files/<sha256>                     a document's file, stored once by its hash
  *   <data>/docs/<docId>/rec/<recId>/<key>.seg one recording segment (packages/voice packSegment,
  *                                             stored as is)
  *
  * The server never parses books or audio: the browser does, and sends what it found. */
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import type {
-  Cleanup, CleanupCreate, CleanupInfo, DocumentInfo, DocumentPatch, DocumentUpload, RecordingCreate, RecordingIndex, RecordingInfo,
+import {
+  ID_RE, type Cleanup, type CleanupCreate, type CleanupInfo, type DocumentCreate, type DocumentInfo, type DocumentPatch, type RecordingCreate,
+  type RecordingIndex, type RecordingInfo,
 } from '@reader/shared';
 import { openDb } from './db';
 
@@ -21,7 +22,25 @@ export class BadRequest extends Error {}
 
 type Row = Record<string, any>;
 
-const ID = /^[a-f0-9]{64}$/;
+const SHA = /^[a-f0-9]{64}$/;
+const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+/** A random id matching ID_RE: 8 base-62 characters (~2e14 values; inserts retry on a clash). */
+export function newId(): string {
+  let id = '';
+  while (id.length < 8) for (const b of randomBytes(16)) if (b < 248 && id.length < 8) id += B62[b % 62]; // 248 = 4×62: no bias
+  return id;
+}
+
+const isClash = (e: unknown) => /UNIQUE constraint failed: \w+\.id\b/.test(String((e as Error)?.message));
+
+/** Insert a row under a new id, picking again in the rare case it is taken. */
+function insertWithId(run: (id: string) => void): string {
+  for (let i = 0; ; i++) {
+    const id = newId();
+    try { run(id); return id; } catch (e) { if (i >= 4 || !isClash(e)) throw e; }
+  }
+}
 
 const cleanupInfo = (r: Row): CleanupInfo => ({
   id: r.id, documentId: r.document_id, name: r.name, origin: r.origin,
@@ -55,10 +74,10 @@ export class Library {
 
   private docDir(id: string) { return join(this.dataDir, 'docs', id); }
   private recDir(docId: string, recId: string) { return join(this.docDir(docId), 'rec', recId); }
-  sourcePath(id: string) { return join(this.docDir(id), 'source'); }
+  private filePath(sha: string) { return join(this.dataDir, 'files', sha); }
 
   private docRow(id: string): Row {
-    if (!ID.test(id)) throw new NotFound('document');
+    if (!ID_RE.test(id)) throw new NotFound('document');
     const r = this.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as Row | undefined;
     if (!r) throw new NotFound('document');
     return r;
@@ -99,7 +118,7 @@ export class Library {
     let toc: DocumentInfo['toc'] = [];
     try { toc = JSON.parse(d.toc); } catch { /* keep empty */ }
     return {
-      id: d.id, name: d.name, size: d.size, kind: d.kind, title: d.title, author: d.author, words: d.words, toc, cover: d.cover ?? null,
+      id: d.id, sha256: d.sha256, name: d.name, size: d.size, kind: d.kind, title: d.title, author: d.author, words: d.words, toc, cover: d.cover ?? null,
       addedAt: d.added_at, lastOpened: d.last_opened, finishedAt: d.finished_at ?? null,
       position: d.pos_index == null ? null : { index: d.pos_index, at: d.pos_at ?? 0 },
       lastCleanupId: d.last_cleanup_id ?? null, lastRecordingId: d.last_recording_id ?? null,
@@ -107,30 +126,38 @@ export class Library {
     };
   }
 
-  hasFile(id: string): boolean { return ID.test(id) && existsSync(this.sourcePath(id)); }
+  hasFile(sha: string): boolean { return SHA.test(sha) && existsSync(this.filePath(sha)); }
 
-  /** Store a document's file; its SHA-256 must be its id. */
-  async putFile(id: string, data: Buffer): Promise<void> {
-    if (!ID.test(id)) throw new BadRequest('a document id is the SHA-256 (hex) of its file');
+  /** Where a document's file is (it may be missing). */
+  documentFile(id: string): string { return this.filePath(this.docRow(id).sha256); }
+
+  /** Store a file under its SHA-256 (hex), which must match. */
+  async putFile(sha: string, data: Buffer): Promise<void> {
+    if (!SHA.test(sha)) throw new BadRequest('a file is stored under its SHA-256 (hex)');
     const hash = createHash('sha256').update(data).digest('hex');
-    if (hash !== id) throw new BadRequest(`the file's SHA-256 is ${hash}, not ${id}`);
-    if (this.hasFile(id)) return;
-    await mkdir(this.docDir(id), { recursive: true });
-    const tmp = this.sourcePath(id) + '.' + randomUUID() + '.part';
+    if (hash !== sha) throw new BadRequest(`the file's SHA-256 is ${hash}, not ${sha}`);
+    if (this.hasFile(sha)) return;
+    await mkdir(join(this.dataDir, 'files'), { recursive: true });
+    const tmp = this.filePath(sha) + '.' + randomUUID() + '.part';
     await writeFile(tmp, data);
-    await rename(tmp, this.sourcePath(id));
+    await rename(tmp, this.filePath(sha));
   }
 
-  /** Add a document (after its file) or update what was read from it; reading state is kept. */
-  putMeta(id: string, m: DocumentUpload): DocumentInfo {
-    if (!this.hasFile(id)) throw new Conflict('upload the file first');
+  /** Add a document for an uploaded file; the same file again updates what was read from it
+   * (reading state is kept) and returns that document. */
+  createDocument(m: DocumentCreate): { info: DocumentInfo; created: boolean } {
+    if (!this.hasFile(m.sha256)) throw new Conflict('upload the file first');
+    const same = this.db.prepare('SELECT id FROM documents WHERE sha256 = ?').get(m.sha256) as Row | undefined;
+    const vals = [m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc)] as const;
+    if (same) {
+      this.db.prepare(`UPDATE documents SET name = ?, size = ?, kind = ?, title = ?, author = ?, words = ?, toc = ?,
+        cover = COALESCE(?, cover) WHERE id = ?`).run(...vals, m.cover, same.id);
+      return { info: this.get(same.id), created: false };
+    }
     const now = this.now();
-    this.db.prepare(`INSERT INTO documents (id, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET name = excluded.name, size = excluded.size, kind = excluded.kind, title = excluded.title,
-        author = excluded.author, words = excluded.words, toc = excluded.toc, cover = COALESCE(excluded.cover, documents.cover)`)
-      .run(id, m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc), m.cover, now, now);
-    return this.get(id);
+    const id = insertWithId((id) => this.db.prepare(`INSERT INTO documents (id, sha256, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, m.sha256, ...vals, m.cover, now, now));
+    return { info: this.get(id), created: true };
   }
 
   patch(id: string, p: DocumentPatch): DocumentInfo {
@@ -154,9 +181,11 @@ export class Library {
   }
 
   async remove(id: string): Promise<void> {
-    this.docRow(id);
+    const d = this.docRow(id);
     this.db.prepare('DELETE FROM documents WHERE id = ?').run(id);
     await rm(this.docDir(id), { recursive: true, force: true });
+    // the file goes with its last document
+    if (!this.db.prepare('SELECT 1 FROM documents WHERE sha256 = ?').get(d.sha256)) await rm(this.filePath(d.sha256), { force: true });
   }
 
   /* ------------------------------------------------------------- clean-ups */
@@ -176,9 +205,9 @@ export class Library {
       if (src.document_id !== docId) throw new BadRequest('that clean-up is another document’s');
       map = src.map; marks = src.marks;
     }
-    const id = randomUUID(), now = this.now();
-    this.db.prepare(`INSERT INTO cleanups (id, document_id, name, origin, created_at, updated_at, rev, marks, map)
-      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(id, docId, c.name, c.from ? 'copy' : c.origin, now, now, marks, map);
+    const now = this.now();
+    const id = insertWithId((id) => this.db.prepare(`INSERT INTO cleanups (id, document_id, name, origin, created_at, updated_at, rev, marks, map)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(id, docId, c.name, c.from ? 'copy' : c.origin, now, now, marks, map));
     return this.getCleanup(id);
   }
 
@@ -222,9 +251,9 @@ export class Library {
     const same = this.db.prepare(`SELECT id FROM recordings WHERE document_id = ? AND cleanup_id IS ? AND voice = ? AND ks = ? AND format = ?`)
       .get(docId, c.cleanupId, c.voice, ks, c.format) as Row | undefined;
     if (same) return { info: recordingInfo(this.recordingRow(same.id)), created: false };
-    const id = randomUUID(), now = this.now();
-    this.db.prepare(`INSERT INTO recordings (id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, docId, c.cleanupId, c.voice, ks, c.format, now, now);
+    const now = this.now();
+    const id = insertWithId((id) => this.db.prepare(`INSERT INTO recordings (id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, docId, c.cleanupId, c.voice, ks, c.format, now, now));
     return { info: recordingInfo(this.recordingRow(id)), created: true };
   }
 

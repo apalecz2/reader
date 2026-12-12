@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { ID_RE } from '@reader/shared';
 import { buildApp } from '../src/app';
+import { newId } from '../src/library';
 import { loadConfig } from '../src/config';
 
 let app: FastifyInstance;
@@ -14,8 +16,9 @@ let dataDir = '';
 let webDir = '';
 
 const FILE = Buffer.from('Once upon a time. The end.');
-const ID = createHash('sha256').update(FILE).digest('hex');
-const META = { name: 'tale.txt', size: FILE.length, kind: 'text', title: 'A Tale', author: 'Me', words: 6, toc: [], cover: null };
+const SHA = createHash('sha256').update(FILE).digest('hex');
+const META = { sha256: SHA, name: 'tale.txt', size: FILE.length, kind: 'text', title: 'A Tale', author: 'Me', words: 6, toc: [], cover: null };
+let ID = ''; // the document's id, given by the server
 
 beforeAll(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'reader-lib-'));
@@ -34,15 +37,29 @@ const raw = (url: string, data: Buffer) =>
 
 describe('documents', () => {
   it('needs the file first, and checks its hash', async () => {
-    expect((await json('PUT', `/documents/${ID}`, META)).statusCode).toBe(409);
-    expect((await raw(`/documents/${'0'.repeat(64)}/file`, FILE)).statusCode).toBe(400);
-    expect((await raw(`/documents/${ID}/file`, FILE)).statusCode).toBe(204);
-    expect((await app.inject({ method: 'HEAD', url: `/api/v1/documents/${ID}/file` })).statusCode).toBe(200);
-    const r = await json('PUT', `/documents/${ID}`, META);
-    expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ id: ID, title: 'A Tale', position: null, cleanups: [], recordings: [] });
+    expect((await json('POST', '/documents', META)).statusCode).toBe(409);
+    expect((await raw(`/files/${'0'.repeat(64)}`, FILE)).statusCode).toBe(400);
+    expect((await raw(`/files/${SHA}`, FILE)).statusCode).toBe(204);
+    expect((await app.inject({ method: 'HEAD', url: `/api/v1/files/${SHA}` })).statusCode).toBe(200);
+    const r = await json('POST', '/documents', META);
+    expect(r.statusCode).toBe(201);
+    ID = r.json().id;
+    expect(ID).toMatch(ID_RE);
+    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', position: null, cleanups: [], recordings: [] });
     const f = await app.inject({ method: 'GET', url: `/api/v1/documents/${ID}/file` });
     expect(f.rawPayload.equals(FILE)).toBe(true);
+  });
+
+  it('adding the same file again updates that document', async () => {
+    const r = await json('POST', '/documents', { ...META, title: 'A Tale, again' });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ id: ID, title: 'A Tale, again' });
+  });
+
+  it('makes short ids', () => {
+    const ids = Array.from({ length: 2000 }, newId);
+    expect(ids.every((x) => ID_RE.test(x))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('keeps the newer position', async () => {
@@ -134,6 +151,7 @@ describe('clean-ups', () => {
     expect((await json('DELETE', `/documents/${ID}`)).statusCode).toBe(204);
     expect((await json('GET', '/documents')).json().documents).toEqual([]);
     expect(readdirSync(join(dataDir, 'docs'))).toEqual([]);
+    expect(readdirSync(join(dataDir, 'files'))).toEqual([]);
   });
 });
 
