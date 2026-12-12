@@ -204,8 +204,10 @@ label:has(> input[type="radio"]) { pointer-events: auto; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .loadbar.indeterminate i { animation: none; width: 100%; opacity: .45; } }
 
 /* ================================================================ type */
+/* the side bar's view title: above the small-caps section labels inside it */
+.side-title { margin: 0; font-size: var(--fs-h4); font-weight: 650; color: var(--text); }
 /* small caps section labels */
-.side-title, .settings h3, .book-manage-h {
+.settings h3, .book-manage-h {
   margin: 0; font-size: var(--fs-xs); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
 }
 /* sub-headings inside panels and dialogs */
@@ -562,6 +564,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .settings .inline-check { flex: 1; display: flex; gap: 8px; align-items: center; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
 .row-btns .btn { flex: 1 1 auto; }
+.row-btns:empty { display: none; }
 .theme-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
 .theme-color { display: flex; align-items: center; gap: 6px; }
 .theme-color label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); cursor: pointer; }
@@ -665,7 +668,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .drop { position: fixed; inset: 10px; z-index: 70; border: 3px dashed var(--accent); border-radius: 18px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-size: var(--fs-2xl); font-weight: 650; color: var(--accent); pointer-events: none; }
 
 /* ================================================================ clean-up review */
-.review { height: 100%; display: flex; flex-direction: column; outline: none; font-size: var(--fs-md); }
+.review { height: 100%; display: flex; flex-direction: column; overflow-y: auto; outline: none; font-size: var(--fs-md); }
+/* when its options outgrow the panel, the whole view scrolls */
+.review > :not(.mark-list) { flex: none; }
 .review-run { padding: var(--pad); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
 .review-line { display: flex; gap: 6px; align-items: center; }
 .review-line select { flex: 1 1 0; }
@@ -681,7 +686,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .review-filter select { margin-left: auto; max-width: 160px; font-size: var(--fs-sm); }
 .review-bulk { --control-h: var(--control-h-sm); display: flex; flex-wrap: wrap; gap: 6px; padding: 0 var(--pad) 10px; border-bottom: 1px solid var(--border); }
 .review-bulk .btn { flex: 1 1 auto; padding: 0 10px; font-size: var(--fs-sm); }
-.mark-list { flex: 1; min-height: 0; overflow-y: auto; }
+.mark-list { flex: 1 0 auto; overflow-y: auto; }
+/* enough marks to fill the room (4+ rows, each ~70px+): the list scrolls on its own, keeping room for a few */
+.mark-list:has(> :nth-child(4)) { flex: 1 1 0; min-height: min(240px, 50%); }
 .mark-row { padding: 10px var(--pad) 10px calc(var(--pad) - 3px); border-bottom: 1px solid var(--border); cursor: pointer; border-left: 3px solid transparent; }
 .mark-row:hover { background: var(--surface-2); }
 .mark-row.sel { background: var(--accent-soft); border-left-color: var(--accent); }

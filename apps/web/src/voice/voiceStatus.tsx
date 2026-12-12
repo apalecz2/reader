@@ -18,7 +18,7 @@ export interface VoiceStatus {
   short: string;
   /** One line for the loading panel and Settings. */
   line: string;
-  /** Longer explanation (tooltips). */
+  /** More about it (tooltips, Details): never repeats `line`, which is shown beside it. */
   detail: string;
   /** Overall loading progress 0..1 (null = not loading, or no measure). */
   progress: number | null;
@@ -69,7 +69,7 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
       case 'idle': return info.asleep
         ? { ...base, phase: 'idle', short: 'Voice (sleeping)', line: 'Voice server sleeping: it starts on first use.', detail: 'The server frees its model when nobody listens, so the first words take a few seconds.', progress: null }
         : { ...base, phase: 'idle', short: 'Voice', line: 'Checks the voice server when you press play.', detail: '', progress: null };
-      default: return { ...base, phase: 'error', short: 'Voice error', line: info.error || 'The voice server isn’t available.', detail: info.error || '', progress: null };
+      default: return { ...base, phase: 'error', short: 'Voice error', line: info.error || 'The voice server isn’t available.', detail: '', progress: null };
     }
   }
 
@@ -106,11 +106,11 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
         : info.cached
           ? 'On this device · loads when you press play (a few seconds).'
           : 'Downloads when you first press play (325 MB, once).';
-      return { ...base, phase: 'idle', short: info.unloaded ? 'Voice unloaded' : 'Voice not loaded', line, detail: line + idleNote, progress: null };
+      return { ...base, phase: 'idle', short: info.unloaded ? 'Voice unloaded' : 'Voice not loaded', line, detail: idleNote.trim(), progress: null };
     }
     default: {
       const msg = info.error || 'The natural voice isn’t available on this device.';
-      return { ...base, phase: 'error', short: 'Voice unavailable', line: msg, detail: msg + (backupReady ? ' The voice server reads aloud instead.' : ''), progress: null };
+      return { ...base, phase: 'error', short: 'Voice unavailable', line: msg, detail: backupReady ? 'The voice server reads aloud instead.' : '', progress: null };
     }
   }
 }

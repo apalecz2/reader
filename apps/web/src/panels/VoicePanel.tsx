@@ -75,7 +75,7 @@ function Now({ engine }: { engine: VoiceEngine }) {
           <span className="vp-state" data-phase={st.phase === 'none' ? 'ready' : st.phase}><i className="dot" />{engine.label}</span>
           <small>{kokoro ? st.line : 'Uses the voices built into your system.'}</small>
           <Details>
-            {kokoro && st.detail && st.detail !== st.line && <small>{st.detail}</small>}
+            {kokoro && st.detail && <small>{st.detail}</small>}
             {backups.map((b) => <small key={b.label}>Backup: {b.label} · {b.info.status}{b.info.device ? ` · ${b.info.device}` : ''}</small>)}
           </Details>
           {!enabled && <small className="warn">Read aloud is off.</small>}
@@ -86,7 +86,6 @@ function Now({ engine }: { engine: VoiceEngine }) {
           {kokoro && device && st.phase === 'idle' && (
             <button className="btn" onClick={() => void kokoro.prepare()}>{info?.cached ? 'Load now' : 'Download now (325 MB)'}</button>
           )}
-          <button className="btn" onClick={() => scrollToVoiceSettings()}>Voice settings</button>
         </div>
       </div>
     </section>
