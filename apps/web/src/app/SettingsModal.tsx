@@ -9,6 +9,7 @@ import {
   applyPreset, deletePreset, isPanelOpen, resetLayout, saveCurrentAsPreset, setControlsBar, setFullSpan, showPanel, useWorkspace, type FullSpan,
 } from './workspace';
 import { Find, openOptions, Query, Row } from './settingsUi';
+import { currentColors, isDark, THEME_COLORS, THEMES, type ThemeId } from './themes';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { scrollToVoiceSettings } from '../panels/VoicePanel';
@@ -25,6 +26,54 @@ function SpanRow() {
         <option value="controls">Controls bar takes the full width</option>
       </select>
     </Row>
+  );
+}
+
+/** Theme picker, and the colour editor for the custom theme. */
+function ThemeRows() {
+  const r = useSettings((s) => s.settings.reader);
+  const set = useSettings((s) => s.set);
+  const custom = r.customTheme;
+  const shown = r.theme === 'custom' ? currentColors() : {}; // colours not set yet show the base's
+  const pick = (theme: ThemeId) => {
+    // a first custom theme starts from the colours on screen
+    if (theme === 'custom' && !Object.keys(custom.colors).length) set('reader', { customTheme: { dark: isDark(r), colors: currentColors() } });
+    set('reader', { theme });
+  };
+  const copyToCustom = () => {
+    if (Object.keys(custom.colors).length && !confirm('Replace your custom colours with this theme’s?')) return;
+    set('reader', { theme: 'custom', customTheme: { dark: isDark(r), colors: currentColors() } });
+  };
+  return (
+    <>
+      <Row label="Theme" col keywords="colours colors appearance light dark sepia contrast dusk black oled custom palette">
+        <select value={r.theme} onChange={(e) => pick(e.target.value as ThemeId)}>
+          {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+      </Row>
+      {r.theme !== 'custom' ? (
+        <Find text="customize theme colours colors custom">
+          <div className="row-btns"><button className="btn" onClick={copyToCustom}>Customize these colours…</button></div>
+        </Find>
+      ) : (
+        <>
+          <Row label="Dark base" note="Shadows, scrollbars and form controls for a dark background." keywords="custom theme">
+            <input type="checkbox" checked={custom.dark} onChange={(e) => set('reader', { customTheme: { ...custom, dark: e.target.checked } })} />
+          </Row>
+          <Find text={`custom theme colours colors ${THEME_COLORS.map(([, n]) => n).join(' ')}`}>
+            <div className="theme-colors">
+              {THEME_COLORS.map(([k, name]) => (
+                <label key={k}>
+                  <input type="color" value={custom.colors[k] ?? shown[k] ?? '#000000'}
+                    onChange={(e) => set('reader', { customTheme: { ...custom, colors: { ...custom.colors, [k]: e.target.value } } })} />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </Find>
+        </>
+      )}
+    </>
   );
 }
 
@@ -49,8 +98,6 @@ function MovedTo({ label, note, keywords, action, go }: { label: string; note: s
 }
 
 function SettingsBody({ onClose }: { onClose: () => void }) {
-  const { settings, set } = useSettings();
-  const r = settings.reader;
   const presets = useWorkspace((s) => s.presets);
   const active = useWorkspace((s) => s.activePreset);
 
@@ -65,13 +112,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   return (
     <>
       <Section id="appearance" title="Appearance">
-        <Row label="Theme" col>
-          <select value={r.theme} onChange={(e) => set('reader', { theme: e.target.value as typeof r.theme })}>
-            <option value="system">Match system</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </Row>
+        <ThemeRows />
       </Section>
 
       <Section id="reading" title="Reading">

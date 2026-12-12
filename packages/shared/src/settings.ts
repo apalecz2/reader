@@ -37,7 +37,13 @@ export const ReaderSettings = z.object({
   /** RSVP word size in px. */
   size: z.number().min(20).max(160).catch(64),
   font: z.enum(['serif', 'sans', 'mono', 'dyslexic']).catch('serif'),
-  theme: z.enum(['system', 'light', 'dark']).catch('system'),
+  /** App colours: a premade theme, or 'custom' (customTheme). */
+  theme: z.enum(['system', 'light', 'dark', 'sepia', 'contrast', 'dusk', 'black', 'custom']).catch('system'),
+  /** The user's own colours: CSS colour variable (without --) → #rrggbb; `dark` picks the dark base (shadows, form controls). */
+  customTheme: z.object({
+    dark: z.boolean().catch(false),
+    colors: z.record(z.string(), z.string().regex(/^#[0-9a-f]{6}$/i)).catch({}),
+  }).catch({ dark: false, colors: {} }),
   keepAwake: z.boolean().catch(true),
 });
 

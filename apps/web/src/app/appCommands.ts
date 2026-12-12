@@ -9,6 +9,7 @@ import {
   applyPreset, isPanelOpen, openControlsPanel, resetLayout, setControlsBar, showPanel, toggleControlsBar, toggleFullSpan, toggleSidebar, useWorkspace,
 } from './workspace';
 import { openOptions } from './settingsUi';
+import { isDark } from './themes';
 import { scrollToVoiceSettings } from '../panels/VoicePanel';
 import { isSaving, newRecording, pauseSaving, startSaving } from '../voice/savedSpeech';
 import { useSession } from '../state/session';
@@ -73,9 +74,7 @@ export function registerAppCommands() {
     { id: 'view.fullscreen', title: 'Toggle fullscreen', category: 'View', run: toggleFullscreen },
     {
       id: 'view.theme', title: 'Toggle light / dark', category: 'View', run: () => {
-        const t = getSettings().reader.theme;
-        const dark = t === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : t === 'dark';
-        useSettings.getState().set('reader', { theme: dark ? 'light' : 'dark' });
+        useSettings.getState().set('reader', { theme: isDark(getSettings().reader) ? 'light' : 'dark' });
       },
     },
     { id: 'panel.library', title: 'Go to the Library', category: 'Library', run: () => navigate({ page: 'library' }) },

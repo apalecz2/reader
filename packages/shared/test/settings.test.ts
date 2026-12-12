@@ -25,6 +25,13 @@ describe('settings', () => {
     expect(parseSettings({ voice: { serverUrl: 'x', useSaved: false }, clean: { serverUrl: 'y' } })).not.toHaveProperty('voice.serverUrl');
   });
 
+  it('keeps a custom theme and drops bad colours', () => {
+    const r = parseSettings({ reader: { theme: 'custom', customTheme: { dark: true, colors: { bg: '#112233' } } } }).reader;
+    expect(r.theme).toBe('custom');
+    expect(r.customTheme).toEqual({ dark: true, colors: { bg: '#112233' } });
+    expect(parseSettings({ reader: { theme: 'neon', customTheme: { colors: { bg: 'red;}' } } } }).reader).toMatchObject({ theme: 'system', customTheme: { colors: {} } });
+  });
+
   it('applies layers in order', () => {
     const s = resolveSettings(defaultSettings(), { reader: { wpm: 500 } }, { reader: { smart: false } }, undefined);
     expect(s.reader.wpm).toBe(500);

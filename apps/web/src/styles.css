@@ -18,10 +18,10 @@
   --muted: #6f695d;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f695d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --accent: #d6402b;
-  --accent-soft: rgba(214, 64, 43, 0.14);
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
   --danger: #c0392b;
-  --danger-soft: rgba(192, 57, 43, 0.12);
-  --hl: rgba(255, 196, 0, 0.45);
+  --danger-soft: color-mix(in srgb, var(--danger) 13%, transparent);
+  --hl: color-mix(in srgb, var(--hl-border) 42%, transparent);
   --hl-border: #e0a800;
   --paper: #fffdf8;
   --ok: #2f7d4f;
@@ -58,10 +58,7 @@
   --muted: #9a978c;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a978c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --accent: #ff5a43;
-  --accent-soft: rgba(255, 90, 67, 0.16);
   --danger: #ff6b5b;
-  --danger-soft: rgba(255, 107, 91, 0.14);
-  --hl: rgba(255, 196, 0, 0.35);
   --hl-border: #ffc400;
   --paper: #1f1f1c;
   --ok: #5fc48a;
@@ -69,6 +66,22 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
+}
+/* Premade palettes (app/themes.ts), on top of their light or dark base. */
+:root[data-palette="sepia"] {
+  --bg: #f4ecd8; --surface: #fbf5e6; --surface-2: #ebe1c8; --border: #d9cba8; --text: #3b2f20; --muted: #7a6a52;
+  --accent: #b5542d; --hl-border: #c99a2e; --paper: #f8f0dc; --danger: #b23a2a; --ok: #4f7a3a; --warn: #a8650f;
+}
+:root[data-palette="contrast"] {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0f0; --border: #000000; --text: #000000; --muted: #333333;
+  --accent: #0047c2; --hl-border: #e0a800; --paper: #ffffff; --danger: #b00020; --ok: #006b2e; --warn: #8a4b00;
+}
+:root[data-palette="dusk"] {
+  --bg: #161b26; --surface: #1d2330; --surface-2: #262d3d; --border: #343c4f; --text: #e3e7f0; --muted: #96a0b5;
+  --accent: #4f7cf0; --hl-border: #ffc857; --paper: #1f2533; --danger: #ff6b7a; --ok: #6fcf97; --warn: #f2b35b;
+}
+:root[data-palette="black"] {
+  --bg: #000000; --surface: #0a0a0a; --surface-2: #161616; --border: #262626; --text: #e8e8e8; --muted: #8c8c8c; --paper: #000000;
 }
 :root[data-font="sans"] { --word-font: var(--ui-font); }
 :root[data-font="mono"] { --word-font: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; }
@@ -280,6 +293,15 @@ label :is(input, select, textarea, button, a, [role], [tabindex], [contenteditab
   :root .session-pickers > .icon-select > select { padding-left: 10px; padding-right: 26px; background-position: right 8px center; }
   .top-tools > .top-group + .top-group, .top-app { border-left: 0; padding-left: 0; }
 }
+/* short screens (a phone on its side): every row of height goes to the page. One row, tighter */
+@media (max-height: 500px) {
+  .topbar { padding-top: 4px; padding-bottom: 4px; }
+  .topbar.has-session { display: flex; }
+  .top-author { display: none; }
+  .controls { padding-top: 2px; padding-bottom: 4px; }
+  .control-row { margin-top: 0; }
+  .play { width: 40px; height: 40px; }
+}
 /* no keyboard on touch screens: the shortcuts sheet isn't useful there */
 @media (hover: none) and (pointer: coarse) { .top-help { display: none; } }
 
@@ -295,8 +317,10 @@ label :is(input, select, textarea, button, a, [role], [tabindex], [contenteditab
 .activity.on { color: var(--accent); border-color: transparent; background: var(--accent-soft); }
 .activity.on::before { content: ''; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); }
 .activity.in-tab::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .6; }
-.sidebar { flex: none; position: relative; display: flex; flex-direction: column; min-width: 180px; background: var(--surface); border-right: 1px solid var(--border); }
-.sidebar[hidden] { display: none; }
+.sidebar { flex: none; position: relative; overflow: hidden; background: var(--surface); border-right: 1px solid var(--border); }
+/* its content keeps its width while the side bar slides, so it's uncovered, not reflowed */
+.side-inner { height: 100%; min-width: 180px; display: flex; flex-direction: column; }
+.sidebar:not(.open) { visibility: hidden; border-right-width: 0; }
 .sidebar.overlay { position: absolute; left: 48px; top: 0; bottom: 0; z-index: 20; max-width: calc(100% - 68px); box-shadow: var(--shadow); }
 /* panel header strips: the side bar's head and the tab bars are one height */
 .side-head { --control-h: var(--control-h-sm); flex: none; display: flex; align-items: center; gap: 4px; height: var(--bar-h); padding: 0 6px 0 var(--pad); border-bottom: 1px solid var(--border); }
@@ -304,9 +328,18 @@ label :is(input, select, textarea, button, a, [role], [tabindex], [contenteditab
 .side-body { flex: 1; min-height: 0; position: relative; }
 .side-view { position: absolute; inset: 0; }
 .side-view[hidden] { display: none; }
-.side-resize { position: absolute; top: 0; bottom: 0; right: -3px; width: 6px; cursor: col-resize; z-index: 5; }
+.side-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 5px; cursor: col-resize; z-index: 5; }
 .side-resize:hover, body.resizing .side-resize { background: var(--accent); opacity: .5; }
 body.resizing { cursor: col-resize; user-select: none; }
+/* motion: the side bar slides (the layout beside it follows, frame by frame); a layout change the user
+   makes glides the panes to their places (.motion, briefly: see animateLayout) */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar { transition: width .2s ease, visibility 0s; }
+  .sidebar:not(.open) { transition: width .2s ease, visibility 0s .2s, border-right-width 0s .2s; }
+  body.resizing .sidebar { transition: none; }
+  .workspace.motion .dv-split-view-container > .dv-view-container > .dv-view,
+  .workspace.motion .dv-split-view-container > .dv-sash-container > .dv-sash { transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; }
+}
 .tab-actions { --control-h: var(--control-h-sm); display: flex; align-items: center; gap: 4px; height: 100%; padding: 0 6px; }
 /* isolate: dockview's own layers (its split handles are z-index 99) stay under the app's dialogs */
 .workspace { flex: 1; min-height: 0; position: relative; isolation: isolate; }
@@ -533,6 +566,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .settings .inline-check { flex: 1; display: flex; gap: 8px; align-items: center; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
 .row-btns .btn { flex: 1 1 auto; }
+.theme-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+.theme-colors label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); cursor: pointer; }
+.theme-colors input[type="color"] { width: 32px; height: 24px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; cursor: pointer; flex: none; }
 .preset-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; border-top: 1px solid var(--border); }
 .preset { display: inline-flex; align-items: center; gap: 2px; }
 .preset.active .btn { border-color: var(--accent); color: var(--accent); }

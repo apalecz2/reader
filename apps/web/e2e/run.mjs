@@ -125,7 +125,7 @@ try {
   await page.waitForSelector('.dv-tab');
   check('opening a book goes to its workspace', new globalThis.URL(page.url()).pathname === `/read/${docId}`, page.url());
   const tabs = await page.locator('.dv-tab').allInnerTexts();
-  check('default Read layout opens its panels, with Chapters in the side bar', ['Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library') || t.includes('Controls') || t.includes('Chapters')) && await page.locator('.sidebar:not([hidden]) [data-view="chapters"]:not([hidden])').count() === 1, tabs.join(', '));
+  check('default Read layout opens its panels, with Chapters in the side bar', ['Focal Reader', 'Original'].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((t) => t.includes('Library') || t.includes('Controls') || t.includes('Chapters')) && await page.locator('.sidebar.open [data-view="chapters"]:not([hidden])').count() === 1, tabs.join(', '));
   let s = await state();
   check('EPUB opens', s.words > 100, `${s.words} words`);
   check('focal shows the first word', (await word()).trim() === 'Alpha', await word());
@@ -161,6 +161,10 @@ try {
     w = await ws();
     check('workspace: a narrow window gets one tab group', w.compact && w.groups === 1 && w.panels === 2, JSON.stringify(w));
     check('workspace: when narrow, the side bar floats over the layout', await page.locator('.sidebar.overlay').count() === 1);
+    await page.setViewportSize({ width: 900, height: 400 });
+    await page.waitForTimeout(300);
+    w = await ws();
+    check('workspace: a short window (a phone on its side) is compact too', w.compact && w.groups === 1, JSON.stringify(w));
     await page.setViewportSize({ width: 1500, height: 900 });
     await page.waitForTimeout(300);
     w = await ws();
@@ -178,7 +182,7 @@ try {
     const side = () => page.evaluate(() => {
       const w = window.__reader.workspace.getState();
       const el = document.querySelector('.sidebar');
-      return { open: !!el && !el.hidden, view: w.side.view, tabs: w.api.panels.map((p) => p.id).sort().join(','), shown: document.querySelector('.side-view:not([hidden])')?.dataset.view };
+      return { open: !!el && el.classList.contains('open'), view: w.side.view, tabs: w.api.panels.map((p) => p.id).sort().join(','), shown: document.querySelector('.side-view:not([hidden])')?.dataset.view };
     });
     await page.keyboard.press(`${mod}+b`);
     let b = await side();
@@ -208,6 +212,11 @@ try {
     await page.waitForTimeout(200);
     b = await side();
     check('side bar: a tab moves back into the side bar', b.open && b.shown === 'chapters' && !b.tabs.includes('chapters'), JSON.stringify(b));
+    await page.locator('.side-head button[aria-label="Open as a tab"]').click();
+    await page.locator('.activity[aria-label="Chapters"]').click();
+    await page.waitForTimeout(200);
+    b = await side();
+    check('side bar: a view in a tab comes back with its icon (never shown twice)', b.open && b.shown === 'chapters' && !b.tabs.includes('chapters'), JSON.stringify(b));
     const w0 = await page.locator('.sidebar').evaluate((el) => el.offsetWidth);
     const box = await page.locator('.side-resize').boundingBox();
     await page.mouse.move(box.x + 3, box.y + 200);
@@ -249,7 +258,7 @@ try {
       const w = window.__reader.workspace.getState();
       const sideEl = document.querySelector('.sidebar');
       return {
-        tabs: w.api.panels.map((p) => p.id).sort().join(','), side: sideEl && !sideEl.hidden ? document.querySelector('.side-view:not([hidden])')?.dataset.view ?? '?' : null,
+        tabs: w.api.panels.map((p) => p.id).sort().join(','), side: sideEl?.classList.contains('open') ? document.querySelector('.side-view:not([hidden])')?.dataset.view ?? '?' : null,
         bar: !!document.querySelector('.controls-bar'), label: document.querySelector('.preset-picker option[value=""]').textContent,
       };
     });
@@ -340,7 +349,7 @@ try {
       jumps.every((j, i) => j.on === ['Workspace', 'Appearance', 'Read aloud', 'Reading', 'Workspace'][i] && j.top >= 0 && j.top < 40), JSON.stringify(jumps));
     await page.keyboard.press('Escape');
     check('settings: Escape closes it', (await page.locator('.settings-modal').count()) === 0);
-    await page.locator('.top-panels button[aria-label="Settings"]').click();
+    await page.locator('.top-app button[aria-label="Settings"]').click();
     await page.locator('.settings-modal').waitFor();
     await page.mouse.click(5, 300);
     check('settings: clicking outside closes it', (await page.locator('.settings-modal').count()) === 0);
@@ -477,7 +486,7 @@ try {
   await page.locator('.palette input').fill('layout process');
   await page.keyboard.press('Enter');
   await page.locator('.mark-row').first().waitFor();
-  check('Process layout opens the Clean-up review in the side bar', (await page.locator('.sidebar:not([hidden]) [data-view="review"]:not([hidden])').count()) === 1, `${await page.locator('.mark-row').count()} rows`);
+  check('Process layout opens the Clean-up review in the side bar', (await page.locator('.sidebar.open [data-view="review"]:not([hidden])').count()) === 1, `${await page.locator('.mark-row').count()} rows`);
   const abbrRow = page.locator('.mark-row', { hasText: 'e.g.' });
   await abbrRow.click();
   await frame.locator('.w.msel').first().waitFor();

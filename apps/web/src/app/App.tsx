@@ -22,6 +22,7 @@ import { ActivityBar, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
 import { ControlsBar } from '../panels/ControlsPanel';
+import { useTheme } from './themes';
 import { applyPreset, fitToWidth, persistLayout, resetLayout, restoreLayout, setPanelDefs, showPanel, toggleControlsBar, toggleSidebar, setSideOpen, useWorkspace } from './workspace';
 
 setPanelDefs(PANEL_DEFS);
@@ -29,18 +30,6 @@ registerAppCommands();
 installPlayerLifecycle();
 installClean();
 installSession();
-
-function useDarkMode(): boolean {
-  const theme = useSettings((s) => s.settings.reader.theme);
-  const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
-  useEffect(() => {
-    const mq = matchMedia('(prefers-color-scheme: dark)');
-    const fn = () => setSysDark(mq.matches);
-    mq.addEventListener('change', fn);
-    return () => mq.removeEventListener('change', fn);
-  }, []);
-  return theme === 'system' ? sysDark : theme === 'dark';
-}
 
 /** The natural voice's state, always in view: loading progress, ready, unloaded. Opens the Voice view. */
 function VoiceChip() {
@@ -128,12 +117,9 @@ function PresetPicker() {
 /** The two pages. */
 export function App() {
   const route = useRoute((s) => s.route);
-  const dark = useDarkMode();
+  const dark = useTheme();
   const font = useSettings((s) => s.settings.reader.font);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.documentElement.dataset.font = font;
-  }, [dark, font]);
+  useEffect(() => { document.documentElement.dataset.font = font; }, [font]);
   return route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />;
 }
 
@@ -151,7 +137,7 @@ function Workspace({ dark }: { dark: boolean }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   /** The room for the side bar and the layout (compact mode goes by this, not the layout alone,
    *  so opening the side bar doesn't fold the layout). */
-  const roomWidth = () => (bodyRef.current?.clientWidth ?? 0) - (bodyRef.current?.querySelector<HTMLElement>('.activity-bar')?.offsetWidth ?? 0);
+  const room = (): [number, number] => [(bodyRef.current?.clientWidth ?? 0) - (bodyRef.current?.querySelector<HTMLElement>('.activity-bar')?.offsetWidth ?? 0), bodyRef.current?.clientHeight ?? 0];
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [chatClean, setChatClean] = useState(false);
@@ -192,7 +178,7 @@ function Workspace({ dark }: { dark: boolean }) {
 
   const onReady = useCallback((e: DockviewReadyEvent) => {
     restoreLayout(e.api);
-    fitToWidth(roomWidth());
+    fitToWidth(...room());
     let t: ReturnType<typeof setTimeout> | undefined;
     e.api.onDidLayoutChange(() => { clearTimeout(t); t = setTimeout(persistLayout, 300); });
   }, []);
@@ -202,7 +188,7 @@ function Workspace({ dark }: { dark: boolean }) {
     const el = bodyRef.current;
     if (!el) return;
     let raf = 0;
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(roomWidth())); });
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitToWidth(...room())); });
     ro.observe(el);
     window.addEventListener('pagehide', persistLayout);
     return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pagehide', persistLayout); };
@@ -222,7 +208,6 @@ function Workspace({ dark }: { dark: boolean }) {
         <SessionPickers />
         {/* the workspace: panels and layout */}
         <div className="top-group top-view" role="group" aria-label="Workspace">
-          <button className="icon-btn" title="Original page (P)" aria-label="Original page" onClick={() => showPanel('original', true)}><Icon name="page" /></button>
           <button className={'icon-btn top-sidebar-toggle' + (sideOpen ? ' active' : '')} title="Side bar (⌘/Ctrl+B)" aria-label="Side bar" aria-pressed={sideOpen} onClick={toggleSidebar}><Icon name="sidebar" /></button>
           <button className={'icon-btn' + (controlsBar ? ' active' : '')} title="Controls bar (⌘/Ctrl+J)" aria-label="Controls bar" aria-pressed={controlsBar} onClick={toggleControlsBar}><Icon name="panelBottom" /></button>
           <PresetPicker />

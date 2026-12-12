@@ -12,6 +12,8 @@ import * as player from '../player/player';
 import { selectMark, useClean } from '../state/clean';
 import { toast, useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
+import { isDark } from '../app/themes';
+import type { ReaderSettings } from '@reader/shared';
 import { Icon } from './icons';
 
 const STATE_LABEL: Record<number, string> = {
@@ -47,10 +49,9 @@ function pickWord(i: number) {
 
 const LOOK_NAMES = { auto: 'Match app theme', paper: 'Paper', sepia: 'Sepia', night: 'Night' } as const;
 
-function resolveLook(look: keyof typeof LOOK_NAMES, theme: string, zoom: number): Look {
+function resolveLook(look: keyof typeof LOOK_NAMES, r: ReaderSettings, zoom: number): Look {
   if (look !== 'auto') return { theme: look, zoom };
-  const dark = theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
-  return { theme: dark ? 'night' : 'paper', zoom };
+  return { theme: r.theme === 'sepia' ? 'sepia' : isDark(r) ? 'night' : 'paper', zoom };
 }
 
 export function OriginalPanel() {
@@ -59,7 +60,8 @@ export function OriginalPanel() {
   const book = useReader((s) => s.book);
   const tocSorted = useReader((s) => s.tocSorted);
   const page = useSettings((s) => s.settings.page);
-  const theme = useSettings((s) => s.settings.reader.theme);
+  const reader = useSettings((s) => s.settings.reader);
+  const theme = reader.theme;
   const setSettings = useSettings((s) => s.set);
   const [following, setFollowing] = useState(true);
   const [browsePos, setBrowsePos] = useState(-1);
@@ -131,13 +133,13 @@ export function OriginalPanel() {
   }, [book]);
 
   useEffect(() => {
-    viewRef.current?.html.setLook(resolveLook(page.look, theme, page.zoom));
+    viewRef.current?.html.setLook(resolveLook(page.look, reader, page.zoom));
     if (page.look !== 'auto' || theme !== 'system') return;
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const fn = () => viewRef.current?.html.setLook(resolveLook(page.look, theme, page.zoom));
+    const fn = () => viewRef.current?.html.setLook(resolveLook(page.look, reader, page.zoom));
     mq.addEventListener('change', fn);
     return () => mq.removeEventListener('change', fn);
-  }, [page.look, page.zoom, theme, book]);
+  }, [page.look, page.zoom, theme, reader.customTheme.dark, book]);
 
   const followCurrent = () => {
     const v = viewRef.current;

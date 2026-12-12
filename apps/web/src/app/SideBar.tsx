@@ -1,7 +1,8 @@
 /* The side bar, VS Code–style: an activity bar of view icons at the far left, and beside it the side
  * bar showing one view at a time (Chapters, Clean-up, Recording, Voice, Voice Lab), resizable, toggled with
  * ⌘/Ctrl+B. Each view lives either here or as a tab in the layout (moved with the buttons in either
- * place). Views stay mounted once shown, so switching keeps their state. */
+ * place, or back here with its icon). Views stay mounted once shown, so switching keeps their state.
+ * It slides open and shut (its width); the layout beside it follows. */
 import { useEffect, useRef, useState } from 'react';
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Icon } from '../panels/icons';
@@ -23,7 +24,7 @@ export function ActivityBar() {
         const inTab = homes[id] === 'tab';
         return (
           <button key={id} className={'activity' + (shown ? ' on' : '') + (inTab ? ' in-tab' : '')} aria-pressed={shown}
-            title={`${titleOf(id)}${KEY_HINT[id] ?? ''}${inTab ? ' · open as a tab' : ''}`} aria-label={titleOf(id)}
+            title={`${titleOf(id)}${KEY_HINT[id] ?? ''}${inTab ? ' · open as a tab (click to move it here)' : ''}`} aria-label={titleOf(id)}
             onClick={() => activateView(id)}>
             <Icon name={SIDE_ICONS[id]} />
           </button>
@@ -59,9 +60,12 @@ export function SideBar({ overlay }: { overlay: boolean }) {
     window.addEventListener('pointerup', up);
   };
 
+  const width = Math.min(side.width, Math.max(SIDE_MIN, window.innerWidth * 0.5));
+  // shut, it stays in the page at no width (so it can slide), out of reach of keys and screen readers
   return (
-    <aside ref={ref} className={'sidebar' + (overlay ? ' overlay' : '')} hidden={!show} aria-label={titleOf(side.view)}
-      style={{ width: Math.min(side.width, Math.max(SIDE_MIN, window.innerWidth * 0.5)) }}>
+    <aside ref={ref} className={'sidebar' + (overlay ? ' overlay' : '') + (show ? ' open' : '')} inert={!show} aria-label={titleOf(side.view)}
+      style={{ width: show ? width : 0 }}>
+      <div className="side-inner" style={{ width }}>
       <div className="side-head">
         <span className="side-title">{titleOf(side.view)}</span>
         <button className="icon-btn small" title="Open as a tab" aria-label="Open as a tab" onClick={() => moveToTab(side.view)}><Icon name="toTab" /></button>
@@ -72,6 +76,7 @@ export function SideBar({ overlay }: { overlay: boolean }) {
           const C = SIDE_COMPONENTS[id];
           return <div key={id} className="panel-root side-view" hidden={id !== side.view} data-view={id}><C /></div>;
         })}
+      </div>
       </div>
       <div className="side-resize" onPointerDown={startResize} onDoubleClick={() => setSideWidth(280)} title="Drag to resize" />
     </aside>

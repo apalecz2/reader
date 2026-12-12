@@ -9,13 +9,16 @@
  *   - a stored layout is checked before it's loaded: panels that no longer exist are dropped,
  *     and current titles, renderer and minimum sizes are applied. If it still fails to load,
  *     the preset is used instead, with a notice;
- *   - when the workspace is narrow (a phone, a small window) it switches to compact mode: every
+ *   - when the workspace is narrow or short (a phone either way up, a small window) it switches to compact mode: every
  *     open panel as a tab in one group, with dragging into splits and floating off. The full
  *     layout is kept and comes back when there's room, with any panels opened or closed meanwhile;
  *   - choosing a preset always applies it, even the active one, so a changed layout can be reset;
  *   - the side views (Chapters, Clean-up, Recording, Voice Lab) each live in one of two places:
  *     the side bar left of the workspace (outside the layout, one view at a time, VS Code–style,
- *     toggled with ⌘/Ctrl+B), or as a tab in the layout. Never both; each remembers its place;
+ *     toggled with ⌘/Ctrl+B), or as a tab in the layout. Never both; each remembers its place, and its
+ *     activity bar icon always brings it to the side bar (from a tab too);
+ *   - layout changes the user makes (panels opened, closed, moved; the controls bar) animate; a
+ *     window resize, a split dragged, or the side bar's own slide doesn't (see animateLayout);
  *   - the playback controls are shown one of two ways, never both: the controls bar pinned under
  *     the workspace (outside the layout, no tab header; toggled like VS Code's panel), or the
  *     Controls panel, which opens as a split under the active page. Other panels don't open into
@@ -98,9 +101,12 @@ export const BUILT_IN_PRESETS: Preset[] = [
 const BARS: string[] = ['controls'];
 const isBar = (id: string) => BARS.includes(id);
 
-/** Below this workspace width the layout goes compact; at or above WIDE_FROM it comes back. */
+/** Below this workspace width (or height) the layout goes compact; at or above WIDE_FROM (and
+ *  TALL_FROM) it comes back. */
 export const COMPACT_BELOW = 760;
 export const WIDE_FROM = 840;
+export const COMPACT_BELOW_H = 480;
+export const TALL_FROM = 540;
 /** A panel opened beside others takes at most this share of the workspace width. */
 const MAX_SHARE = 0.4;
 
@@ -334,10 +340,16 @@ function foldIntoOneGroup(api: DockviewApi) {
   });
 }
 
+/** The side bar was open when the layout went compact: it opens again when there's room. */
+let sideWasOpen = false;
+
 function enterCompact(api: DockviewApi) {
   wideLayout = snapshot(api);
   api.updateOptions({ disableFloatingGroups: true, disableDnd: true });
-  useWorkspace.setState({ compact: true });
+  // compact, the side bar floats over the page: it waits to be asked for, not open on top of it
+  const { side } = useWorkspace.getState();
+  sideWasOpen = side.open;
+  useWorkspace.setState({ compact: true, side: { ...side, open: false } });
   try { foldIntoOneGroup(api); } catch (e) { console.warn('Compact layout failed', e); }
 }
 
@@ -346,6 +358,8 @@ function leaveCompact(api: DockviewApi) {
   const active = api.activePanel?.id;
   api.updateOptions({ disableFloatingGroups: false, disableDnd: false });
   useWorkspace.setState({ compact: false });
+  if (sideWasOpen && !useWorkspace.getState().side.open) setSideOpen(true);
+  sideWasOpen = false;
   const back = wideLayout;
   wideLayout = null;
   quietly(() => {
@@ -359,12 +373,13 @@ function leaveCompact(api: DockviewApi) {
   persistLayout();
 }
 
-/** Switch between compact and full layout for the workspace's width (with hysteresis). */
-export function fitToWidth(width: number) {
+/** Switch between compact and full layout for the workspace's size (with hysteresis). A short
+ *  window (a phone on its side) is compact too: there's no height for a split under the bars. */
+export function fitToWidth(width: number, height = Infinity) {
   const { api, compact } = useWorkspace.getState();
-  if (!api || !width) return;
-  if (!compact && width < COMPACT_BELOW) enterCompact(api);
-  else if (compact && width >= WIDE_FROM) leaveCompact(api);
+  if (!api || !width || !height) return;
+  if (!compact && (width < COMPACT_BELOW || height < COMPACT_BELOW_H)) enterCompact(api);
+  else if (compact && width >= WIDE_FROM && height >= TALL_FROM) leaveCompact(api);
 }
 
 /* ------------------------------------------------------------ presets */
@@ -455,6 +470,21 @@ export function restoreLayout(api: DockviewApi) {
   api.onDidAddPanel(markModified);
   api.onDidRemovePanel(markModified);
   api.onDidMovePanel(markModified);
+  api.onDidAddPanel(animateLayout);
+  api.onDidRemovePanel(animateLayout);
+  api.onDidMovePanel(animateLayout);
+}
+
+/** The panes glide to their new places for a moment (.workspace.motion in the CSS). Only around a
+ *  change to the layout: on all the time, they'd trail a window resize or a split being dragged.
+ *  Called in the same task as the change, before the browser restyles, so the change animates. */
+let motionTimer: ReturnType<typeof setTimeout> | undefined;
+export function animateLayout() {
+  const el = document.querySelector('.workspace');
+  if (!el) return;
+  el.classList.add('motion');
+  clearTimeout(motionTimer);
+  motionTimer = setTimeout(() => el.classList.remove('motion'), 260);
 }
 
 function setLayoutVersion() {
@@ -525,6 +555,7 @@ export function setControlsBar(on: boolean) {
     const panel = useWorkspace.getState().api?.getPanel('controls');
     if (panel) quietly(() => panel.api.close());
   }
+  animateLayout();
   useWorkspace.setState({ controlsBar: on });
 }
 
@@ -584,13 +615,10 @@ export function setSideWidth(width: number) {
   useWorkspace.setState({ side: { ...side, width: Math.max(SIDE_MIN, Math.round(width)) } });
 }
 
-/** The activity bar's button for a view: a view open as a tab is focused there; otherwise it shows in
- *  the side bar, or (when it already does) the side bar closes. */
-export function activateView(id: SideViewId) {
-  const tab = useWorkspace.getState().api?.getPanel(id);
-  if (tab) { tab.api.setActive(); return; }
-  showSide(id, true);
-}
+/** The activity bar's button for a view: it shows in the side bar (a view open as a tab moves
+ *  there, so it's never shown twice), or (when it already does) the side bar closes. The icons are
+ *  the side bar's own controls, so they always do the same thing. */
+export const activateView = (id: SideViewId) => showSide(id, true);
 
 /** Move a view out of the side bar into the layout, as a tab. */
 export function moveToTab(id: SideViewId) {
