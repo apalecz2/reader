@@ -29,6 +29,8 @@ export interface ServerConfig {
   jobConcurrency: number;
   /** Finished jobs are forgotten after this long. */
   jobTtlMs: number;
+  /** A job nobody follows (tab closed) is cancelled after this long. */
+  jobAbandonMs: number;
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,5 +51,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     profilesFile: env.READER_PROFILES || null,
     jobConcurrency: Math.max(1, int(env.READER_JOB_CONCURRENCY, 1)),
     jobTtlMs: 60 * 60 * 1000,
+    jobAbandonMs: 2 * 60 * 1000,
   };
 }

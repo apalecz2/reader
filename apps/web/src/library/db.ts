@@ -1,6 +1,6 @@
 /* This device's cache of the library (the reader server holds the real copy):
- * documents as last listed, their files (an id is the file's hash, so a cached file never
- * goes stale) and clean-ups as last loaded. Positions also live in localStorage
+ * documents as last listed, their files (a document's file never changes, so a cached file
+ * never goes stale) and clean-ups as last loaded. Positions also live in localStorage
  * (synchronous, safe to write on page unload) and go to the server from there.
  *
  * The old local-only library (books, files, skipmaps before the server) stays readable so

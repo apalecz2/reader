@@ -80,6 +80,12 @@ export const api = {
   createCleanup: (docId: string, c: CleanupCreate) => json<Cleanup>(`/documents/${enc(docId)}/cleanups`, 'POST', c),
   cleanup: (cid: string) => json<Cleanup>(`/cleanups/${enc(cid)}`),
   saveCleanup: (cid: string, rev: number, map: unknown) => json<CleanupInfo>(`/cleanups/${enc(cid)}`, 'PUT', map, { 'If-Match': String(rev) }),
+  /** Save marks on page close: keepalive so it survives the unload (body at most 64 KB). */
+  saveCleanupBeacon: (cid: string, rev: number, body: string) => {
+    try {
+      void fetch(`${V1}/cleanups/${enc(cid)}`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json', 'If-Match': String(rev) }, body }).catch(() => {});
+    } catch { /* unloading */ }
+  },
   renameCleanup: (cid: string, name: string) => json<CleanupInfo>(`/cleanups/${enc(cid)}`, 'PATCH', { name }),
   removeCleanup: (cid: string) => json<void>(`/cleanups/${enc(cid)}`, 'DELETE'),
 

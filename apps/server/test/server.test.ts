@@ -50,7 +50,7 @@ let base = '';
 let close: () => Promise<void>;
 
 beforeAll(async () => {
-  const config = { ...loadConfig({ READER_DATA_DIR: mkdtempSync(join(tmpdir(), 'reader-ai-')), CLAUDE_RUNNER_URL: 'http://runner:8000', CLAUDE_RUNNER_KEY: 'rk' }), port: 0 };
+  const config = { ...loadConfig({ READER_DATA_DIR: mkdtempSync(join(tmpdir(), 'reader-ai-')), CLAUDE_RUNNER_URL: 'http://runner:8000', CLAUDE_RUNNER_KEY: 'rk' }), port: 0, jobAbandonMs: 300 };
   const app = await buildApp({ config, ai: { profiles: PROFILES, fetch: fakeRunnerFetch,
     ready: (p) => ({ ...p, ready: p.id !== 'off', status: p.id === 'off' ? 'claude-runner is unreachable' : 'ready' }) } });
   await app.listen({ host: '127.0.0.1', port: 0 });
@@ -107,6 +107,18 @@ describe('server AI jobs', () => {
     await expect(p).rejects.toBeInstanceOf(Cancelled);
     await sleep(100);
     expect(running).toBe(0);
+  });
+
+  it('cancels a job nobody follows any more (the tab was closed)', async () => {
+    const r = await fetch(`${base}/v1/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task: 'skip-clean', input: { doc: DOC, prefs: { categories: CATS }, profile: 'slow' } }) });
+    const { id } = await r.json();
+    const ctl = new AbortController();
+    const res = await fetch(`${base}/v1/jobs/${id}/events`, { signal: ctl.signal });
+    await res.body!.getReader().read();
+    ctl.abort();
+    await sleep(600);
+    expect((await (await fetch(`${base}/v1/jobs/${id}`)).json()).state).toBe('cancelled');
   });
 
   it('runs one job at a time by default', async () => {

@@ -20,6 +20,12 @@ export async function buildApp(o: BuildOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: o.logger ?? false, bodyLimit: 64 * 1024 * 1024 });
   const library = new Library(config.dataDir);
   app.addHook('onClose', async () => library.close());
+  // no login, so refuse DNS rebinding: a page whose own domain was pointed at this server
+  // sends that domain as Host. IP literals, localhost and Tailscale names are ours.
+  app.addHook('onRequest', async (req, reply) => {
+    const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+    if (!/^(localhost|[\d.]+|\[[\da-f:.]+\]|.+\.ts\.net)$/i.test(host)) return reply.code(403).send({ error: 'unknown host' });
+  });
 
   await app.register(async (api) => {
     api.get('/v1/health', async () => ({ ok: true, runner: !!(config.runner.url && config.runner.key), voice: !!config.voiceUrl }));

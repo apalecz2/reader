@@ -6,7 +6,7 @@ import { pause, savePosition } from '../player/player';
 import { setBookState, toast, useReader } from '../state/reader';
 import { api } from './api';
 import { positions } from './db';
-import { docById, documentFile, flushPosition, refreshDoc, updateDoc } from './library';
+import { documentFile, flushPosition, refreshDoc, updateDoc } from './library';
 import { SAMPLE_TEXT } from './sample';
 
 // pdf.js (~1 MB with its worker) is only fetched when a PDF is opened
@@ -44,7 +44,8 @@ export async function openDocument(id: string): Promise<boolean> {
     setBook(book, SAMPLE_ID, positions.get(SAMPLE_ID)?.index ?? 0);
     return true;
   }
-  const meta = docById(id) ?? await refreshDoc(id);
+  // fresh from the server: the cached list may predate reading on another device (refreshDoc falls back to it offline)
+  const meta = await refreshDoc(id);
   const name = meta?.name ?? 'book';
   useReader.setState({ loading: { text: `Opening “${meta?.title || name}”…`, fraction: 0 } });
   try {

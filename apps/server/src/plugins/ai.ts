@@ -39,7 +39,7 @@ function loadProfiles(o: AiPluginOptions): AIProfile[] {
 export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: FastifyInstance, o) => {
   const runner = o.config.runner;
   const profiles = loadProfiles(o);
-  const jobs = new JobManager(o.config.jobConcurrency, o.config.jobTtlMs);
+  const jobs = new JobManager(o.config.jobConcurrency, o.config.jobTtlMs, o.config.jobAbandonMs);
   app.addHook('onClose', async () => jobs.close());
 
   // readiness (runner configured and healthy), re-checked at most once a minute
@@ -113,6 +113,7 @@ export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: Fastify
       closed = true;
       unsub();
       clearInterval(ping);
+      jobs.left(job);
       res.end();
     };
     const unsub = job.subscribe(after, (e) => {

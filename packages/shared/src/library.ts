@@ -1,6 +1,6 @@
 /* Library records, shared by the web app and the server (which holds the only real copy;
- * devices cache it). Ids are short and random (newId): a document's file is stored once by its
- * SHA-256, which is not its id, so the same file can be several documents. Each document has zero or
+ * devices cache it). Ids are short and random (newId). A document's file is stored once by its
+ * SHA-256, which is not its id; adding the same file again returns its existing document. Each document has zero or
  * more clean-ups (sets of skip and reword marks) and zero or more recordings (saved speech);
  * a recording belongs to one clean-up, or to none (the document as is). */
 import { z } from 'zod';

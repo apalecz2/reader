@@ -122,7 +122,8 @@ async function saveNow(map: SkipMap): Promise<void> {
     if (useClean.getState().map !== map) return;
     if (retrying) toast('Clean-up changes saved', 2000);
     retrying = false;
-    useClean.setState({ cleanup: info, save: 'saved' });
+    // edits made while this save was in flight are still unsaved
+    useClean.setState({ cleanup: info, save: useClean.getState().save === 'saving' ? 'saved' : 'unsaved' });
     void cache.putCleanup({ ...info, map: json });
   } catch (e) {
     if (useClean.getState().map !== map) return;
@@ -431,7 +432,15 @@ export function installClean() {
   useReader.subscribe(check);
   useSession.subscribe(check);
   useSettings.subscribe((s, p) => { if (s.settings.clean.apply !== p.settings.clean.apply) recomputePlan(); });
-  window.addEventListener('pagehide', () => { void flushSave(); });
+  window.addEventListener('pagehide', () => {
+    const { map, cleanup, save } = useClean.getState();
+    if (!map || !cleanup || save !== 'unsaved') return;
+    clearTimeout(saveTimer);
+    const body = JSON.stringify(map.toJSON());
+    // a keepalive request outlives the page but may carry only 64 KB; bigger saves are best effort
+    if (new TextEncoder().encode(body).length < 60_000) api.saveCleanupBeacon(cleanup.id, cleanup.rev, body);
+    else void flushSave();
+  });
   check();
   void refreshProfiles();
 }

@@ -21,6 +21,8 @@ type Put = { id: string; rev: string | null; marks: number };
 let mode: 'ok' | 'offline' | 'conflict' = 'ok';
 const puts: Put[] = [];
 const created: string[] = [];
+/** While set, saves wait for it (a save in flight). */
+let gate: Promise<void> | null = null;
 const info = (id: string, rev = 1) => ({ id, documentId: 'd', name: 'Mine', origin: 'manual', createdAt: 0, updatedAt: 0, rev, marks: 0 });
 
 vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
@@ -37,6 +39,7 @@ vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     if (method === 'GET') return json({ ...info(m[1]), map: null });
     const rev = new Headers(init.headers).get('If-Match');
     if (m[1] !== 'copy' && mode === 'offline') throw new TypeError('Failed to fetch');
+    if (gate) await gate;
     puts.push({ id: m[1], rev, marks: JSON.parse(String(init.body)).marks.length });
     if (m[1] !== 'copy' && mode === 'conflict') return json({ error: 'this clean-up was changed elsewhere' }, 409);
     return json(info(m[1], Number(rev) + 1));
@@ -83,5 +86,23 @@ describe('clean-up autosave', async () => {
     expect(created).toEqual(['Mine (this device)']);
     expect(puts).toEqual([{ id: 'c2', rev: '1', marks: 2 }, { id: 'copy', rev: '1', marks: 2 }]);
     expect(useClean.getState().map!.list()).toHaveLength(0);
+  });
+
+  it('an edit made while a save is in flight is saved before switching clean-ups', async () => {
+    const map = await open('c3');
+    let release!: () => void;
+    gate = new Promise((r) => { release = r; });
+    vi.useFakeTimers();
+    map.addProposals([mark('a', 1)]);
+    await vi.advanceTimersByTimeAsync(700); // the first save is now waiting on the server
+    map.addProposals([mark('b', 4)]);
+    gate = null;
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useClean.getState().save).toBe('unsaved');
+    vi.useRealTimers();
+    useSession.setState({ cleanupId: 'c4' }); // switching flushes the waiting save
+    await vi.waitFor(() => expect(useClean.getState().cleanup?.id).toBe('c4'));
+    expect(puts).toEqual([{ id: 'c3', rev: '1', marks: 1 }, { id: 'c3', rev: '2', marks: 2 }]);
   });
 });

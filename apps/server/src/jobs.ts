@@ -9,8 +9,6 @@ export class Semaphore {
   private waiting: (() => void)[] = [];
   private held = 0;
   constructor(private n: number) {}
-  get active() { return this.held; }
-  get queued() { return this.waiting.length; }
   async acquire(signal?: AbortSignal): Promise<() => void> {
     if (this.held >= this.n) {
       await new Promise<void>((resolve, reject) => {
@@ -46,6 +44,9 @@ export class Job {
 
   constructor(readonly task: TaskId) {}
 
+  /** Clients following its events right now. */
+  get watchers() { return this.listeners.size; }
+
   get finished() { return this.state === 'done' || this.state === 'error' || this.state === 'cancelled'; }
 
   emit(event: JobEvent): void {
@@ -67,8 +68,6 @@ export class Job {
 }
 
 export interface RunJob {
-  /** Extra limits (e.g. one call to a shared service at a time), acquired after the global slot. */
-  limits?: Semaphore[];
   run(job: Job, signal: AbortSignal): Promise<unknown>;
 }
 
@@ -77,14 +76,13 @@ export class JobManager {
   private slots: Semaphore;
   private sweeper: ReturnType<typeof setInterval>;
 
-  constructor(concurrency: number, private ttlMs: number) {
+  constructor(concurrency: number, private ttlMs: number, private abandonMs: number) {
     this.slots = new Semaphore(concurrency);
     this.sweeper = setInterval(() => this.sweep(), 60_000);
     this.sweeper.unref?.();
   }
 
   get(id: string): Job | undefined { return this.jobs.get(id); }
-  get size() { return this.jobs.size; }
 
   start(task: TaskId, spec: RunJob): Job {
     const job = new Job(task);
@@ -95,11 +93,10 @@ export class JobManager {
   }
 
   private async execute(job: Job, spec: RunJob) {
-    const releases: (() => void)[] = [];
+    let release: (() => void) | undefined;
     const signal = job.controller.signal;
     try {
-      releases.push(await this.slots.acquire(signal));
-      for (const s of spec.limits ?? []) releases.push(await s.acquire(signal));
+      release = await this.slots.acquire(signal);
       if (signal.aborted) throw signal.reason;
       job.state = 'running';
       job.emit({ type: 'state', state: 'running' });
@@ -118,7 +115,7 @@ export class JobManager {
       }
     } finally {
       job.finishedAt = Date.now();
-      for (const r of releases.reverse()) r();
+      release?.();
     }
   }
 
@@ -127,6 +124,12 @@ export class JobManager {
     if (!job || job.finished) return false;
     job.controller.abort(new Error('cancelled'));
     return true;
+  }
+
+  /** A client stopped following a job: cancel it if nobody follows it again soon (only the
+   * browser keeps a run's marks, so finishing it unwatched would waste the plan's limits). */
+  left(job: Job): void {
+    setTimeout(() => { if (!job.finished && !job.watchers) this.cancel(job.id); }, this.abandonMs).unref?.();
   }
 
   private sweep() {

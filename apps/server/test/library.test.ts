@@ -166,6 +166,12 @@ describe('web', () => {
     expect(a.headers['cache-control']).toContain('immutable');
   });
 
+  it('refuses other hosts (DNS rebinding), accepts IPs, localhost and Tailscale names', async () => {
+    const health = (host: string) => app.inject({ method: 'GET', url: '/api/v1/health', headers: { host } });
+    expect((await health('evil.example.com')).statusCode).toBe(403);
+    for (const h of ['localhost:8787', '127.0.0.1:8787', '[::1]:8787', '100.64.0.1', 'box.tail1234.ts.net']) expect((await health(h)).statusCode).toBe(200);
+  });
+
   it('API and voice paths never fall back to the app', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/nope' })).statusCode).toBe(404);
     const v = await app.inject({ method: 'GET', url: '/voice-api/api/status' });
