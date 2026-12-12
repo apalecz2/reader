@@ -31,7 +31,7 @@ ${para(4, 'Delta')}`));
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 
-/** A hand-assembled PDF: Helvetica text, three pages, an outline entry per page. */
+/** A hand-assembled PDF: Helvetica text, three pages, an outline entry per page and one mid-page. */
 export function pdfBytes() {
   const pages = ['First page words are here for reading', 'Second page continues the story onward', 'Third page brings the very end'];
   const objs = [];
@@ -46,9 +46,12 @@ export function pdfBytes() {
     pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 612 792] /Contents ${c} 0 R /Resources << /Font << /F1 ${font} 0 R >> >> >>`));
   }
   const outlines = add(null);
-  const items = pageIds.map((pid, i) => add(null));
+  // one entry per page, plus one starting mid-page (its second line), as real outlines often do
+  const entries = [['Part 1', 0, '/Fit'], ['Part 2', 1, '/Fit'], ['Part 2b', 1, '/XYZ 0 700 null'], ['Part 3', 2, '/Fit']];
+  const items = entries.map(() => add(null));
   items.forEach((id, i) => {
-    objs[id - 1] = `<< /Title (Part ${i + 1}) /Parent ${outlines} 0 R /Dest [${pageIds[i]} 0 R /Fit]${i ? ` /Prev ${items[i - 1]} 0 R` : ''}${i < items.length - 1 ? ` /Next ${items[i + 1]} 0 R` : ''} >>`;
+    const [title, pi, fit] = entries[i];
+    objs[id - 1] = `<< /Title (${title}) /Parent ${outlines} 0 R /Dest [${pageIds[pi]} 0 R ${fit}]${i ? ` /Prev ${items[i - 1]} 0 R` : ''}${i < items.length - 1 ? ` /Next ${items[i + 1]} 0 R` : ''} >>`;
   });
   objs[outlines - 1] = `<< /Type /Outlines /First ${items[0]} 0 R /Last ${items.at(-1)} 0 R /Count ${items.length} >>`;
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((p) => `${p} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;

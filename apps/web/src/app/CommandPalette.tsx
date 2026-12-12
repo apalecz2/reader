@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { allCommands, displayKey, keysFor, runCommand } from '../commands/commands';
 import { Icon } from '../panels/icons';
+import { inPopover } from './settingsUi';
 
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
@@ -53,7 +54,7 @@ export function ShortcutsSheet({ onClose }: { onClose: () => void }) {
     groups.get(c.category)!.push({ title: c.title, keys });
   }
   useEffect(() => {
-    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); e.stopPropagation(); onClose(); } };
+    const fn = (e: KeyboardEvent) => { if ((e.key === 'Escape' && !inPopover(e)) || e.key === '?') { e.preventDefault(); e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', fn, true);
     return () => window.removeEventListener('keydown', fn, true);
   }, [onClose]);

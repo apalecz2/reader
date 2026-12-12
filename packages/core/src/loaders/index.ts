@@ -14,6 +14,6 @@ export async function loadFile(file: Blob & { name: string; type?: string }, onP
 }
 
 export { loadEpub, loadPdf, loadText, loadHtmlFile };
-export { configurePdf, extractPdfWords, type Measure, type PdfjsLike } from './pdf';
+export { configurePdf, extractPdfWords, pageOfWordIn, type Measure, type PdfjsLike } from './pdf';
 export { buildHtmlBook, MAX_SECTION_WORDS, sectionToc, sourceSections, splitBody } from './html';
 export { resolvePath, dirname, fragmentOf } from './paths';

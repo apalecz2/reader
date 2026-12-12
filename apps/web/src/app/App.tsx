@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleKey } from '../commands/commands';
 import { useServer } from '../library/api';
 import { LibraryPage } from '../library/LibraryPage';
-import { installPlayerLifecycle } from '../player/player';
+import { installPlayerLifecycle, unloadVoice } from '../player/player';
 import { installClean, useClean } from '../state/clean';
 import { Icon } from '../panels/icons';
 import { useReader } from '../state/reader';
@@ -18,6 +18,8 @@ import { registerAppCommands, ui } from './appCommands';
 import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { SettingsModal } from './SettingsModal';
+import { Select } from './Select';
+import { Toast } from './Toast';
 import { ActivityBar, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
@@ -31,17 +33,22 @@ installPlayerLifecycle();
 installClean();
 installSession();
 
-/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens the Voice view. */
+/** The natural voice's state, always in view: loading progress, ready, unloaded. Opens the Voice
+ *  view; while a model is loaded, its ⏏ unloads it. */
 function VoiceChip() {
   const v = useVoiceStatus();
   if (v.phase === 'none' || (!v.enabled && v.phase !== 'loading')) return null;
+  const canUnload = v.where === 'device' && (v.phase === 'ready' || v.phase === 'loading');
   return (
-    <button className="voice-chip" data-phase={v.phase} title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line}`}
-      onClick={() => (useWorkspace.getState().api ? showPanel('voice') : ui.openSettings())}>
-      <i className="dot" />
-      <span>{v.short}</span>
-      {v.phase === 'loading' && <LoadBar value={v.progress} />}
-    </button>
+    <span className="voice-chip" data-phase={v.phase}>
+      <button className="voice-chip-main" title={`${v.line} ${v.detail}`.trim()} aria-label={`Natural voice: ${v.line} Open the Voice view`}
+        onClick={() => (useWorkspace.getState().api ? showPanel('voice') : ui.openSettings())}>
+        <i className="dot" />
+        <span>{v.short}</span>
+        {v.phase === 'loading' && <LoadBar value={v.progress} />}
+      </button>
+      {canUnload && <button className="voice-chip-unload" title="Unload the voice to free memory (about 2 GB)" aria-label="Unload voice" onClick={unloadVoice}><Icon name="eject" /></button>}
+    </span>
   );
 }
 
@@ -56,28 +63,22 @@ function SessionPickers() {
   const recs = doc.recordings.filter((r) => r.cleanupId === cleanupId);
   return (
     <div className="top-group session-pickers" role="group" aria-label="This book">
-      <label className="icon-select" title="The clean-up read with (skip and reword marks)">
-        <Icon name="page" />
-        <select aria-label="Clean-up" value={cleanupId ?? ''} onChange={(e) => {
-          if (e.target.value === '+') { showPanel('review'); e.target.value = cleanupId ?? ''; return; }
+      <Select icon="page" title="The clean-up read with (skip and reword marks)" aria-label="Clean-up" value={cleanupId ?? ''} onChange={(e) => {
+          if (e.target.value === '+') { showPanel('review'); return; }
           chooseCleanup(e.target.value || null);
         }}>
           <option value="">No clean-up</option>
           {doc.cleanups.map((c) => <option key={c.id} value={c.id}>{c.name}{c.id === cleanupId && save === 'unsaved' ? ' •' : ''}</option>)}
           <option value="+">New clean-up…</option>
-        </select>
-      </label>
-      <label className="icon-select" title="The recording listened from">
-        <Icon name="voice" />
-        <select aria-label="Recording" value={recordingId ?? ''} onChange={(e) => {
-          if (e.target.value === '+') { showPanel('speech'); e.target.value = recordingId ?? ''; return; }
+      </Select>
+      <Select icon="voice" title="The recording listened from" aria-label="Recording" value={recordingId ?? ''} onChange={(e) => {
+          if (e.target.value === '+') { showPanel('speech'); return; }
           chooseRecording(e.target.value || null);
         }}>
           <option value="">No recording</option>
           {recs.map((r) => <option key={r.id} value={r.id}>{kokoroVoiceLabel(r.voice)} ×{r.ks.toFixed(2)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</option>)}
           <option value="+">New recording…</option>
-        </select>
-      </label>
+      </Select>
     </div>
   );
 }
@@ -96,23 +97,28 @@ function EmptyWorkspace(_: IWatermarkPanelProps) {
   );
 }
 
-/** Layout presets. Always applies the choice, even the active preset (to undo changes to it). */
+/** Layout presets. While the active one is changed, a dot on the box says so and the list offers to
+ *  reset it (choosing the active preset again does the same). */
 function PresetPicker() {
   const presets = useWorkspace((s) => s.presets);
   const active = useWorkspace((s) => s.activePreset);
   const modified = useWorkspace((s) => s.modified);
   const compact = useWorkspace((s) => s.compact);
-  const label = active ? `${active}${modified ? ' (changed)' : ''}` : 'Layout';
+  const label = active || 'Layout';
+  const changed = !!active && modified;
   return (
-    <label className="preset-picker icon-select" title={compact ? `Layout: ${label} — compact while the window is narrow (it comes back when there’s room)` : `Layout: ${label}`}>
-      <Icon name="layout" />
-      <select value="" aria-label="Workspace layout" onChange={(e) => { if (e.target.value) choosePreset(e.target.value); e.target.blur(); }}>
+    <div className="preset-picker">
+      <Select icon="layout" className={changed ? 'modified' : undefined} value={active && !modified ? active : ''} aria-label={`Workspace layout${changed ? ' (changed)' : ''}`}
+        title={`Layout: ${label}${changed ? ' (changed: reset it from this list)' : ''}` + (compact ? ' — compact while the window is narrow (it comes back when there’s room)' : '')}
+        onChange={(e) => { if (e.target.value === RESET) resetLayout(); else if (e.target.value) choosePreset(e.target.value); }}>
         <option value="" hidden>{label}</option>
-        {presets.map((p) => <option key={p.name} value={p.name} title={p.description}>{p.name}{p.name === active ? (modified ? ' · reset' : ' ✓') : ''}</option>)}
-      </select>
-    </label>
+        {changed && <option value={RESET} className="action" title={`Undo your changes to the ${active} layout`}>Reset {active} layout</option>}
+        {presets.map((p) => <option key={p.name} value={p.name} title={p.description}>{p.name}</option>)}
+      </Select>
+    </div>
   );
 }
+const RESET = '\u0000reset'; // can't clash with a preset's name
 
 /** True while `on`, and for `ms` after it turns off: long enough for something to animate shut. */
 function useLinger(on: boolean, ms = 250): boolean {
@@ -131,7 +137,7 @@ export function App() {
   const dark = useTheme();
   const font = useSettings((s) => s.settings.reader.font);
   useEffect(() => { document.documentElement.dataset.font = font; }, [font]);
-  return route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />;
+  return <>{route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />}<Toast /></>;
 }
 
 function Workspace({ dark }: { dark: boolean }) {

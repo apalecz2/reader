@@ -16,6 +16,7 @@ import { useReader } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
+import { Select } from '../app/Select';
 
 const catLabel = chatLabel;
 const PICKABLE = Object.keys(CATEGORIES).filter((c) => c !== 'reword');
@@ -170,15 +171,15 @@ export function ReviewPanel() {
         </div>
         <Details><div className="review-note">{preset ? CLEAN_PRESETS[preset].note : 'Your own choice of what to skip and reword (⋯).'}</div></Details>
         <div className="review-line">
-          <select value={clean.profile} aria-label="AI profile" onChange={(e) => set('clean', { profile: e.target.value })}>
+          <Select value={clean.profile} aria-label="AI profile" onChange={(e) => set('clean', { profile: e.target.value })}>
             <option value="">Without AI</option>
             {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — not ready' : ''}</option>)}
-          </select>
+          </Select>
           {map && (
-            <select value={target} aria-label="Where the marks go" title="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
+            <Select value={target} aria-label="Where the marks go" title="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
               <option value="new">into a new clean-up</option>
               <option value="current">into “{cleanup?.name}”</option>
-            </select>
+            </Select>
           )}
           {run.running
             ? <button className="btn" onClick={cancelClean}>Cancel</button>
@@ -214,10 +215,10 @@ export function ReviewPanel() {
               onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
             <div className="review-line">
               <label className="field" title="A second AI checks the first one’s marks"><span>Second opinion</span>
-                <select value={clean.reviewer} onChange={(e) => set('clean', { reviewer: e.target.value })}>
+                <Select value={clean.reviewer} onChange={(e) => set('clean', { reviewer: e.target.value })}>
                   <option value="">None</option>
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
+                </Select>
               </label>
             </div>
           </div>
@@ -230,10 +231,10 @@ export function ReviewPanel() {
             {s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)}{counts && s !== 'all' ? ` ${counts[s]}` : counts ? ` ${counts.total - counts.orphan}` : ''}
           </button>
         ))}
-        <select value={filter.category} aria-label="Category" onChange={(e) => setFilter({ category: e.target.value })}>
+        <Select value={filter.category} aria-label="Category" onChange={(e) => setFilter({ category: e.target.value })}>
           <option value="">All kinds</option>
           {cats.map(([c, n]) => <option key={c} value={c}>{catLabel(c)} ({n})</option>)}
-        </select>
+        </Select>
       </div>
 
       <div className="review-bulk">

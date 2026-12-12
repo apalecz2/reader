@@ -10,7 +10,7 @@ import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHo
 import { syncPosition } from '../library/library';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
-import { autoEngine, chainOf, createEngines, pinModels, probeDevice, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
+import { autoEngine, chainOf, createEngines, modelSynths, pinModels, probeDevice, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
 import { hasSaved, installSavedSpeech } from '../voice/savedSpeech';
 import { getPlan, useClean } from '../state/clean';
 
@@ -88,6 +88,7 @@ function voiceSettings(e: VoiceEngine = engine) {
     wpm: s.reader.wpm, voice: isKokoro(e) ? s.voice.kokoroVoice : s.voice.voice, autoPace: s.voice.autoPace,
     smart: s.reader.smart, syncMs: s.voice.syncMs,
     kokoroCap: s.voice.kokoroCap, stretchMax: s.voice.stretchMax, pauseScale: s.voice.pauseScale,
+    longSegments: s.voice.longSegments,
   };
 }
 
@@ -392,7 +393,7 @@ export function installPlayerLifecycle() {
     if (s.settings.reader.keepAwake !== prev.settings.reader.keepAwake) updateWakeLock();
     const v = s.settings.voice, pv = prev.settings.voice;
     if (s.settings.reader.smart !== prev.settings.reader.smart || v.syncMs !== pv.syncMs ||
-      v.kokoroCap !== pv.kokoroCap || v.stretchMax !== pv.stretchMax || v.pauseScale !== pv.pauseScale) {
+      v.kokoroCap !== pv.kokoroCap || v.stretchMax !== pv.stretchMax || v.pauseScale !== pv.pauseScale || v.longSegments !== pv.longSegments) {
       if (voiceActive()) engine.update(voiceSettings());
     }
     const r = s.settings.reader.speedRamp, pr = prev.settings.reader.speedRamp;
@@ -427,4 +428,12 @@ export function installPlayerLifecycle() {
   void probeDevice().then(() => emitPace());
   const want = getSettings().voice.engine;
   if (want === 'auto' || want === 'kokoro-server') void set.serverSynth.refresh();
+}
+
+/** Stop reading aloud and free the voice models now (the Voice view and the voice pill). */
+export function unloadVoice(): void {
+  pause();
+  for (const w of modelSynths()) releaseModels(w);
+  const left = modelSynths().some((w) => w.loaded());
+  toast(left ? 'The voice stays loaded until recording stops' : 'Voice unloaded · memory freed', 2200);
 }

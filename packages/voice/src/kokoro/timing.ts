@@ -89,18 +89,27 @@ export function longRunCut(per: string[], words: string[] = [], max = 500): numb
 
 /* ------------------------------------------------------------ segmentation (natural.js) */
 
+/** How long a segment runs: a sentence end closes one of at least `minSentence` words, a clause end
+ *  one past `clause` words, and none runs past `max`. A paragraph end always closes one. */
+export interface SegmentLimits { minSentence: number; clause: number; max: number }
+/** About a sentence each: the first words play soon after pressing play, on any device. */
+export const SEGMENTS_SHORT: SegmentLimits = { minSentence: 5, clause: 28, max: 45 };
+/** Several sentences each: fewer seams in the speech (each pass hears more context), for devices
+ *  fast enough that the longer passes don't stall playback. */
+export const SEGMENTS_LONG: SegmentLimits = { minSentence: 20, clause: 60, max: 90 };
+
 /**
- * Segment boundaries for a book: about a sentence each, fixed per book so a segment
- * heard once can be cached. Returns the index of each segment's last word.
+ * Segment boundaries for a book, fixed per book so a segment heard once can be cached.
+ * Returns the index of each segment's last word.
  */
-export function segmentEnds(words: string[], flags: Uint8Array, sentenceEnd = SENTENCE_END, clauseEnd = CLAUSE_END): Int32Array {
+export function segmentEnds(words: string[], flags: Uint8Array, limits = SEGMENTS_SHORT, sentenceEnd = SENTENCE_END, clauseEnd = CLAUSE_END): Int32Array {
   const ends: number[] = [];
   let len = 0;
   for (let j = 0; j < words.length; j++) {
     len++;
     const w = words[j];
-    if (j === words.length - 1 || (flags[j] & 1) || (len >= 5 && sentenceEnd.test(w)) ||
-        (len >= 28 && clauseEnd.test(w)) || len >= 45) { ends.push(j); len = 0; }
+    if (j === words.length - 1 || (flags[j] & 1) || (len >= limits.minSentence && sentenceEnd.test(w)) ||
+        (len >= limits.clause && clauseEnd.test(w)) || len >= limits.max) { ends.push(j); len = 0; }
   }
   return Int32Array.from(ends);
 }

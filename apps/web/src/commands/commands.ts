@@ -118,7 +118,7 @@ export function displayKey(k: string): string {
 export function handleKey(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
   const k = keyString(e);
-  const editable = t && t.matches && t.matches('input[type="number"], input[type="text"], input[type="search"], input:not([type]), select, textarea, [contenteditable="true"]');
+  const editable = t && t.matches && t.matches('input[type="number"], input[type="text"], input[type="search"], input:not([type]), select, [role="listbox"], textarea, [contenteditable="true"]');
   if (editable && !k.startsWith('Mod+')) {
     if (e.key === 'Escape' || e.key === 'Enter') { if (t.matches('input[type="number"], select')) t.blur(); }
     return false;

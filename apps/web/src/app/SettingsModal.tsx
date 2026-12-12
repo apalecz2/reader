@@ -8,13 +8,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   choosePreset, deletePreset, isPanelOpen, resetLayout, saveCurrentAsPreset, setControlsBar, setFullSpan, showPanel, useWorkspace, type FullSpan,
 } from './workspace';
-import { Find, openOptions, Query, Row, useDetails } from './settingsUi';
+import { Find, openOptions, Query, Row, useDetails, inPopover } from './settingsUi';
 import { customById, customColors, isDark, paletteColors, PALETTES, recordColor, THEME_COLORS, THEMES, undoColor, useColorUndo } from './themes';
 import type { CustomTheme } from '@reader/shared';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
 import { scrollToVoiceSettings } from '../panels/VoicePanel';
 import { Icon } from '../panels/icons';
+import { Select } from './Select';
 
 /** Which bar spans the window. */
 function SpanRow() {
@@ -22,10 +23,10 @@ function SpanRow() {
   return (
     <Row label="Full-height side bar or full-width controls" col keywords="layout side bar controls bar bottom height width span"
       note={span === 'side' ? 'The side bar runs the full height of the window; the controls bar sits under the layout only.' : 'The controls bar runs the full width of the window, under the side bar too.'}>
-      <select value={span} aria-label="Which bar spans the window" onChange={(e) => setFullSpan(e.target.value as FullSpan)}>
+      <Select value={span} aria-label="Which bar spans the window" onChange={(e) => setFullSpan(e.target.value as FullSpan)}>
         <option value="side">Side bar takes the full height</option>
         <option value="controls">Controls bar takes the full width</option>
-      </select>
+      </Select>
     </Row>
   );
 }
@@ -83,7 +84,7 @@ function ThemeRows() {
   return (
     <>
       <Row label="Theme" col keywords="colours colors appearance light dark sepia contrast dusk black oled custom palette my themes">
-        <select value={r.theme} onChange={(e) => (e.target.value === NEW ? create() : set('reader', { theme: e.target.value }))}>
+        <Select value={r.theme} onChange={(e) => (e.target.value === NEW ? create() : set('reader', { theme: e.target.value }))}>
           <optgroup label="Premade">
             {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </optgroup>
@@ -93,7 +94,7 @@ function ThemeRows() {
             </optgroup>
           )}
           <option value={NEW}>New theme from this one…</option>
-        </select>
+        </Select>
       </Row>
       {!custom || !colors ? (
         <Find text="customize theme colours colors custom new my themes">
@@ -123,11 +124,11 @@ function ThemeRows() {
               ))}
             </div>
             <div className="row-btns">
-              <select value="" aria-label="Reset every colour to a premade theme’s"
+              <Select value="" aria-label="Reset every colour to a premade theme’s"
                 onChange={(e) => setColors(palettes[e.target.value], { dark: !!THEMES.find((t) => t.id === e.target.value)?.dark })}>
                 <option value="" disabled hidden>Reset all colours to…</option>
                 {PALETTES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              </Select>
               <button className="btn" onClick={create}>Duplicate</button>
               <button className="btn" onClick={remove}>Delete theme</button>
             </div>
@@ -203,7 +204,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           {presets.map((p) => (
             <div key={p.name} className={'preset' + (p.name === active ? ' active' : '')}>
               <button className="btn" title={p.description} onClick={() => choosePreset(p.name)}>{p.name}</button>
-              {!p.builtIn && <button className="icon-btn small" title="Delete preset" aria-label={`Delete preset ${p.name}`} onClick={() => deletePreset(p.name)}><Icon name="close" /></button>}
+              {!p.builtIn && <button className="icon-btn small" title="Delete preset" aria-label={`Delete preset ${p.name}`} onClick={() => deletePreset(p.name)}><Icon name="trash" /></button>}
             </div>
           ))}
         </div>
@@ -248,7 +249,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !inPopover(e)) {
         e.preventDefault(); e.stopPropagation();
         if (query && document.activeElement === inputRef.current) setQuery(''); else onClose();
       }

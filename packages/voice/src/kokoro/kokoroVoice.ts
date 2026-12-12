@@ -43,7 +43,7 @@ import type {
 } from '../engine';
 import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { silentWav, StaleError, type SynthAudio, type SynthInfo, type Synthesizer } from './synth';
-import { fastStartEnd, gapAfter, kokoroVoiceLabel, segmentEndOf, segmentEnds } from './timing';
+import { fastStartEnd, gapAfter, kokoroVoiceLabel, segmentEndOf, segmentEnds, SEGMENTS_LONG, SEGMENTS_SHORT } from './timing';
 import { voiceSegment } from './segments';
 import { PaceTrim } from '../paceTrim';
 
@@ -230,6 +230,8 @@ export class KokoroVoice implements VoiceEngine {
   update(next: VoiceSettings): void {
     const prev = this.settings;
     this.settings = { ...prev, ...next };
+    const recut = !!next.longSegments !== !!prev.longSegments && this.id !== 'kokoro-saved';
+    if (recut) this.bookRef = null; // cut the book again (and drop what was made with the old cuts)
     if (next.voice !== prev.voice) {
       this.voiceKey = null;
       this.upm = 0; this.upmSeen = 0;
@@ -237,6 +239,7 @@ export class KokoroVoice implements VoiceEngine {
       if (this.active) this.restart(0);
       return;
     }
+    if (recut && this.active) { this.restart(0); return; }
     this.updateRate();
   }
 
@@ -428,7 +431,8 @@ export class KokoroVoice implements VoiceEngine {
     this.bookRef = book;
     for (const p of this.cache.values()) if (p.data) URL.revokeObjectURL(p.data.url);
     this.cache.clear();
-    this.ends = segmentEnds(book.words, book.flags);
+    // a recording is stored in the default cuts: playing one must cut the same way
+    this.ends = segmentEnds(book.words, book.flags, this.settings.longSegments && this.id !== 'kokoro-saved' ? SEGMENTS_LONG : SEGMENTS_SHORT);
     return book;
   }
 

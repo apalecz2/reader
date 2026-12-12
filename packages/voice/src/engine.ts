@@ -55,6 +55,8 @@ export interface VoiceSettings {
   stretchMax?: number;
   /** Natural voice: scale of the pauses between sentences and paragraphs (default 1). */
   pauseScale?: number;
+  /** Natural voice: make several sentences per pass instead of about one (fewer seams; for faster devices). */
+  longSegments?: boolean;
 }
 
 export interface PaceInfo {

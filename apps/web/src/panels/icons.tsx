@@ -34,9 +34,12 @@ const PATHS: Record<string, string> = {
   record: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21',
   gauge: 'M4.5 17a8.5 8.5 0 1 1 15 0 M12 15.5l3.5-4.5 M12 14a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z',
   lab: 'M9 3h6 M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3 M7.5 15h9',
-  toTab: 'M3 5h18v14H3z M3 9h18 M8 5v4',
+  toTab: 'M3 5h18v14H3z M3 9h18 M8 5v4 M12 18v-6 M9.5 14.5L12 12l2.5 2.5',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v6 M12 7.5v.5',
-  toSide: 'M3 5h18v14H3z M9 5v14 M15 12h-3 M13.5 10.5L12 12l1.5 1.5',
+  toSide: 'M3 5h18v14H3z M9 5v14 M18 12h-6 M14.5 9.5L12 12l2.5 2.5',
+  pages: 'M7 2h10v8H7z M7 14h10v8H7z',
+  eject: 'M12 5l7 8H5z M5 18h14',
+  trash: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {

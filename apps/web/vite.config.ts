@@ -67,6 +67,8 @@ export default defineConfig({
   plugins: [react(), voiceAssets()],
   server: { port: 5173, headers: isolation, proxy },
   preview: { headers: isolation, proxy },
+  // the browsers the CSS needs anyway (color-mix, :has(), container queries; index.html warns older ones)
+  build: { target: ['chrome111', 'edge111', 'safari16.2', 'firefox121'] },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['onnxruntime-web', '@echogarden/espeak-ng-emscripten'] },
   test: { name: 'web', environment: 'jsdom', include: ['test/**/*.test.ts?(x)'] },

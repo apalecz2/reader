@@ -15,6 +15,7 @@ import {
 } from './library';
 import { SAMPLE_ID } from './open';
 import { addFiles, pickFile } from './pick';
+import { Select } from '../app/Select';
 
 type State = 'reading' | 'new' | 'done';
 
@@ -110,24 +111,24 @@ function Card({ d }: { d: DocumentInfo }) {
       <div className="book-load">
         <label title="Which clean-up to read with">
           <span>Clean-up</span>
-          <select value={c ?? ''} onChange={(e) => { setCleanup(e.target.value || null); setRecording(null); }}>
+          <Select value={c ?? ''} onChange={(e) => { setCleanup(e.target.value || null); setRecording(null); }}>
             <option value="">None (as printed)</option>
             {d.cleanups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label title="Which recording to listen from">
           <span>Recording</span>
-          <select value={r ?? ''} disabled={!recs.length} onChange={(e) => setRecording(e.target.value || null)}>
+          <Select value={r ?? ''} disabled={!recs.length} onChange={(e) => setRecording(e.target.value || null)}>
             <option value="">{recs.length ? 'None (live voice)' : 'None for this clean-up'}</option>
             {recs.map((x) => <option key={x.id} value={x.id}>{recLabel(x)}</option>)}
-          </select>
+          </Select>
         </label>
         <button className={'icon-btn small' + (manage ? ' active' : '')} title="Manage clean-ups and recordings" aria-label="Manage" aria-pressed={manage} onClick={() => setManage(!manage)}><Icon name="more" /></button>
       </div>
       {manage && <Manage d={d} />}
       <button className="icon-btn small book-remove" title="Remove from library" aria-label={`Remove ${d.title} from library`}
         onClick={() => { if (confirm(`Remove “${d.title}” from your library?\n\nIts file, clean-ups, recordings and reading position will be deleted from the server.`)) void removeDocument(d.id); }}>
-        <Icon name="close" />
+        <Icon name="trash" />
       </button>
     </article>
   );

@@ -55,6 +55,8 @@ export const ReaderSettings = z.object({
   keepAwake: z.boolean().catch(true),
   /** Show explanatory notes and diagnostic details throughout the app (off: just the controls). */
   showDetails: z.boolean().catch(false),
+  /** Show every voice setting (off: a quality preset and the voice, the rest set by the preset). */
+  advanced: z.boolean().catch(false),
 });
 
 export const VoiceSettings = z.object({
@@ -85,11 +87,15 @@ export const VoiceSettings = z.object({
   cpuThreads: z.number().int().min(0).max(16).catch(0),
   /** New recordings: how speech is stored (Opus bitrate; docs/prerender-feasibility.md). */
   savedFormat: z.enum(['opus16', 'opus24', 'opus32']).catch('opus24'),
+  /** Natural voice: several sentences per pass instead of about one (fewer seams; for faster devices). */
+  longSegments: z.boolean().catch(false),
 });
 
 export const PageSettings = z.object({
   look: z.enum(['auto', 'paper', 'sepia', 'night']).catch('auto'),
   zoom: z.number().min(0.5).max(3).catch(1),
+  /** PDFs: every page in one scrolling column, or one page at a time. */
+  pdfMode: z.enum(['scroll', 'page']).catch('scroll'),
 });
 
 /** Categories on by default: tuned in skip_marker (README, "Recommended settings"). */

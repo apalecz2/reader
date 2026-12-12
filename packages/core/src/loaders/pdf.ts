@@ -64,14 +64,7 @@ export async function loadPdf(file: Blob & { name: string }, onProgress?: Progre
   const book: PdfBook = {
     kind: 'pdf', title, author, words, flags: Uint8Array.from(flags),
     rects: Float32Array.from(flat), rectStart: Uint32Array.from(offs), pages, pdf, toc: [],
-    pageOfWord(i: number) {
-      let lo = 0, hi = pages.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (pages[mid].start <= i) lo = mid; else hi = mid - 1;
-      }
-      return lo;
-    },
+    pageOfWord: (i: number) => pageOfWordIn(pages, i),
   };
 
   try {
@@ -85,6 +78,18 @@ export async function loadPdf(file: Blob & { name: string }, onProgress?: Progre
   }
   onProgress?.(1);
   return book;
+}
+
+/** The page word i is on. Empty pages (images) share the next page's start, so the page with the
+ *  word wins; a PDF with no words at all (scanned) is on its first page, not its last. */
+export function pageOfWordIn(pages: { start: number; count: number }[], i: number): number {
+  let lo = 0, hi = pages.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (pages[mid].start <= i) lo = mid; else hi = mid - 1;
+  }
+  while (lo > 0 && pages[lo].count === 0) lo--;
+  return lo;
 }
 
 async function flattenOutline(pdf: PdfDocument, book: PdfBook, items: any[], depth: number): Promise<TocEntry[]> {

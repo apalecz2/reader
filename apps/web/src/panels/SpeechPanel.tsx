@@ -14,6 +14,7 @@ import {
 import { RENDER_LOAD_OPTIONS, useCpuPressure } from '../voice/systemLoad';
 import { LoadBar } from '../voice/voiceStatus';
 import { Details } from '../app/settingsUi';
+import { Select } from '../app/Select';
 
 export function fmtBytes(b: number): string {
   if (b >= 1e9) return (b / 1e9).toFixed(2) + ' GB';
@@ -138,22 +139,22 @@ function NoRecording() {
       </Details>
       <label className="row col">
         <span>Voice</span>
-        <select value={voice} onChange={(e) => setVoice(e.target.value)}>
+        <Select value={voice} onChange={(e) => setVoice(e.target.value)}>
           {!voices.some((o) => o.id === voice) && <option value={voice}>{kokoroVoiceLabel(voice)}</option>}
           {voices.map((o) => <option key={o.id} value={o.id}>{o.label}{clear.has(o.id) ? ' · clear at speed' : ''}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="row col">
         <span>Voice speed<Details><small>How fast the voice speaks before it’s matched to your pace. Pause settings don’t need a new recording.</small></Details></span>
-        <select value={String(ks)} onChange={(e) => setKs(+e.target.value)}>
+        <Select value={String(ks)} onChange={(e) => setKs(+e.target.value)}>
           {speeds.map((x) => <option key={x.ks} value={x.ks}>{x.ks.toFixed(2)}× · {x.note}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="row col">
         <span>Quality<Details><small>Sizes are for a typical novel (90,000 words).</small></Details></span>
-        <select value={format} onChange={(e) => set('voice', { savedFormat: e.target.value as ReturnType<typeof getSettings>['voice']['savedFormat'] })}>
+        <Select value={format} onChange={(e) => set('voice', { savedFormat: e.target.value as ReturnType<typeof getSettings>['voice']['savedFormat'] })}>
           {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · about {novel(f.bytesPerWord)}</option>)}
-        </select>
+        </Select>
       </label>
       <div className="row-btns"><button className="btn primary" disabled={busy} onClick={() => void make()}>Record this book</button></div>
       {mine.length > 0 && (
@@ -245,9 +246,9 @@ function ThisBook() {
         {!done && !store.readOnly && (
           <label className="row col">
             <span>Recording pace<Details><small>{RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.note}</small></Details></span>
-            <select value={load} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof load })}>
+            <Select value={load} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof load })}>
               {RENDER_LOAD_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <div className="row-btns">

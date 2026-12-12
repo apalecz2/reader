@@ -98,11 +98,20 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
   await ctx.addInitScript(FAKE_SPEECH);
   const page = await ctx.newPage();
+  /** Choose in one of the app's dropdowns (app/Select.tsx): the option with this value, or else this exact label. */
+  const choose = async (trigger, want) => {
+    await trigger.click();
+    const opts = page.locator('.select-list [role="option"]');
+    await opts.first().waitFor();
+    const byValue = opts.and(page.locator(`[data-value="${want}"]`));
+    const esc = String(want).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await ((await byValue.count()) ? byValue : opts.filter({ hasText: new RegExp(`^\\s*${esc}\\s*$`) })).first().click();
+  };
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // a missing voice server is expected (it's optional): only other failures count
   // expected misses: the optional voice server, a file not yet uploaded (HEAD before upload), absent model files
-  const expected = (url) => /\/voice-api\/|\/api\/v1\/documents\/[A-Za-z0-9]+\/file$|\/models\//.test(url);
+  const expected = (url) => /\/voice-api\/|\/api\/v1\/documents\/[A-Za-z0-9]+\/file$|\/api\/v1\/files\/[0-9a-f]{64}$|\/models\//.test(url);
   page.on('console', (m) => { if (m.type() === 'error' && !expected(m.location()?.url || '')) errors.push(`${m.text()} (${m.location()?.url})`); });
   const state = () => page.evaluate(() => { const s = window.__reader.reader.getState(); return { index: s.index, playing: s.playing, bookId: s.bookId, title: s.book?.title, words: s.book?.words.length, kind: s.book?.kind }; });
   const word = () => page.locator('.word').textContent();
@@ -119,7 +128,7 @@ try {
   const docId = docs[0]?.id;
   check('adding a book uploads it without running the rules', docs.length === 1 && docs[0].cleanups.length === 0 && !docs[0].lastCleanupId,
     JSON.stringify(docs.map((d) => ({ title: d.title, cleanups: d.cleanups.map((c) => c.name) }))));
-  check('the card reads it as printed', (await page.locator('.book-load select').first().inputValue()) === '');
+  check('the card reads it as printed', (await page.locator('.book-load .select').first().getAttribute('data-value')) === '');
   await page.locator('.book-card .book-open').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book');
   await page.waitForSelector('.dv-tab');
@@ -130,7 +139,7 @@ try {
   check('EPUB opens', s.words > 100, `${s.words} words`);
   check('focal shows the first word', (await word()).trim() === 'Alpha', await word());
   check('chapters panel lists the TOC', (await page.locator('.sidebar .toc-item').count()) === 3);
-  check('the workspace opens with no clean-up', await page.locator('.session-pickers select[aria-label="Clean-up"]').inputValue() === '');
+  check('the workspace opens with no clean-up', await page.locator('.session-pickers .select[aria-label="Clean-up"]').getAttribute('data-value') === '');
 
   // the original page renders in its frame with the current word highlighted
   const frame = page.frameLocator('.book-frame');
@@ -140,7 +149,7 @@ try {
   // workspace: panels keep their content when hidden or moved, and the layout can't be broken
   {
     const frameWords = () => page.evaluate(() => document.querySelector('.book-frame')?.contentDocument?.querySelectorAll('.w').length ?? 0);
-    const ws = () => page.evaluate(() => { const w = window.__reader.workspace.getState(); return { groups: w.api.groups.length, panels: w.api.panels.length, compact: w.compact, label: document.querySelector('.preset-picker option[value=""]').textContent }; });
+    const ws = () => page.evaluate(() => { const w = window.__reader.workspace.getState(); return { groups: w.api.groups.length, panels: w.api.panels.length, compact: w.compact, label: (document.querySelector('.preset-picker .select-value > span:not(.ghost)')?.textContent ?? '') + (document.querySelector('.preset-picker .select.modified') ? ' (changed)' : '') }; });
     const words0 = await frameWords();
     await page.evaluate(() => { const a = window.__reader.workspace.getState().api; a.getPanel('original').api.moveTo({ group: a.getPanel('focal').group }); });
     await page.locator('.dv-tab', { hasText: 'Focal Reader' }).click();
@@ -153,9 +162,9 @@ try {
     await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.api.setSize({ height: 40 }));
     check('workspace: a panel can’t be crushed below its minimum', await page.evaluate(() => window.__reader.workspace.getState().api.getPanel('focal').group.height >= 200));
     check('workspace: a changed layout says so', (await ws()).label === 'Read (changed)', (await ws()).label);
-    await page.locator('.preset-picker select').selectOption('Read');
+    await choose(page.locator('.preset-picker .select'), 'Reset Read layout');
     let w = await ws();
-    check('workspace: choosing the active preset resets it', w.groups === 2 && w.label === 'Read', JSON.stringify(w));
+    check('workspace: the layout list resets a changed layout', w.groups === 2 && w.label === 'Read', JSON.stringify(w));
     await page.setViewportSize({ width: 600, height: 900 });
     await page.waitForTimeout(300);
     w = await ws();
@@ -238,7 +247,7 @@ try {
     let g = await geo();
     check('layout: by default the side bar takes the full height', g.barLeft >= g.sideRight - 1 && g.sideBottom === g.h && g.actBottom === g.h, JSON.stringify(g));
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma');
-    await page.locator('.settings-modal select[aria-label="Which bar spans the window"]').selectOption('controls');
+    await choose(page.locator('.settings-modal .select[aria-label="Which bar spans the window"]'), 'controls');
     await page.keyboard.press('Escape');
     g = await geo();
     check('layout: the setting gives the controls bar the full width instead', g.barLeft === 0 && Math.abs(g.sideBottom - g.barTop) <= 1 && Math.abs(g.actBottom - g.barTop) <= 1, JSON.stringify(g));
@@ -259,7 +268,7 @@ try {
       const sideEl = document.querySelector('.sidebar');
       return {
         tabs: w.api.panels.map((p) => p.id).sort().join(','), side: sideEl?.classList.contains('open') ? document.querySelector('.side-view:not([hidden])')?.dataset.view ?? '?' : null,
-        bar: !!document.querySelector('.controls-bar.open'), label: document.querySelector('.preset-picker option[value=""]').textContent,
+        bar: !!document.querySelector('.controls-bar.open'), label: document.querySelector('.preset-picker .select-value > span:not(.ghost)')?.textContent,
       };
     });
     const want = {
@@ -271,7 +280,7 @@ try {
     };
     const got = {};
     for (const name of Object.keys(want)) {
-      await page.locator('.preset-picker select').selectOption(name);
+      await choose(page.locator('.preset-picker .select'), name);
       await page.waitForTimeout(150);
       got[name] = await now();
     }
@@ -279,19 +288,19 @@ try {
     check('presets: each built-in preset sets its tabs, side bar and controls', bad.length === 0, bad.map((n) => `${n}: ${JSON.stringify(got[n])}`).join('; '));
 
     // a preset of your own keeps the side bar and the controls as they were
-    await page.locator('.preset-picker select').selectOption('Read');
+    await choose(page.locator('.preset-picker .select'), 'Read');
     await page.locator('.activity[aria-label="Recording"]').click();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+j' : 'Control+j');
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma');
     page.once('dialog', (d) => d.accept('Mine'));
     await page.locator('.settings-modal .btn', { hasText: 'Save current layout as preset' }).click();
     await page.keyboard.press('Escape');
-    await page.locator('.preset-picker select').selectOption('Listen');
-    await page.locator('.preset-picker select').selectOption('Mine');
+    await choose(page.locator('.preset-picker .select'), 'Listen');
+    await choose(page.locator('.preset-picker .select'), 'Mine');
     await page.waitForTimeout(150);
     const mine = await now();
     check('presets: your own preset brings back its side bar view and controls', mine.tabs === 'focal,original' && mine.side === 'speech' && !mine.bar && mine.label === 'Mine', JSON.stringify(mine));
-    await page.locator('.preset-picker select').selectOption('Read');
+    await choose(page.locator('.preset-picker .select'), 'Read');
     check('presets: back to Read', JSON.stringify(await now()) === JSON.stringify({ ...want.Read, label: 'Read' }), JSON.stringify(await now()));
   }
 
@@ -541,20 +550,20 @@ try {
 
   // an AI clean as a job on the reader server, through (fake) claude-runner, into a new clean-up
   await page.waitForFunction(() => window.__reader.clean.getState().profiles.some((p) => p.id === 'runner-haiku' && p.ready), null, { timeout: 10000 });
-  await page.locator('.review-line select[aria-label="AI profile"]').selectOption('runner-haiku');
-  await page.locator('.review-line select[aria-label="Where the marks go"]').selectOption('new');
+  await choose(page.locator('.review-line .select[aria-label="AI profile"]'), 'runner-haiku');
+  await choose(page.locator('.review-line .select[aria-label="Where the marks go"]'), 'new');
   await page.locator('.review-line .btn', { hasText: 'Clean up with AI' }).click();
   // the Rules run left a "Done" too: wait for this run's, in a clean-up other than the Rules one
   await page.waitForFunction((rid) => { const c = window.__reader.clean.getState(); return c.cleanup?.id !== rid && !c.run.running && c.run.label !== 'Rules' && c.run.msg.startsWith('Done'); }, rulesId, { timeout: 15000 }).catch(() => {});
   const ai = await page.evaluate(() => { const c = window.__reader.clean.getState(); return { id: c.cleanup?.id, name: c.cleanup?.name, origin: c.cleanup?.origin, captions: c.map.list().filter((m) => m.category === 'caption').length }; });
   check('AI clean runs through claude-runner into a new clean-up', ai.id !== rulesId && ai.origin === 'ai' && ai.captions === 1 && runnerCalls.length >= 1
     && runnerCalls[0].profile === 'reader-clean' && runnerCalls[0].model === 'haiku', JSON.stringify(ai));
-  check('the workspace picker follows to the new clean-up', await page.locator('.session-pickers select[aria-label="Clean-up"]').inputValue() === ai.id);
+  check('the workspace picker follows to the new clean-up', await page.locator('.session-pickers .select[aria-label="Clean-up"]').getAttribute('data-value') === ai.id);
   await page.locator('.mark-row').first().click();
   await page.locator('.review').press('r');
   check('reject with r', (await clean()).rejected === 1);
   // back to the Rules clean-up: its accepted marks come back from the server
-  await page.locator('.session-pickers select[aria-label="Clean-up"]').selectOption(rulesId);
+  await choose(page.locator('.session-pickers .select[aria-label="Clean-up"]'), rulesId);
   await page.waitForFunction((id) => window.__reader.clean.getState().cleanup?.id === id && !!window.__reader.clean.getState().map, rulesId, { timeout: 10000 });
   c = await clean();
   check('switching clean-ups loads the chosen one', c.accepted >= 3 && c.pending === 0, JSON.stringify(c));
@@ -584,7 +593,7 @@ try {
   check('a chat reply imports as marks to review', chatMark.say === 'a few plain words' && chatMark.source === 'chat' && chatMark.status === 'pending'
     && chatMark.text === 'several ordinary words,' && chatMark.name.startsWith('AI chat') && (await page.locator('.chat-card').count()) === 0, JSON.stringify(chatMark));
   check('the imported mark shows as from your AI', (await page.locator('.mark-row .mark-src').first().innerText()) === 'your AI');
-  await page.locator('.session-pickers select[aria-label="Clean-up"]').selectOption(rulesId);
+  await choose(page.locator('.session-pickers .select[aria-label="Clean-up"]'), rulesId);
   await page.waitForFunction((id) => window.__reader.clean.getState().cleanup?.id === id && !!window.__reader.clean.getState().map, rulesId, { timeout: 10000 });
 
   // reading options: chunks and word style
@@ -635,8 +644,8 @@ try {
     const labTabs = await page.locator('.dv-tab').allInnerTexts();
     check('Lab layout is the Voice Lab on its own, without the controls bar', labTabs.length === 1 && labTabs[0].includes('Voice Lab') && (await page.locator('.controls-bar.open').count()) === 0, labTabs.join(', '));
   }
-  await page.locator('.lab-row select').nth(0).selectOption('read');
-  await page.locator('.lab-row select').nth(1).selectOption('recall');
+  await choose(page.locator('.lab-row .select').nth(0), 'read');
+  await choose(page.locator('.lab-row .select').nth(1), 'recall');
   await page.locator('.lab-row input[type=number]').nth(0).fill('800');
   await page.locator('.lab-row input[type=number]').nth(1).fill('100');
   await page.locator('.lab .btn', { hasText: 'Start calibration' }).click();
@@ -661,8 +670,8 @@ try {
 
   // a listening calibration with the browser voice plays the passage through the Lab's own engine
   await page.locator('.lab-tabs .chip', { hasText: 'Calibrate' }).click();
-  await page.locator('.lab-row select').nth(1).selectOption('recall');
-  await page.locator('.lab-config select').first().selectOption('browser');
+  await choose(page.locator('.lab-row .select').nth(1), 'recall');
+  await choose(page.locator('.lab-config .select').first(), 'browser');
   await page.locator('.lab-row input[type=number]').nth(0).fill('300');
   await page.evaluate(() => { window.speechSynthesis.spoken.length = 0; });
   await page.locator('.lab .btn', { hasText: 'Start calibration' }).click();
@@ -731,16 +740,33 @@ try {
   check('adding a book on the Library page does not open it', (await page.locator('.library-page').count()) === 1);
   await pdfCard.locator('.book-open').click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.kind === 'pdf');
-  await page.locator('.preset-picker select').selectOption('Read');
+  await choose(page.locator('.preset-picker .select'), 'Read');
   s = await state();
   check('PDF opens', s.words > 10, `${s.words} words, first "${(await word()).trim()}"`);
-  await page.locator('.pdf-page canvas').waitFor();
+  await page.locator('.pdf-page canvas').first().waitFor();
   await page.locator('.pdf-hl').first().waitFor();
   check('PDF page renders with the word highlighted', await page.locator('.pdf-hl').first().isVisible());
   check('PDF outline becomes chapters', (await page.locator('.toc-item').allInnerTexts()).some((t) => t.includes('Part 3')));
   await page.keyboard.press(']');
   await page.waitForTimeout(300);
   check('PDF page view follows to the next part', (await page.locator('.panel-title').innerText()).includes('Page 2'));
+  // browsing the page view: chapter steps pass a chapter that starts mid-page; page steps reach every page
+  const pdfChapter = async () => ((await page.locator('.original .select .select-value > span:not(.ghost)').textContent()) ?? '').trim();
+  await choose(page.locator('.original .select'), 'Part 1');
+  const chSeen = [];
+  for (let k = 0; k < 3; k++) { await page.locator('[aria-label="Show next chapter"]').click(); await page.waitForTimeout(200); chSeen.push(await pdfChapter()); }
+  check('PDF next chapter steps through a mid-page chapter', chSeen.join(',') === 'Part 2,Part 2b,Part 3', chSeen.join(','));
+  await page.locator('[aria-label="Show previous chapter"]').click();
+  await page.waitForTimeout(200);
+  check('PDF previous chapter steps back', (await pdfChapter()) === 'Part 2b', await pdfChapter());
+  await page.locator('[aria-label="Scroll through all pages"]').click(); // one page at a time
+  await choose(page.locator('.original .select'), 'Part 1');
+  await page.locator('[aria-label="Next page"]').click();
+  await page.locator('[aria-label="Next page"]').click();
+  await page.waitForTimeout(200);
+  check('PDF single-page mode steps to the last page', (await page.locator('.original .panel-title').innerText()).includes('Page 3'));
+  check('PDF single-page mode shows one page', (await page.locator('.pdf-page:not([hidden])').count()) === 1);
+  await page.locator('[aria-label="Scroll through all pages"]').click(); // back to scrolling
 
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await page.screenshot({ path: join(tmp, 'read-layout.png') });

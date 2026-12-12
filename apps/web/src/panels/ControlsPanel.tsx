@@ -63,7 +63,7 @@ function Stats() {
   return <div className="stats" title={`Word ${(i + 1).toLocaleString()} of ${n.toLocaleString()}`}>{`${pct.toFixed(pct < 10 ? 1 : 0)}% · ${fmtTime(left)} left${chap}`}</div>;
 }
 
-/** Only when the voice can't hold the set pace: otherwise the set pace is what plays
+/** Shown only when the voice can't hold the set pace: otherwise the set pace is what plays
  *  (the measured pace is in the Voice panel's Speed section). */
 function PaceReadout() {
   const enabled = useSettings((s) => s.settings.voice.enabled);
@@ -84,9 +84,9 @@ function PaceReadout() {
     note = 'voice max';
     tip = `This voice can’t go as fast as the set pace — try another voice or a lower pace. ${tip}`;
   }
-  if (!note) return null;
+  // the slot stays while the voice is on, so a note coming and going never moves the controls
   return (
-    <span className="pace slow" title={tip}>
+    <span className={'pace slow' + (note ? '' : ' idle')} title={note ? tip : undefined} aria-hidden={!note}>
       <span className="pace-label">voice</span><small className="pace-note">{note}</small>
     </span>
   );

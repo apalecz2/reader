@@ -19,7 +19,7 @@ import * as player from '../player/player';
 import { toast, useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
 import {
-  autoThreads, deleteDownloadedModel, deviceProfile, modelSynths, probeDevice, releaseModels, serverSynth,
+  autoThreads, deleteDownloadedModel, deviceProfile, modelSynths, probeDevice, serverSynth,
 } from '../voice/engines';
 import { pauseSaving, startSaving, useSavedSpeech } from '../voice/savedSpeech';
 import { RENDER_LOAD_OPTIONS, useCpuPressure } from '../voice/systemLoad';
@@ -274,6 +274,8 @@ function Recording() {
 const PRESSURE: Record<string, string> = { nominal: 'Light', fair: 'Moderate', serious: 'Heavy', critical: 'Critical' };
 
 function Device({ storage }: { storage: StorageEstimate | null }) {
+  const advanced = useSettings((s) => s.settings.reader.advanced);
+  const details = useDetails();
   const v = useSettings((s) => s.settings.voice);
   const pressure = useCpuPressure();
   const p = deviceProfile();
@@ -296,14 +298,15 @@ function Device({ storage }: { storage: StorageEstimate | null }) {
     ['Storage used by the reader', storage?.usage != null ? `${fmtBytes(storage.usage)}${storage.quota ? ` of ${fmtBytes(storage.quota)} allowed` : ''}` : '—'],
     ['Voice server', serverLine],
   ];
+  if (!advanced && !details) return null; // nothing to show: the quality preset sets these
   return (
     <section>
       <h3>Performance</h3>
       <Details>
         <Stats rows={rows} live={!!pressure} />
-        <h4 className="vp-sub">What the voice may use</h4>
+        {advanced && <h4 className="vp-sub">What the voice may use</h4>}
       </Details>
-      <VoicePerformance />
+      {advanced && <VoicePerformance />}
     </section>
   );
 }
@@ -314,12 +317,6 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
   const anyLoaded = modelSynths().some((w) => w.loaded());
   const stored = modelSynths()[0].info().cached;
 
-  const unloadAll = () => {
-    player.pause();
-    for (const w of modelSynths()) releaseModels(w);
-    const left = modelSynths().some((w) => w.loaded());
-    toast(left ? 'The voice stays loaded until recording stops' : 'Voice unloaded · memory freed', 2200);
-  };
   const deleteModel = async () => {
     if (!confirm('Delete the downloaded voice (325 MB) from this device? It downloads again the next time the natural voice is needed.')) return;
     player.pause();
@@ -340,7 +337,7 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
       <div className="row col stack">
         <span>Memory and storage<Details><small>A loaded voice uses about 2 GB of memory; the download takes 325 MB of disk.</small></Details></span>
         <div className="row-btns">
-          <button className="btn" disabled={!anyLoaded} onClick={unloadAll}>Unload voice</button>
+          <button className="btn" disabled={!anyLoaded} onClick={player.unloadVoice}>Unload voice</button>
           <button className="btn" disabled={!stored} onClick={() => void deleteModel()}>Delete downloaded voice</button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 /* Focal reader: one word at a time, aligned on its focus letter. The transport, speed and
  * progress controls are their own panel (ControlsPanel), docked below. The word is written straight to the DOM from a store
  * subscription (no React render per word), so high speeds stay smooth. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { chunkAt } from '@reader/core';
 import * as player from '../player/player';
 import { renderFocal } from '../reader/fixation';
@@ -67,20 +67,6 @@ function WordDisplay() {
   );
 }
 
-function Toast() {
-  const toast = useReader((s) => s.toast);
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    if (!toast) return;
-    const left = toast.at + toast.ms - Date.now(); // a panel mounting later doesn't replay old messages
-    if (left <= 0) return;
-    setShow(true);
-    const t = setTimeout(() => setShow(false), left);
-    return () => clearTimeout(t);
-  }, [toast]);
-  return <div className={'toast' + (show ? ' show' : '')}>{toast?.text}</div>;
-}
-
 export function FocalPanel() {
   const book = useReader((s) => s.book);
   const playing = useReader((s) => s.playing);
@@ -103,7 +89,6 @@ export function FocalPanel() {
         {book ? (view === 'scroll' ? <ScrollView /> : <WordDisplay />) : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}
         {book && <div className="hint">Press <kbd>Space</kbd> to play</div>}
         <VoiceLoading />
-        <Toast />
       </div>
     </div>
   );

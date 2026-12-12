@@ -5,6 +5,7 @@
 import * as player from '../player/player';
 import { useSettings } from '../state/settings';
 import { Row } from '../app/settingsUi';
+import { Select } from '../app/Select';
 
 export function FocalOptions() {
   const r = useSettings((s) => s.settings.reader);
@@ -12,17 +13,17 @@ export function FocalOptions() {
   return (
     <>
       <Row label="View" col note={r.view === 'scroll' ? 'The text scrolls past a reading line, with the current words highlighted.' : 'One word (or chunk) at a time on the focus line.'}>
-        <select value={r.view} onChange={(e) => set('reader', { view: e.target.value as typeof r.view })}>
+        <Select value={r.view} onChange={(e) => set('reader', { view: e.target.value as typeof r.view })}>
           <option value="rsvp">Focal (one at a time)</option>
           <option value="scroll">Guided scroll</option>
-        </select>
+        </Select>
       </Row>
       <Row label="Word style" col>
-        <select value={r.fixation} onChange={(e) => set('reader', { fixation: e.target.value as typeof r.fixation })}>
+        <Select value={r.fixation} onChange={(e) => set('reader', { fixation: e.target.value as typeof r.fixation })}>
           <option value="pivot">Focus letter in colour</option>
           <option value="bold">Bold word starts</option>
           <option value="plain">Plain</option>
-        </select>
+        </Select>
       </Row>
       <Row label={r.chunkSize === 1 ? 'Words at a time: 1' : `Words at a time: up to ${r.chunkSize}`} col
         note="More words per flash means fewer flashes at the same pace. Chunks never cross a sentence end.">
@@ -37,12 +38,12 @@ export function FocalOptions() {
         <input type="range" min={28} max={120} step={2} value={r.size} onChange={(e) => set('reader', { size: +e.target.value })} />
       </Row>
       <Row label="Typeface" col note="For the reading text: the focal word, guided scroll and clean-up marks.">
-        <select value={r.font} onChange={(e) => set('reader', { font: e.target.value as typeof r.font })}>
+        <Select value={r.font} onChange={(e) => set('reader', { font: e.target.value as typeof r.font })}>
           <option value="serif">Serif</option>
           <option value="sans">Sans-serif</option>
           <option value="mono">Monospace</option>
           <option value="dyslexic">Dyslexia-friendly (if installed)</option>
-        </select>
+        </Select>
       </Row>
     </>
   );

@@ -58,6 +58,33 @@ export function Row({ label, note, status, children, col, keywords = '' }: { lab
   );
 }
 
+/* ------------------------------------------------------------ popovers */
+/** A key pressed in a dropdown list or options popover: theirs (Escape closes them, not the dialog under them). */
+export const inPopover = (e: Event) => !!(e.target as Element | null)?.closest?.('.select-list, .options-pop');
+
+/** While `active`: a press outside `refs` or Escape calls `onClose` (Escape then focuses refs[0], the
+ *  button that opened it). Popovers and dropdown lists share this. */
+export function useDismiss(active: boolean, refs: React.RefObject<HTMLElement | null>[], onClose: () => void) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!active) return;
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!refs.some((r) => r.current?.contains(t))) close.current();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      close.current();
+      refs[0].current?.focus();
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', key, true);
+    return () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true); };
+  }, [active]); // refs are stable
+}
+
 /* ------------------------------------------------------------ options popovers */
 export type OptionsId = 'focal' | 'pacing';
 
@@ -97,24 +124,9 @@ export function OptionsPopover({ id, title, place = 'below', children }: { id: O
     return () => { clearTimeout(timer); window.removeEventListener('resize', anchor); };
   }, [open, place]);
 
-  useEffect(() => {
-    if (!shown) return;
-    const outside = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!pop.current?.contains(t) && !btn.current?.contains(t)) openOptions(null);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      openOptions(null);
-      btn.current?.focus();
-    };
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('keydown', key, true);
-    // focus the first control, for keyboard users
-    requestAnimationFrame(() => pop.current?.querySelector<HTMLElement>('select, input, button')?.focus());
-    return () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true); };
-  }, [shown]);
+  useDismiss(shown, [btn, pop], () => openOptions(null));
+  // focus the first control, for keyboard users
+  useEffect(() => { if (shown) requestAnimationFrame(() => pop.current?.querySelector<HTMLElement>('.select, input, button')?.focus()); }, [shown]);
 
   return (
     <>

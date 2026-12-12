@@ -21,6 +21,7 @@ import { getSettings, useSettings } from '../state/settings';
 import { voiceEngines } from '../player/player';
 import { Icon } from './icons';
 import { Details } from '../app/settingsUi';
+import { Select } from '../app/Select';
 
 type Tab = 'calibrate' | 'compare' | 'profile';
 
@@ -55,20 +56,20 @@ function ConfigEditor({ value, onChange, label }: { value: LabConfig; onChange(c
   return (
     <div className="lab-config">
       {label && <div className="lab-config-label">{label}</div>}
-      <select value={value.engine} aria-label="Voice engine" onChange={(e) => onChange({ ...value, engine: e.target.value, voice: '' })}>
+      <Select value={value.engine} aria-label="Voice engine" onChange={(e) => onChange({ ...value, engine: e.target.value, voice: '' })}>
         <option value="auto">Automatic</option>
         {voiceEngines().map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
-      </select>
-      <select value={value.voice} aria-label="Voice" onChange={(e) => onChange({ ...value, voice: e.target.value })}>
+      </Select>
+      <Select value={value.voice} aria-label="Voice" onChange={(e) => onChange({ ...value, voice: e.target.value })}>
         <option value="">{kokoro ? `Default (${kokoroVoiceLabel('am_eric')})` : 'Automatic'}</option>
         {value.voice && !voices.some((o) => o.id === value.voice) && <option value={value.voice}>{kokoro ? kokoroVoiceLabel(value.voice) : value.voice}</option>}
         {voices.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </select>
+      </Select>
       {kokoro && (
-        <select value={split?.id ?? ''} aria-label="Speed-up" onChange={(e) => onChange({ ...value, ...(SPLITS.find((s) => s.id === e.target.value)?.split ?? DEFAULT_SPLIT) })}>
+        <Select value={split?.id ?? ''} aria-label="Speed-up" onChange={(e) => onChange({ ...value, ...(SPLITS.find((s) => s.id === e.target.value)?.split ?? DEFAULT_SPLIT) })}>
           {!split && <option value="">Custom</option>}
           {SPLITS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
+        </Select>
       )}
       {kokoro && (
         <label className="lab-inline">Pauses ×{value.pauseScale.toFixed(1)}
@@ -177,18 +178,18 @@ function Calibrate() {
         <Details><p className="lab-intro">You’ll hear short passages at rising speeds and answer a question or type back the last sentence after each. It stops after two misses in a row; the fastest pace you still followed is your ceiling.</p></Details>
         <div className="lab-row">
           <label className="field"><span>Mode</span>
-            <select value={modality} onChange={(e) => setModality(e.target.value as LabModality)}>
+            <Select value={modality} onChange={(e) => setModality(e.target.value as LabModality)}>
               <option value="listen">Listen (no text)</option>
               <option value="both">Listen and read</option>
               <option value="read">Read silently</option>
-            </select>
+            </Select>
           </label>
           <label className="field"><span>Check</span>
-            <select value={check} onChange={(e) => setCheck(e.target.value as typeof check)}>
+            <Select value={check} onChange={(e) => setCheck(e.target.value as typeof check)}>
               <option value="both">Question + type it back</option>
               <option value="recall">Question only</option>
               <option value="dictation">Type it back only</option>
-            </select>
+            </Select>
           </label>
         </div>
         {modality !== 'read' && <ConfigEditor value={config} onChange={setConfig} />}
@@ -397,7 +398,7 @@ function Profile() {
               <span>{new Date(r.at).toLocaleDateString()}</span>
               <span>{MODALITY[r.modality]} · {configLabel(r.config)}</span>
               <b>{r.ceiling ? `${r.ceiling} wpm` : '—'}</b>
-              <button className="icon-btn small" title="Delete run" aria-label="Delete run" onClick={() => deleteRun(r.id)}><Icon name="close" /></button>
+              <button className="icon-btn small" title="Delete run" aria-label="Delete run" onClick={() => deleteRun(r.id)}><Icon name="trash" /></button>
             </div>
           ))}
         </div>

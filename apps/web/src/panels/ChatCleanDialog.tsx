@@ -12,6 +12,8 @@ import { toast, useReader } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
+import { Select } from '../app/Select';
+import { inPopover } from '../app/settingsUi';
 
 const ACTION_LABEL: Record<ChatAction, string> = { skip: 'Skip', say: 'Speak as', keep: 'Keep' };
 const PRESETS = Object.keys(CHAT_PRESETS) as Exclude<ChatPreset, 'custom'>[];
@@ -54,7 +56,7 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } };
+    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape' && !inPopover(e)) { e.preventDefault(); e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', fn, true);
     return () => window.removeEventListener('keydown', fn, true);
   }, [onClose]);
@@ -207,10 +209,10 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
             )}
             <div className="review-line">
               {cleanup
-                ? <select value={into} aria-label="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
+                ? <Select value={into} aria-label="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
                     <option value="new">into a new clean-up</option>
                     <option value="current">into “{cleanup.name}”</option>
-                  </select>
+                  </Select>
                 : <span className="review-note">Into a new clean-up</span>}
               {(!cleanup || into === 'new') && (
                 <input type="text" className="chat-name" placeholder="AI chat" aria-label="Clean-up name" value={name} onChange={(e) => setName(e.target.value)} />

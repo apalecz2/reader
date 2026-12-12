@@ -15,6 +15,7 @@ import { useSettings } from '../state/settings';
 import { isDark } from '../app/themes';
 import type { ReaderSettings } from '@reader/shared';
 import { Icon } from './icons';
+import { Select } from '../app/Select';
 
 const STATE_LABEL: Record<number, string> = {
   [WORD_PENDING_SKIP]: 'Skip (to review)', [WORD_SKIP]: 'Skipped', [WORD_REJECTED]: 'Kept (rejected)',
@@ -84,10 +85,9 @@ export function OriginalPanel() {
     const pdf = new PdfView(pdfHost, {
       onWord: pickWord,
       onFollow: setFollowing,
-      onPage: (pi, n) => {
+      onLocation: (i, pi, n) => {
         setPdfPage([pi, n]);
-        const b = useReader.getState().book;
-        if (b && b.kind === 'pdf' && b.pages[pi]) setBrowsePos(chapterPosFor(useReader.getState().tocSorted, b.pages[pi].start));
+        setBrowsePos(chapterPosFor(useReader.getState().tocSorted, i));
       },
     });
     viewRef.current = { html, pdf };
@@ -104,7 +104,7 @@ export function OriginalPanel() {
     if (!book) return;
     const host = bodyRef.current!;
     host.classList.toggle('is-pdf', book.kind === 'pdf');
-    if (book.kind === 'pdf') v.pdf.open(book); else v.html.open(book);
+    if (book.kind === 'pdf') void v.pdf.open(book, useSettings.getState().settings.page.pdfMode); else v.html.open(book);
     const show = (opts: { jump?: boolean; smooth?: boolean }) => {
       const { index } = useReader.getState();
       if (book.kind === 'pdf') v.pdf.show(index, opts); else v.html.show(index, opts);
@@ -132,6 +132,8 @@ export function OriginalPanel() {
     return useClean.subscribe((s, p) => { if (s.rev !== p.rev || s.selected !== p.selected || s.map !== p.map) paint(); });
   }, [book]);
 
+  useEffect(() => { viewRef.current?.pdf.setMode(page.pdfMode); }, [page.pdfMode]);
+
   useEffect(() => {
     viewRef.current?.html.setLook(resolveLook(page.look, reader, page.zoom));
     if (page.look !== 'auto' || theme !== 'system') return;
@@ -153,7 +155,7 @@ export function OriginalPanel() {
     const t = tocSorted[pos];
     const v = viewRef.current;
     if (!t || !v || !book) return;
-    if (book.kind === 'pdf') v.pdf.browsePage(book.pageOfWord(t.entry.wordIndex));
+    if (book.kind === 'pdf') v.pdf.browseTo(t.entry.wordIndex, t.entry.page);
     else v.html.browseTo({ index: t.entry.wordIndex, path: t.entry.path, frag: t.entry.frag });
     setBrowsePos(pos);
   };
@@ -183,29 +185,37 @@ export function OriginalPanel() {
   };
 
   const isPdf = book?.kind === 'pdf';
+  const scrollMode = page.pdfMode === 'scroll';
   return (
     <div className="original">
       <div className="panel-head">
         <div className="panel-nav">
-          {tocSorted.length > 0 && <>
-            <button className="icon-btn small" title="Previous chapter in page view" onClick={() => browseStep(-1)}><Icon name="prevWord" /></button>
-            <select value={browsePos >= 0 ? String(browsePos) : ''} aria-label="Show chapter in page view"
-              title="Show a chapter in the page view (the reader stays where it is)"
+          {tocSorted.length > 0 && <div className="head-group" role="group" aria-label="Chapters">
+            <button className="icon-btn small" title="Previous chapter (the reader stays where it is)" aria-label="Show previous chapter" onClick={() => browseStep(-1)}><Icon name="prevCh" /></button>
+            <Select value={browsePos >= 0 ? String(browsePos) : ''} aria-label="Show chapter"
+              title="Show a chapter here (the reader stays where it is)"
               onChange={(e) => { browseChapter(+e.target.value); e.target.blur(); }}>
               {browsePos < 0 && <option value="">—</option>}
-              {tocSorted.map(({ entry }, pos) => <option key={pos} value={pos}>{' '.repeat(Math.min(entry.depth || 0, 4)) + entry.label}</option>)}
-            </select>
-            <button className="icon-btn small" title="Next chapter in page view" onClick={() => browseStep(1)}><Icon name="nextWord" /></button>
-          </>}
-          {isPdf && pdfPage && <span className="panel-title">Page {pdfPage[0] + 1} of {pdfPage[1]}</span>}
+              {tocSorted.map(({ entry }, pos) => <option key={pos} value={pos}>{' '.repeat(Math.min(entry.depth || 0, 4)) + entry.label}</option>)}
+            </Select>
+            <button className="icon-btn small" title="Next chapter (the reader stays where it is)" aria-label="Show next chapter" onClick={() => browseStep(1)}><Icon name="nextCh" /></button>
+          </div>}
+          {isPdf && pdfPage && <div className="head-group" role="group" aria-label="Pages">
+            <button className="icon-btn small" title="Previous page (Page Up)" aria-label="Previous page" disabled={pdfPage[0] <= 0} onClick={() => viewRef.current?.pdf.stepPage(-1)}><Icon name="prevWord" /></button>
+            <span className="panel-title" aria-live="polite">Page {pdfPage[0] + 1} of {pdfPage[1]}</span>
+            <button className="icon-btn small" title="Next page (Page Down)" aria-label="Next page" disabled={pdfPage[0] >= pdfPage[1] - 1} onClick={() => viewRef.current?.pdf.stepPage(1)}><Icon name="nextWord" /></button>
+          </div>}
         </div>
         <div className="panel-actions">
-          {!isPdf && <>
-            <button className="icon-btn small text-btn" title="Smaller page text" onClick={() => zoom(-0.1)}>A<sup>−</sup></button>
-            <button className="icon-btn small text-btn" title="Larger page text" onClick={() => zoom(0.1)}>A<sup>+</sup></button>
-            <button className="icon-btn small" title={`Page colour: ${LOOK_NAMES[page.look]}`} onClick={cycleLook}><Icon name="look" /></button>
-          </>}
-          <button className={'icon-btn small' + (following ? '' : ' active')} title="Go to current word" onClick={followCurrent}><Icon name="target" /></button>
+          {isPdf
+            ? <button className={'icon-btn small' + (scrollMode ? ' active' : '')} aria-pressed={scrollMode} aria-label="Scroll through all pages"
+                title={scrollMode ? 'Showing all pages in one scroll · click for one page at a time' : 'Showing one page at a time · click to scroll through all pages'}
+                onClick={() => setSettings('page', { pdfMode: scrollMode ? 'page' : 'scroll' })}><Icon name="pages" /></button>
+            : <>
+              <button className="icon-btn small text-btn" title="Smaller page text" aria-label="Smaller page text" onClick={() => zoom(-0.1)}>A<sup>−</sup></button>
+              <button className="icon-btn small text-btn" title="Larger page text" aria-label="Larger page text" onClick={() => zoom(0.1)}>A<sup>+</sup></button>
+              <button className="icon-btn small" title={`Page colour: ${LOOK_NAMES[page.look]}`} aria-label={`Page colour: ${LOOK_NAMES[page.look]}`} onClick={cycleLook}><Icon name="look" /></button>
+            </>}
         </div>
       </div>
       <div className="panel-body" ref={bodyRef} />

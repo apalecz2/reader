@@ -8,7 +8,7 @@ export { WorkerSynth, type WorkerSynthOptions } from './kokoro/workerSynth';
 export { ChainSynth } from './kokoro/chainSynth';
 export { KokoroCore, type ModelRunner, type StyleSource } from './kokoro/core';
 export { KokoroPhonemizer, type EspeakBackend } from './kokoro/phonemize';
-export { kokoroVoiceLabel, isEnglishKokoroVoice, langForVoice, segmentEnds, SAMPLE_RATE } from './kokoro/timing';
+export { kokoroVoiceLabel, isEnglishKokoroVoice, langForVoice, segmentEnds, SEGMENTS_LONG, SEGMENTS_SHORT, type SegmentLimits, SAMPLE_RATE } from './kokoro/timing';
 export { KOKORO_VOCAB } from './kokoro/vocab';
 export { spokenWord, voiceSegment, voiceSegments, type VoiceSegment } from './kokoro/segments';
 export * from './saved/codec';
