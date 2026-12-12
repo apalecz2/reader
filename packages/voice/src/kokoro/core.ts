@@ -7,6 +7,7 @@
  * same words as the per-word ones (espeak sees the context), else the per-word ones,
  * so the word → token mapping is always exact. */
 import type { KokoroPhonemizer } from './phonemize';
+import { CLAUSE_END, SENTENCE_END } from '@reader/core';
 import { langForVoice, longRunCut, MAX_TOKENS, SAMPLE_RATE, FRAME_SAMPLES, spreadStarts, trimBounds, wordStarts } from './timing';
 
 export interface ModelOutput {
@@ -41,6 +42,8 @@ export class KokoroCore {
     private runner: ModelRunner,
     private styles: StyleSource,
     private vocab: Readonly<Record<string, number>>,
+    /** Most phoneme tokens in one model pass: longer runs are made in parts and joined. */
+    private maxTokens = 500,
   ) {}
 
   /** synth_segment: speak `words` (spoken form; '' = silent) as one utterance plus a gap. */
@@ -62,13 +65,15 @@ export class KokoroCore {
     const ph = this.phonemizer;
     const per: string[] = [];
     for (const w of spoken) per.push(ph.known(await ph.word(w, lang)));
-    const cut = longRunCut(per);
+    const cut = longRunCut(per, spoken, this.maxTokens);
     if (cut >= 0) {
       const a = await this.exact(spoken.slice(0, cut), voice, speed, lang);
       const b = await this.exact(spoken.slice(cut), voice, speed, lang);
-      const off = a.audio.length / SAMPLE_RATE;
-      const audio = new Float32Array(a.audio.length + b.audio.length);
-      audio.set(a.audio); audio.set(b.audio, a.audio.length);
+      // both halves come trimmed: give a cut at a comma the pause Kokoro would have made
+      const pause = CLAUSE_END.test(spoken[cut - 1]) || SENTENCE_END.test(spoken[cut - 1]) ? Math.floor((SAMPLE_RATE * 0.12) / speed) : 0;
+      const off = (a.audio.length + pause) / SAMPLE_RATE;
+      const audio = new Float32Array(a.audio.length + pause + b.audio.length);
+      audio.set(a.audio); audio.set(b.audio, a.audio.length + pause);
       return { audio, starts: [...a.starts, ...b.starts.map((x) => off + x)] };
     }
     const split = (s: string) => s.split(/\s+/).filter(Boolean);

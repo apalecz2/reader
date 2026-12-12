@@ -92,6 +92,27 @@ describe('KokoroVoice (natural.js scheduler)', () => {
     expect(index).toBe(6);
   });
 
+  it('keeps buffering after a restart lands while a synthesis is still running', async () => {
+    let release!: () => void;
+    const orig = synth.synth.bind(synth);
+    synth.synth = async (req) => {
+      if (synth.requests.length === 1) await new Promise<void>((r) => { release = r; }); // 2nd request hangs (abort can't interrupt it)
+      return orig(req);
+    };
+    voice.start(makeBook(), { wpm: 200, voice: '', autoPace: false });
+    await flush();
+    expect(release).toBeTypeOf('function');
+    voice.stop();
+    voice.start(makeBook(), { wpm: 200, voice: '', autoPace: false });
+    await flush();
+    release();
+    await flush(); await flush();
+    const first = audios.find((a) => !a.paused)!;
+    first.onended!();
+    await flush();
+    expect(audios.find((a) => !a.paused && a !== first)).toBeTruthy();
+  });
+
   it('seeks inside the playing segment without re-synthesizing', async () => {
     voice.start(makeBook(), { wpm: 200, voice: '', autoPace: false });
     await flush();

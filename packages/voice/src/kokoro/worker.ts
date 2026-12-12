@@ -215,7 +215,9 @@ export function serveKokoroWorker(scope: Scope): void {
       },
     };
     const phonemizer = new KokoroPhonemizer(espeak, Object.keys(KOKORO_VOCAB));
-    core = new KokoroCore(phonemizer, runner, styles, KOKORO_VOCAB);
+    // Long passes on WebGPU make onnxruntime cache GPU buffers of 64-160 MB each; past ~190
+    // tokens one run ballooned the GPU process to ~2 GB and stalled the whole Mac (8 GB).
+    core = new KokoroCore(phonemizer, runner, styles, KOKORO_VOCAB, ep === 'webgpu' ? 160 : undefined);
     progress('warmup', 0, 1);
     // Warm up: the first runs compile shaders and allocate; do it before the reader waits on it.
     const voices = voiceList.voices.filter(isEnglishKokoroVoice);

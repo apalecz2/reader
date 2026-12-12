@@ -35,3 +35,19 @@ describe('KokoroCore (port of tts.synth_segment / _synth_exact)', () => {
     r.starts.forEach((s, k) => expect(s).toBeCloseTo(c.starts[k], 5));
   });
 });
+
+describe('KokoroCore pass cap (WebGPU memory)', () => {
+  it('splits a long run into passes under the cap, at punctuation, with a pause there', async () => {
+    const lens: number[] = [];
+    const runner: ModelRunner = { run: (t, s, sp) => { lens.push(t.length); return fakeModel.run(t, s, sp); } };
+    const core = new KokoroCore(new KokoroPhonemizer(fakeEspeak, Object.keys(KOKORO_VOCAB)), runner, styles, KOKORO_VOCAB, 46);
+    const words = 'one two three four, five six seven eight nine ten'.split(' ');
+    const r = await core.synth(words, 'af_heart', 1, 0);
+    expect(lens.length).toBe(2);
+    for (const n of lens) expect(n).toBeLessThanOrEqual(46);
+    const part = (w: string[]) => new KokoroCore(new KokoroPhonemizer(fakeEspeak, Object.keys(KOKORO_VOCAB)), fakeModel, styles, KOKORO_VOCAB, 46).synth(w, 'af_heart', 1, 0);
+    const [a, b] = [await part(words.slice(0, 4)), await part(words.slice(4))];
+    expect(r.audio.length).toBe(a.audio.length + 2880 + b.audio.length); // cut after "four," with a 120 ms pause
+    for (let k = 1; k < r.starts.length; k++) expect(r.starts[k]).toBeGreaterThan(r.starts[k - 1]);
+  });
+});

@@ -77,14 +77,14 @@ export function spreadStarts(nWords: number, spokenIdx: number[], spokenStarts: 
 }
 
 /** Where to cut very long runs (> 500 phonemes) at a word boundary, as _synth_exact. -1 = no cut. */
-export function longRunCut(per: string[]): number {
-  if (per.length < 2 || per.reduce((a, p) => a + p.length + 1, 0) <= 500) return -1;
-  let total = 0;
-  for (let k = 0; k < per.length; k++) {
-    total += per[k].length + 1;
-    if (total > 480) return Math.max(1, k);
-  }
-  return 1;
+export function longRunCut(per: string[], words: string[] = [], max = 500): number {
+  if (per.length < 2 || per.reduce((a, p) => a + p.length + 1, 0) <= max) return -1;
+  let total = 0, k = 0;
+  for (; k < per.length; k++) { total += per[k].length + 1; if (total > max - 20) break; }
+  k = Math.max(1, k);
+  // a cut after punctuation is where Kokoro would pause anyway: the seam can't be heard
+  for (let j = k; j >= Math.ceil(k / 2) && j > 1; j--) if (CLAUSE_END.test(words[j - 1] ?? '') || SENTENCE_END.test(words[j - 1] ?? '')) return j;
+  return k;
 }
 
 /* ------------------------------------------------------------ segmentation (natural.js) */

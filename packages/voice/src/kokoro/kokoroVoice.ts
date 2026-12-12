@@ -556,6 +556,8 @@ export class KokoroVoice implements VoiceEngine {
       }
     } finally {
       this.pumping = false;
+      // a restart while this pump awaited a synthesis found it busy and left the new queue unfed
+      if (gen !== this.gen && this.active) void this.pump();
     }
   }
 
