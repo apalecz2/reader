@@ -114,6 +114,17 @@ function PresetPicker() {
   );
 }
 
+/** True while `on`, and for `ms` after it turns off: long enough for something to animate shut. */
+function useLinger(on: boolean, ms = 250): boolean {
+  const [lingering, setLingering] = useState(on);
+  useEffect(() => {
+    if (on) { setLingering(true); return; }
+    const t = setTimeout(() => setLingering(false), ms);
+    return () => clearTimeout(t);
+  }, [on, ms]);
+  return on || lingering;
+}
+
 /** The two pages. */
 export function App() {
   const route = useRoute((s) => s.route);
@@ -131,6 +142,9 @@ function Workspace({ dark }: { dark: boolean }) {
   const online = useServer((s) => s.online);
   const compact = useWorkspace((s) => s.compact);
   const controlsBar = useWorkspace((s) => s.controlsBar);
+  const barMounted = useLinger(controlsBar);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => { const r = requestAnimationFrame(() => setSettled(true)); return () => cancelAnimationFrame(r); }, []);
   const sideOpen = useWorkspace((s) => s.side.open);
   const fullSpan = useWorkspace((s) => s.fullSpan);
   const mainRef = useRef<HTMLElement>(null);
@@ -169,11 +183,15 @@ function Workspace({ dark }: { dark: boolean }) {
     };
   }, []);
 
-  // keep mouse clicks from leaving focus on buttons (so Space stays play/pause)
+  // a mouse click must not leave focus on a button, or Space/Enter re-press it instead of running
+  // shortcuts; keyboard activation (detail 0) keeps focus for keyboard users
   useEffect(() => {
-    const fn = (e: MouseEvent) => { if ((e.target as Element).closest?.('.topbar button, .controls button')) e.preventDefault(); };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
+    const fn = (e: MouseEvent) => {
+      const a = document.activeElement as HTMLElement | null;
+      if (e.detail > 0 && a?.matches('button, input[type="checkbox"], [role="tab"]')) a.blur();
+    };
+    document.addEventListener('click', fn);
+    return () => document.removeEventListener('click', fn);
   }, []);
 
   const onReady = useCallback((e: DockviewReadyEvent) => {
@@ -195,7 +213,7 @@ function Workspace({ dark }: { dark: boolean }) {
   }, []);
 
   return (
-    <div className="app">
+    <div className={'app' + (settled ? ' settled' : '')}>
       <header className={'topbar' + (hasSession ? ' has-session' : '')}>
         {/* where you are: the way out, and the book */}
         <button className="btn exit-btn top-exit" title="Close book and back to the library (H)" aria-label="Back to library" onClick={() => navigate({ page: 'library' })}><Icon name="exit" /><span>Library</span></button>
@@ -239,10 +257,10 @@ function Workspace({ dark }: { dark: boolean }) {
         />
       </main>
       {/* side bar full height (default): the controls bar sits under the layout only */}
-      {controlsBar && fullSpan === 'side' && <ControlsBar />}
+      {barMounted && fullSpan === 'side' && <ControlsBar open={controlsBar} />}
       </div>
       </div>
-      {controlsBar && fullSpan === 'controls' && <ControlsBar />}
+      {barMounted && fullSpan === 'controls' && <ControlsBar open={controlsBar} />}
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
       {chatClean && <ChatCleanDialog onClose={() => setChatClean(false)} />}

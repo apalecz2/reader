@@ -9,6 +9,17 @@ import { z } from 'zod';
 
 export const SETTINGS_VERSION = 1;
 
+/** The premade themes (palettes in the web app's styles.css). */
+export const THEME_PRESETS = ['system', 'light', 'dark', 'sepia', 'contrast', 'dusk', 'black'] as const;
+
+/** A user's own theme: CSS colour variable (without --) → #rrggbb; unset colours come from its light or dark base. */
+export const CustomTheme = z.object({
+  id: z.string().min(1),
+  name: z.string().max(60).catch('My theme'),
+  dark: z.boolean().catch(false),
+  colors: z.record(z.string(), z.string().regex(/^#[0-9a-f]{6}$/i)).catch({}),
+});
+
 export const ReaderSettings = z.object({
   wpm: z.number().min(50).max(2000).catch(300),
   /** Linger on punctuation, paragraphs and long words. */
@@ -37,13 +48,10 @@ export const ReaderSettings = z.object({
   /** RSVP word size in px. */
   size: z.number().min(20).max(160).catch(64),
   font: z.enum(['serif', 'sans', 'mono', 'dyslexic']).catch('serif'),
-  /** App colours: a premade theme, or 'custom' (customTheme). */
-  theme: z.enum(['system', 'light', 'dark', 'sepia', 'contrast', 'dusk', 'black', 'custom']).catch('system'),
-  /** The user's own colours: CSS colour variable (without --) → #rrggbb; `dark` picks the dark base (shadows, form controls). */
-  customTheme: z.object({
-    dark: z.boolean().catch(false),
-    colors: z.record(z.string(), z.string().regex(/^#[0-9a-f]{6}$/i)).catch({}),
-  }).catch({ dark: false, colors: {} }),
+  /** App colours: a THEME_PRESETS id or a customThemes id (parseSettings falls back to 'system'). */
+  theme: z.string().catch('system'),
+  customThemes: z.array(z.unknown()).catch([])
+    .transform((a) => a.flatMap((t) => { const r = CustomTheme.safeParse(t); return r.success ? [r.data] : []; })),
   keepAwake: z.boolean().catch(true),
 });
 
@@ -118,6 +126,7 @@ export type ReaderSettings = z.infer<typeof ReaderSettings>;
 export type VoiceSettingsT = z.infer<typeof VoiceSettings>;
 export type PageSettings = z.infer<typeof PageSettings>;
 export type CleanSettings = z.infer<typeof CleanSettings>;
+export type CustomTheme = z.infer<typeof CustomTheme>;
 
 /** Recursive partial: the shape of a settings layer (device, per-book). */
 export type SettingsLayer = { [K in keyof Settings]?: Partial<Settings[K]> };
@@ -132,13 +141,20 @@ export function parseSettings(raw: unknown): Settings {
   const reader = { ...(obj.reader as Record<string, unknown>) };
   // before fixation styles: pivot on/off
   if (reader.fixation === undefined && reader.pivot === false) reader.fixation = 'plain';
-  return Settings.parse({
+  // before several custom themes: one, chosen as 'custom'
+  if (reader.customThemes === undefined && reader.customTheme && typeof reader.customTheme === 'object') {
+    reader.customThemes = [{ ...reader.customTheme, id: 'custom', name: 'My theme' }];
+  }
+  const s = Settings.parse({
     version: SETTINGS_VERSION,
     reader,
     voice: { ...(obj.voice as object) },
     page: { ...(obj.page as object) },
     clean: { ...(obj.clean as object) },
   });
+  const r = s.reader;
+  if (!(THEME_PRESETS as readonly string[]).includes(r.theme) && !r.customThemes.some((t) => t.id === r.theme)) r.theme = 'system';
+  return s;
 }
 
 /** Apply layers in order (later wins). */

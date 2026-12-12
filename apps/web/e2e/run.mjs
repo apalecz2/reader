@@ -232,7 +232,7 @@ try {
   {
     const geo = () => page.evaluate(() => {
       const r = (q) => document.querySelector(q)?.getBoundingClientRect();
-      const bar = r('.controls-bar'), sideEl = r('.sidebar'), act = r('.activity-bar');
+      const bar = r('.controls-bar.open'), sideEl = r('.sidebar'), act = r('.activity-bar');
       return { barLeft: Math.round(bar.left), sideRight: Math.round(sideEl.right), sideBottom: Math.round(sideEl.bottom), actBottom: Math.round(act.bottom), barTop: Math.round(bar.top), h: innerHeight };
     });
     let g = await geo();
@@ -259,7 +259,7 @@ try {
       const sideEl = document.querySelector('.sidebar');
       return {
         tabs: w.api.panels.map((p) => p.id).sort().join(','), side: sideEl?.classList.contains('open') ? document.querySelector('.side-view:not([hidden])')?.dataset.view ?? '?' : null,
-        bar: !!document.querySelector('.controls-bar'), label: document.querySelector('.preset-picker option[value=""]').textContent,
+        bar: !!document.querySelector('.controls-bar.open'), label: document.querySelector('.preset-picker option[value=""]').textContent,
       };
     });
     const want = {
@@ -297,7 +297,7 @@ try {
 
   // the playback controls: a bar pinned under the workspace (no tab header), or a panel under a page
   {
-    const bar = () => page.locator('.controls-bar').count();
+    const bar = () => page.locator('.controls-bar.open').count();
     const controlsPanel = () => page.evaluate(() => !!window.__reader.workspace.getState().api.getPanel('controls'));
     check('controls: the bar is under the workspace by default', (await bar()) === 1 && !(await controlsPanel()));
     await page.keyboard.press('ControlOrMeta+j');
@@ -633,7 +633,7 @@ try {
   await page.locator('.lab').waitFor();
   {
     const labTabs = await page.locator('.dv-tab').allInnerTexts();
-    check('Lab layout is the Voice Lab on its own, without the controls bar', labTabs.length === 1 && labTabs[0].includes('Voice Lab') && (await page.locator('.controls-bar').count()) === 0, labTabs.join(', '));
+    check('Lab layout is the Voice Lab on its own, without the controls bar', labTabs.length === 1 && labTabs[0].includes('Voice Lab') && (await page.locator('.controls-bar.open').count()) === 0, labTabs.join(', '));
   }
   await page.locator('.lab-row select').nth(0).selectOption('read');
   await page.locator('.lab-row select').nth(1).selectOption('recall');
@@ -680,7 +680,7 @@ try {
   await page.waitForTimeout(200);
   const listenTabs = await page.locator('.dv-tab').allInnerTexts();
   check('command palette applies the Listen preset', listenTabs.length === 1 && listenTabs[0].includes('Focal'), listenTabs.join(', '));
-  check('the Listen preset brings the controls bar back', (await page.locator('.controls-bar').count()) === 1);
+  check('the Listen preset brings the controls bar back', (await page.locator('.controls-bar.open').count()) === 1);
 
   // reload: the same document, clean-up, layout and position come back
   const before = await state();

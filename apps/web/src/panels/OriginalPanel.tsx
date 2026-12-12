@@ -139,7 +139,7 @@ export function OriginalPanel() {
     const fn = () => viewRef.current?.html.setLook(resolveLook(page.look, reader, page.zoom));
     mq.addEventListener('change', fn);
     return () => mq.removeEventListener('change', fn);
-  }, [page.look, page.zoom, theme, reader.customTheme.dark, book]);
+  }, [page.look, page.zoom, theme, reader.customThemes, book]);
 
   const followCurrent = () => {
     const v = viewRef.current;

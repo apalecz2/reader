@@ -17,8 +17,8 @@
  *     the side bar left of the workspace (outside the layout, one view at a time, VS Code–style,
  *     toggled with ⌘/Ctrl+B), or as a tab in the layout. Never both; each remembers its place, and its
  *     activity bar icon always brings it to the side bar (from a tab too);
- *   - layout changes the user makes (panels opened, closed, moved; the controls bar) animate; a
- *     window resize, a split dragged, or the side bar's own slide doesn't (see animateLayout);
+ *   - layout changes the user makes (panels opened, closed, moved) animate; a window resize, a split
+ *     dragged, or the side bar's and controls bar's own slides don't (the layout follows those);
  *   - the playback controls are shown one of two ways, never both: the controls bar pinned under
  *     the workspace (outside the layout, no tab header; toggled like VS Code's panel), or the
  *     Controls panel, which opens as a split under the active page. Other panels don't open into
@@ -555,7 +555,6 @@ export function setControlsBar(on: boolean) {
     const panel = useWorkspace.getState().api?.getPanel('controls');
     if (panel) quietly(() => panel.api.close());
   }
-  animateLayout();
   useWorkspace.setState({ controlsBar: on });
 }
 

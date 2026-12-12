@@ -163,14 +163,17 @@ export function ControlsPanel(props?: IDockviewPanelProps) {
 }
 
 /** The controls bar: pinned under the workspace like VS Code's panel area, with no tab header.
- *  Hidden with ⌘/Ctrl+J; or moved into the layout as the Controls panel. */
-export function ControlsBar() {
+ *  Hidden with ⌘/Ctrl+J; or moved into the layout as the Controls panel. It rises and sinks (its
+ *  height; the layout above follows), so it stays mounted while it shuts (`open` false). */
+export function ControlsBar({ open }: { open: boolean }) {
   return (
-    <section className="controls-bar" aria-label="Playback controls">
-      <Controls />
-      <div className="bar-actions">
-        <button className="icon-btn small" title="Open as a panel under the current page" aria-label="Open controls as a panel" onClick={openControlsPanel}><Icon name="splitDown" /></button>
-        <button className="icon-btn small" title="Hide controls (⌘/Ctrl+J)" aria-label="Hide controls" onClick={() => setControlsBar(false)}><Icon name="chevronDown" /></button>
+    <section className={'controls-bar' + (open ? ' open' : '')} inert={!open} aria-label="Playback controls">
+      <div className="controls-bar-inner">
+        <Controls />
+        <div className="bar-actions">
+          <button className="icon-btn small" title="Open as a panel under the current page" aria-label="Open controls as a panel" onClick={openControlsPanel}><Icon name="splitDown" /></button>
+          <button className="icon-btn small" title="Hide controls (⌘/Ctrl+J)" aria-label="Hide controls" onClick={() => setControlsBar(false)}><Icon name="chevronDown" /></button>
+        </div>
       </div>
     </section>
   );

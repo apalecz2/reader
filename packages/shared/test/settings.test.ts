@@ -25,11 +25,21 @@ describe('settings', () => {
     expect(parseSettings({ voice: { serverUrl: 'x', useSaved: false }, clean: { serverUrl: 'y' } })).not.toHaveProperty('voice.serverUrl');
   });
 
-  it('keeps a custom theme and drops bad colours', () => {
+  it('keeps custom themes, drops bad ones and unknown theme ids', () => {
+    const mine = { id: 'c1', name: 'Plum', dark: true, colors: { bg: '#112233' } };
+    const r = parseSettings({ reader: { theme: 'c1', customThemes: [mine, { name: 'no id' }, 5] } }).reader;
+    expect(r.theme).toBe('c1');
+    expect(r.customThemes).toEqual([mine]);
+    expect(parseSettings({ reader: { theme: 'gone', customThemes: [{ id: 'x', colors: { bg: 'red;}' } }] } }).reader)
+      .toMatchObject({ theme: 'system', customThemes: [{ id: 'x', colors: {} }] });
+    expect(parseSettings({ reader: { theme: 'sepia' } }).reader.theme).toBe('sepia');
+  });
+
+  it('moves the old single custom theme into the list', () => {
     const r = parseSettings({ reader: { theme: 'custom', customTheme: { dark: true, colors: { bg: '#112233' } } } }).reader;
     expect(r.theme).toBe('custom');
-    expect(r.customTheme).toEqual({ dark: true, colors: { bg: '#112233' } });
-    expect(parseSettings({ reader: { theme: 'neon', customTheme: { colors: { bg: 'red;}' } } } }).reader).toMatchObject({ theme: 'system', customTheme: { colors: {} } });
+    expect(r.customThemes).toEqual([{ id: 'custom', name: 'My theme', dark: true, colors: { bg: '#112233' } }]);
+    expect(r).not.toHaveProperty('customTheme');
   });
 
   it('applies layers in order', () => {
