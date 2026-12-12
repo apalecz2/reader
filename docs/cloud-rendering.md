@@ -92,7 +92,7 @@ of when it finishes.
 - **Each segment is a finished unit of work.** It is keyed by its own words and stored as soon as it is
   encoded.
 - **Workers resume where others stopped.** A new worker asks which keys exist and skips them, which the CLI
-  already does (see the resume test in the README).
+  already does.
 - **Interruptions cost little.** A preempted worker loses at most the segments in flight: 3 segments, about
   a second of GPU time.
 
