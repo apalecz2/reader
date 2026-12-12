@@ -1,5 +1,6 @@
-/* Voice: what the voice is doing under the hood, and tools to manage it. The top-bar voice chip
- * opens it. Sections:
+/* Voice: what the voice is doing, its settings, and tools to manage it. The top-bar voice chip
+ * opens it. Diagnostics (speed details, the device, recording forecasts) show only with
+ * explanations on (Settings › Show explanations). Sections:
  *  - Now: the engine in use, its state (loading, ready, unloaded), load or unload it;
  *  - Settings: the engine, voice, speed split, pauses, sync (voiceOptions.tsx);
  *  - Speed: the set and measured pace; how fast this device makes speech, the pace live reading can keep up with, the buffer,
@@ -13,6 +14,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { KokoroVoice, RENDER_DUTY, renderProgress, type VoiceEngine } from '@reader/voice';
 import { showPanel } from '../app/workspace';
+import { Details, useDetails } from '../app/settingsUi';
 import * as player from '../player/player';
 import { toast, useReader } from '../state/reader';
 import { useSettings } from '../state/settings';
@@ -71,9 +73,11 @@ function Now({ engine }: { engine: VoiceEngine }) {
       <div className="row col stack">
         <span>
           <span className="vp-state" data-phase={st.phase === 'none' ? 'ready' : st.phase}><i className="dot" />{engine.label}</span>
-          <small>{kokoro ? st.line : 'Speech comes from the voices built into this system or browser: there is no model to load.'}</small>
-          {kokoro && st.detail && st.detail !== st.line && <small>{st.detail}</small>}
-          {backups.map((b) => <small key={b.label}>Backup: {b.label} · {b.info.status}{b.info.device ? ` · ${b.info.device}` : ''}</small>)}
+          <small>{kokoro ? st.line : 'Uses the voices built into your system.'}</small>
+          <Details>
+            {kokoro && st.detail && st.detail !== st.line && <small>{st.detail}</small>}
+            {backups.map((b) => <small key={b.label}>Backup: {b.label} · {b.info.status}{b.info.device ? ` · ${b.info.device}` : ''}</small>)}
+          </Details>
           {!enabled && <small className="warn">Read aloud is off.</small>}
         </span>
         {st.phase === 'loading' && <LoadBar value={st.progress} />}
@@ -97,6 +101,7 @@ function Speed({ engine }: { engine: VoiceEngine }) {
   const voiceOn = useSettings((s) => s.settings.voice.enabled);
   const reading = playing && voiceOn;
   const pace = engine.pace();
+  const details = useDetails();
   const heading = <h3>Speed <LiveTag on={reading} idle="Not reading aloud" /></h3>;
   // the set pace is what plays (auto-match trims the rate to the wall clock); this is the check
   const paceRows: Row[] = [
@@ -110,7 +115,7 @@ function Speed({ engine }: { engine: VoiceEngine }) {
       <section>
         {heading}
         <Stats rows={paceRows} live={reading} />
-        <p className="speech-note">Playing from this book’s recording: recorded parts play at any pace, with no voice model needed. See Recording below for how far ahead it reaches.</p>
+        <p className="speech-note">Playing from this book’s recording, at any pace.</p>
       </section>
     );
   }
@@ -119,19 +124,19 @@ function Speed({ engine }: { engine: VoiceEngine }) {
   const making = makingSpeed(stats.recent);
   const limit = making ? making.wpm * LIVE_MARGIN : 0;
   const recent = stats.recent.slice(-8).reverse();
-  const rows: Row[] = [
+  const rows: Row[] = !details ? paceRows : [
     ...paceRows,
-    ['Voice makes speech at', making ? `${round5(making.wpm)} wpm · ${making.xrt.toFixed(1)}× realtime` : info.rtf ? `${info.rtf.toFixed(1)}× realtime` : 'not measured yet',
-      making ? `From the last ${making.n} passages made (replays excluded), at Kokoro speed ×${stats.ks.toFixed(2)}.` : 'Read aloud for a moment to measure it.', true],
+    ['Voice makes speech at', making ? `${round5(making.wpm)} wpm · ${making.xrt.toFixed(1)}× faster than playback` : info.rtf ? `${info.rtf.toFixed(1)}× faster than playback` : 'not measured yet',
+      making ? `From the last ${making.n} passages made (replays excluded).` : 'Read aloud for a moment to measure it.', true],
     ['Live reading keeps up to', limit ? `about ${round5(limit)} wpm` : '—', `${Math.round(LIVE_MARGIN * 100)}% of the making speed, leaving a margin for slow passages and seeks.`, true],
-    ['Kokoro speed · playback', `×${stats.ks.toFixed(2)} · ×${stats.pb.toFixed(2)}`, 'Kokoro speaks at its own speed; the browser speeds playback up the rest of the way, keeping the pitch.', true],
+    ['Voice speed · sped up by', `${stats.ks.toFixed(2)}× · ${stats.pb.toFixed(2)}×`, 'The voice speaks at its own speed; playback is sped up the rest of the way, keeping the pitch.', true],
     ['Kept for replay', `${stats.cachedSegments} passage${stats.cachedSegments === 1 ? '' : 's'} · ${fmtDur(stats.cachedAudioS)} of audio`, undefined, true],
   ];
   return (
     <section>
       {heading}
       <Stats rows={rows} live={reading || stats.active} />
-      {stats.active && stats.targetAheadS > 0 && (
+      {details && stats.active && stats.targetAheadS > 0 && (
         <div className="row col stack">
           <span>Buffered ahead<small>{Math.round(stats.aheadS)} s of the {Math.round(stats.targetAheadS)} s it aims for · {stats.queued} passage{stats.queued === 1 ? '' : 's'} queued</small></span>
           <LoadBar value={Math.min(1, stats.aheadS / stats.targetAheadS)} />
@@ -139,14 +144,14 @@ function Speed({ engine }: { engine: VoiceEngine }) {
       )}
       {limit > 0 && (
         wpm <= limit
-          ? <small>Your pace of {wpm} wpm is within what this device makes live.</small>
+          ? details && <small>Your pace of {wpm} wpm is within what this device can keep up with.</small>
           : <small className="warn">
-              {wpm} wpm is faster than this device makes speech live (about {round5(limit)} wpm), so reading may pause to buffer.
-              Lower the pace, use the voice server, or record the book first to listen at any pace.
+              {wpm} wpm is faster than this device can keep up with (about {round5(limit)} wpm), so reading may pause.
+              Lower the pace, or record the book to listen at any pace.
             </small>
       )}
-      {recording && <small>A recording is running too and shares the voice model, so live speech is slower until it pauses.</small>}
-      {recent.length > 0 && (
+      {recording && <small>A recording is running too, so live speech is slower until it pauses.</small>}
+      {details && recent.length > 0 && (
         <table className={'vp-table' + (stats.active ? ' live' : '')}>
           <thead><tr><th>Words</th><th>Audio</th><th>Made in</th><th>Speed</th></tr></thead>
           <tbody>
@@ -172,12 +177,13 @@ function Recording() {
   const wpm = useSettings((s) => s.settings.reader.wpm);
   const load = useSettings((s) => s.settings.voice.renderLoad);
   const [tryText, setTryText] = useState('');
+  const details = useDetails();
 
   if (!recording || !store) {
     return (
       <section>
         <h3>Recording</h3>
-        <p className="speech-note">No recording is loaded for this book. Recording it ahead lets you listen at any pace, on any device, with no voice model loaded.</p>
+        <p className="speech-note">No recording loaded. Record the book to listen at any pace, on any device.</p>
         <div className="row-btns"><button className="btn" onClick={() => showPanel('speech')}>Open Recording</button></div>
       </section>
     );
@@ -199,7 +205,7 @@ function Recording() {
   const loadLabel = RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.short ?? load;
 
   let stateLabel = 'Not recording';
-  if (state === 'loading') stateLabel = 'Loading the voice model to record with…';
+  if (state === 'loading') stateLabel = 'Loading the voice…';
   else if (state === 'rendering') stateLabel = renderer!.resting ? (renderer!.strain ? 'Resting longer: the computer is busy' : `Resting between passages (${loadLabel} pace)`) : 'Recording a passage';
   else if (state === 'paused') stateLabel = 'Paused';
   else if (state === 'done') stateLabel = 'The whole book is recorded';
@@ -212,7 +218,7 @@ function Recording() {
       'Recorded without a gap from your reading position on.', true],
   ];
   if (workWpm) {
-    rows.push(['Recording speed', `${round5(recordWpm)} wpm ${measured ? 'now' : `(est., ${loadLabel})`} · ${round5(workWpm)} wpm flat out`,
+    if (details) rows.push(['Recording speed', `${round5(recordWpm)} wpm ${measured ? 'now' : `(est., ${loadLabel})`} · ${round5(workWpm)} wpm flat out`,
       'Now: measured over this run, including rests between passages. Flat out: the speed while the model is working, which recording switches to when playback needs a passage.', true]);
     if (leftWords > 0) rows.push(['Time to finish', running || state === 'idle' || state === 'paused' ? `about ${minutes(leftWords / recordWpm)} at this speed` : '—', undefined, true]);
   }
@@ -247,12 +253,14 @@ function Recording() {
       <h3>Recording <LiveTag on={running} idle={state === 'done' ? 'Finished' : 'Not recording'} /></h3>
       <Stats rows={rows} live={running} />
       {renderer?.state === 'rendering' && renderer.resting && <LoadBar value={null} />}
+      <Details>
       {outlook}
       <label className="row">
         <span>Check another pace<small>{tryWpm == null ? 'Using your set pace' : `Checking ${tryWpm} wpm`}</small></span>
         <input type="number" min={50} max={2000} step={10} value={tryText} placeholder={String(wpm)} aria-label="Pace to check, in words per minute"
           onChange={(e) => setTryText(e.target.value)} />
       </label>
+      </Details>
       <div className="row-btns">
         {running
           ? <button className="btn" onClick={pauseSaving}>Pause recording</button>
@@ -280,20 +288,22 @@ function Device({ storage }: { storage: StorageEstimate | null }) {
     : server.status === 'idle' ? (server.asleep ? 'Sleeping (starts on first use)' : 'Not checked yet')
     : server.status === 'loading' ? 'Loading its model…' : server.error || 'Unavailable';
   const rows: Row[] = [
-    ['Graphics', p.webgpu == null ? 'Checking…' : p.webgpu ? `WebGPU${p.adapter ? ` · ${p.adapter}` : ''}` : 'No WebGPU here'],
-    ['CPU', `${p.cores} cores · the voice uses ${isolated ? threads : 1} thread${(isolated ? threads : 1) === 1 ? '' : 's'}${isolated ? '' : ' (this page can’t use more)'}`],
-    ['System load', pressure ? PRESSURE[pressure] : 'Not reported by this browser', 'The CPU pressure the operating system reports (Chrome and Edge only).', !!pressure],
+    ['Graphics acceleration', p.webgpu == null ? 'Checking…' : p.webgpu ? `Available${p.adapter ? ` · ${p.adapter}` : ''}` : 'Not available'],
+    ['Processor', `${p.cores} cores · the voice uses ${isolated ? threads : 1}${isolated ? '' : ' (this page can’t use more)'}`],
+    ['System load', pressure ? PRESSURE[pressure] : 'Not reported by this browser', 'How busy your computer is (Chrome and Edge only).', !!pressure],
     ['Memory', p.memoryGB ? `${p.memoryGB} GB or more` : 'Not reported', 'Browsers report at most 8 GB.'],
     ['Voice models in memory', loaded.length ? `${loaded.length} loaded · about ${loaded.length * 2} GB` : 'None'],
-    ['Model on this device', stored ? 'Stored (325 MB)' : 'Not downloaded'],
+    ['Voice downloaded', stored ? 'Yes (325 MB)' : 'No'],
     ['Storage used by the reader', storage?.usage != null ? `${fmtBytes(storage.usage)}${storage.quota ? ` of ${fmtBytes(storage.quota)} allowed` : ''}` : '—'],
     ['Voice server', serverLine],
   ];
   return (
     <section>
-      <h3>This device</h3>
-      <Stats rows={rows} live={!!pressure} />
-      <h4 className="vp-sub">What the voice may use</h4>
+      <h3>Performance</h3>
+      <Details>
+        <Stats rows={rows} live={!!pressure} />
+        <h4 className="vp-sub">What the voice may use</h4>
+      </Details>
       <VoicePerformance />
     </section>
   );
@@ -309,15 +319,15 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
     player.pause();
     for (const w of modelSynths()) releaseModels(w);
     const left = modelSynths().some((w) => w.loaded());
-    toast(left ? 'The model used for recording stays loaded until recording stops' : 'Voice models unloaded · memory freed', 2200);
+    toast(left ? 'The voice stays loaded until recording stops' : 'Voice unloaded · memory freed', 2200);
   };
   const deleteModel = async () => {
-    if (!confirm('Delete the downloaded voice model (325 MB) from this device? It downloads again the next time the natural voice is needed.')) return;
+    if (!confirm('Delete the downloaded voice (325 MB) from this device? It downloads again the next time the natural voice is needed.')) return;
     player.pause();
     const res = await deleteDownloadedModel();
-    toast(res === 'deleted' ? 'Voice model deleted from this device'
-      : res === 'in-use' ? 'The model is in use (reading aloud or recording): stop it first'
-      : 'No downloaded model was found on this device', 2600);
+    toast(res === 'deleted' ? 'Voice deleted from this device'
+      : res === 'in-use' ? 'The voice is in use (reading aloud or recording): stop it first'
+      : 'No downloaded voice was found on this device', 2600);
     onStorageChanged();
   };
   const copyLog = async () => {
@@ -329,18 +339,20 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
     <section>
       <h3>Tools</h3>
       <div className="row col stack">
-        <span>Memory and storage<small>A loaded model holds about 2 GB of memory; the stored model takes 325 MB of disk.</small></span>
+        <span>Memory and storage<Details><small>A loaded voice uses about 2 GB of memory; the download takes 325 MB of disk.</small></Details></span>
         <div className="row-btns">
-          <button className="btn" disabled={!anyLoaded} onClick={unloadAll}>Unload voice models</button>
-          <button className="btn" disabled={!stored} onClick={() => void deleteModel()}>Delete downloaded model</button>
+          <button className="btn" disabled={!anyLoaded} onClick={unloadAll}>Unload voice</button>
+          <button className="btn" disabled={!stored} onClick={() => void deleteModel()}>Delete downloaded voice</button>
         </div>
       </div>
       <div className="row col stack">
-        <span>If the voice misbehaves<small>Reset forgets the voice’s learned pace and starts measuring again. Clearing the replay cache makes passages again instead of replaying them.</small></span>
+        <span>If the voice misbehaves<Details><small>Reset forgets the voice’s learned pace and starts measuring again. Clearing saved passages makes them fresh instead of replaying them. The speech log helps when reporting a problem.</small></Details></span>
         <div className="row-btns">
           <button className="btn" onClick={player.resetVoice}>Reset voice</button>
-          {kokoro && <button className="btn" onClick={() => { player.pause(); kokoro.clearCache(); toast('Replay cache cleared', 1600); }}>Clear replay cache</button>}
-          <button className="btn" onClick={() => void copyLog()}>Copy speech log</button>
+          <Details>
+            {kokoro && <button className="btn" onClick={() => { player.pause(); kokoro.clearCache(); toast('Saved passages cleared', 1600); }}>Clear saved passages</button>}
+            <button className="btn" onClick={() => void copyLog()}>Copy speech log</button>
+          </Details>
         </div>
       </div>
     </section>

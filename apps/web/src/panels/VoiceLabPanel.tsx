@@ -20,6 +20,7 @@ import { toast } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { voiceEngines } from '../player/player';
 import { Icon } from './icons';
+import { Details } from '../app/settingsUi';
 
 type Tab = 'calibrate' | 'compare' | 'profile';
 
@@ -65,7 +66,7 @@ function ConfigEditor({ value, onChange, label }: { value: LabConfig; onChange(c
       </select>
       {kokoro && (
         <select value={split?.id ?? ''} aria-label="Speed-up" onChange={(e) => onChange({ ...value, ...(SPLITS.find((s) => s.id === e.target.value)?.split ?? DEFAULT_SPLIT) })}>
-          {!split && <option value="">Custom split</option>}
+          {!split && <option value="">Custom</option>}
           {SPLITS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
       )}
@@ -172,7 +173,8 @@ function Calibrate() {
   if (!st) {
     return (
       <div className="lab-body">
-        <p className="lab-intro">Short passages at rising speeds. After each one you answer a question and/or type back its last sentence. It stops after two misses in a row; the fastest pace you still followed is your ceiling.</p>
+        <p className="lab-intro">Find the fastest pace you can follow.</p>
+        <Details><p className="lab-intro">You’ll hear short passages at rising speeds and answer a question or type back the last sentence after each. It stops after two misses in a row; the fastest pace you still followed is your ceiling.</p></Details>
         <div className="lab-row">
           <label className="field"><span>Mode</span>
             <select value={modality} onChange={(e) => setModality(e.target.value as LabModality)}>
@@ -183,9 +185,9 @@ function Calibrate() {
           </label>
           <label className="field"><span>Check</span>
             <select value={check} onChange={(e) => setCheck(e.target.value as typeof check)}>
-              <option value="both">Question + dictation</option>
+              <option value="both">Question + type it back</option>
               <option value="recall">Question only</option>
-              <option value="dictation">Dictation only</option>
+              <option value="dictation">Type it back only</option>
             </select>
           </label>
         </div>
@@ -245,7 +247,7 @@ function Calibrate() {
         <div className="lab-feedback">
           <div className={st.last.score >= threshold ? 'ok' : 'miss'}>{Math.round(st.last.score * 100)}% {st.last.score >= threshold ? '— followed' : '— missed'}</div>
           {st.last.recall != null && <div>Question: {st.last.recall ? 'right' : `wrong — ${p.options[p.answer]}`}</div>}
-          {st.last.dictation != null && <div>Dictation: {Math.round(st.last.dictation * 100)}% of words · “{p.dictation}”</div>}
+          {st.last.dictation != null && <div>Typed back: {Math.round(st.last.dictation * 100)}% of words · “{p.dictation}”</div>}
           <button className="btn primary" autoFocus onClick={next}>{st.fails >= 2 || st.k + 1 >= st.order.length ? 'See result' : `Next: ${st.wpm + stepWpm} wpm`}</button>
         </div>
       )}
@@ -309,7 +311,8 @@ function Compare() {
   if (!trials) {
     return (
       <div className="lab-body">
-        <p className="lab-intro">Hear the same sentence two ways, in random order, and pick the one you follow more easily. You don’t see which is which until the end.</p>
+        <p className="lab-intro">Hear a sentence two ways and pick the clearer one.</p>
+        <Details><p className="lab-intro">The order is random, and you don’t see which is which until the end.</p></Details>
         <ConfigEditor label="A" value={a} onChange={setA} />
         <ConfigEditor label="B" value={b} onChange={setB} />
         <div className="lab-row">
@@ -366,7 +369,7 @@ function Profile() {
   const bands = bandPicks(profile, voices);
   return (
     <div className="lab-body">
-      {recs.length === 0 && <p className="lab-intro">No calibration yet. Until you run one, the suggestions below come from the clarity tests (speech recognition on every voice at 450–750 wpm).</p>}
+      {recs.length === 0 && <p className="lab-intro">No results yet. Until you calibrate, these suggestions come from our built-in voice tests.</p>}
       {recs.map((r) => (
         <div key={r.modality} className="lab-rec">
           <div><b>{MODALITY[r.modality]}</b>: ceiling <b>{r.ceiling} wpm</b>, comfortable {r.comfortable} wpm</div>
@@ -381,7 +384,7 @@ function Profile() {
       <div className="lab-bands">
         {bands.map((x) => (
           <div key={x.wpm}>
-            <span>{x.wpm} wpm</span><b>{x.label}</b><small>{x.detail} · {x.source}</small>
+            <span>{x.wpm} wpm</span><b>{x.label}</b><small>{x.detail} · {x.source === 'yours' ? 'your results' : 'built-in tests'}</small>
             {x.config && <button className="btn link" onClick={() => applyConfig({ ...x.config!, engine: x.config!.engine || currentConfig().engine }, x.wpm)}>Use</button>}
           </div>
         ))}
@@ -399,7 +402,7 @@ function Profile() {
           ))}
         </div>
       </>}
-      {profile.ab.length > 0 && <p className="lab-intro">{profile.ab.length} A/B picks recorded.</p>}
+      {profile.ab.length > 0 && <p className="lab-intro">{profile.ab.length} comparison pick{profile.ab.length === 1 ? '' : 's'} saved.</p>}
       {(profile.runs.length > 0 || profile.ab.length > 0) && (
         <button className="btn link" onClick={() => { if (confirm('Delete all Voice Lab results on this device?')) clearProfile(); }}>Clear all results</button>
       )}

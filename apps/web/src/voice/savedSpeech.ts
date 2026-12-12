@@ -173,7 +173,7 @@ export function startSaving(): string | null {
   if (why) return why;
   const { store, segments, renderer: old } = useSavedSpeech.getState();
   const synth = deps.renderSynth();
-  if (!synth) return 'This device has no natural voice to record with (it needs WebGPU, or enough memory for the CPU voice).';
+  if (!synth) return 'This device can’t run the natural voice, so it can’t record. Try a recent Chrome or Edge on a computer with more memory.';
   const from = useReader.getState().index;
   if (old && old.synth === synth && !old.active()) { deps.pinModels(synth, true); watchWhileRecording(true); old.start(from); deps.onSavingStarted(); return null; }
   old?.dispose();
@@ -209,7 +209,7 @@ export async function newRecording(choice: Partial<RecordingProfile> = {}): Prom
   const { docId, cleanupId } = useSession.getState();
   if (!docId || isSample()) return 'Add the book to your library to record it.';
   if (!savedSupported()) return 'This browser can’t record. Use a recent Chrome or Edge.';
-  if (!deps?.renderSynth()) return 'This device has no natural voice to record with (it needs WebGPU, or enough memory for the CPU voice).';
+  if (!deps?.renderSynth()) return 'This device can’t run the natural voice, so it can’t record. Try a recent Chrome or Edge on a computer with more memory.';
   try {
     const rec = await api.createRecording(docId, { cleanupId, ...newRecordingProfile(), ...choice });
     await refreshDoc(docId);

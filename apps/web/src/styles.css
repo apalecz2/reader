@@ -154,6 +154,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
    (tooltips on the label still show while over the control) */
 label { pointer-events: none; cursor: default; }
 label :is(input, select, textarea, button, a, [role], [tabindex], [contenteditable]) { pointer-events: auto; }
+/* except a choice among options (radio): its text is the answer, so clicking it picks it */
+label:has(> input[type="radio"]) { pointer-events: auto; cursor: pointer; }
 /* a labelled field: the label above its control (and a unit after it) */
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
 .field > span:first-child { font-weight: 500; }

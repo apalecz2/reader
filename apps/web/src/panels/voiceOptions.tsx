@@ -36,7 +36,7 @@ export function VoiceOptions() {
   const voiceValue = kokoro ? v.kokoroVoice : v.voice;
   const webgpu = deviceProfile().webgpu;
   const engineNote = (e: VoiceEngine) => {
-    if (e.id === 'kokoro-web' && webgpu === false) return ' — no WebGPU here';
+    if (e.id === 'kokoro-web' && webgpu === false) return ' — not supported here';
     if (e instanceof KokoroVoice) {
       const st = e.status();
       if (st.status === 'offline') return ' — not reachable';
@@ -50,7 +50,8 @@ export function VoiceOptions() {
       <Row label="Read aloud" note="Speech sets the pace; words follow the voice">
         <input type="checkbox" checked={v.enabled} onChange={(e) => player.setVoiceEnabled(e.target.checked)} />
       </Row>
-      <Row label="Voice engine" col note={savedEngine ? 'A recording of this book is loaded, so it plays from there (Recording).' : v.engine === 'auto' ? `Using ${chosen.label}: ${autoReason(player.engineSet(), chosen)}` : undefined}>
+      <Row label="Voice engine" col status={savedEngine ? 'Playing from this book’s recording.' : undefined}
+        note={!savedEngine && v.engine === 'auto' ? `Using ${chosen.label}: ${autoReason(player.engineSet(), chosen)}.` : undefined}>
         <select value={v.engine} onChange={(e) => setVoice({ engine: e.target.value })}>
           <option value="auto">Automatic (best for this device)</option>
           {player.voiceEngines().map((e) => <option key={e.id} value={e.id}>{e.label}{engineNote(e)}</option>)}
@@ -63,10 +64,10 @@ export function VoiceOptions() {
         </select>
       </Row>
       {kokoro && (
-        <Row label="Speed-up" col note={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap)?.note ?? 'Custom split (Voice Lab)'}>
+        <Row label="Speed-up" col note={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap)?.note ?? 'Set in Voice Lab'}>
           <select value={SPLITS.find((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax)?.id ?? ''}
             onChange={(e) => { const sp = SPLITS.find((x) => x.id === e.target.value); if (sp) setVoice(sp.split); }}>
-            {!SPLITS.some((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax) && <option value="">Custom (Kokoro ≤{v.kokoroCap}×, stretch ≤{v.stretchMax}×)</option>}
+            {!SPLITS.some((x) => x.split.kokoroCap === v.kokoroCap && x.split.stretchMax === v.stretchMax) && <option value="">Custom</option>}
             {SPLITS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
         </Row>
@@ -77,11 +78,11 @@ export function VoiceOptions() {
         </Row>
       )}
       {kokoro && (
-        <Row label={`Voice sync ${v.syncMs > 0 ? '+' : ''}${v.syncMs} ms`} col note="Move words earlier (+) if they trail the voice, e.g. on Bluetooth headphones.">
+        <Row label={`Voice sync ${v.syncMs > 0 ? '+' : ''}${v.syncMs} ms`} col note="Move words earlier (+) if they lag behind the voice, e.g. on Bluetooth headphones.">
           <input type="range" min={-300} max={300} step={10} value={v.syncMs} onChange={(e) => set('voice', { syncMs: +e.target.value })} />
         </Row>
       )}
-      <Row label="Auto-match pace" note="Learns each voice’s real speed and sets it so the book averages your pace.">
+      <Row label="Auto-match pace" note="Keeps the voice at your set pace on average.">
         <input type="checkbox" checked={v.autoPace} onChange={(e) => setVoice({ autoPace: e.target.checked })} />
       </Row>
     </>
@@ -94,7 +95,7 @@ export function VoicePerformance() {
   return (
     <>
       <Row label="Free voice memory when idle" col
-        note="The natural voice on this device holds about 2 GB of memory while loaded. Unloading frees it; it loads again in a few seconds when you next read aloud.">
+        note="The natural voice uses about 2 GB of memory while loaded. It reloads in a few seconds when needed.">
         <select value={v.unloadAfterMin} onChange={(e) => set('voice', { unloadAfterMin: +e.target.value })}>
           {[[2, 'After 2 minutes'], [5, 'After 5 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes'], [60, 'After an hour'], [0, 'Never (keep it loaded)']]
             .concat([2, 5, 15, 30, 60, 0].includes(v.unloadAfterMin) ? [] : [[v.unloadAfterMin, `After ${v.unloadAfterMin} minutes`]])
@@ -102,17 +103,17 @@ export function VoicePerformance() {
         </select>
       </Row>
       <Row label="Recording pace" col
-        note={`${RENDER_LOAD_OPTIONS.find((o) => o.id === v.renderLoad)?.note ?? ''} The voice can’t be limited to part of the graphics card, so recording rests between passages instead.`}>
+        note={RENDER_LOAD_OPTIONS.find((o) => o.id === v.renderLoad)?.note}>
         <select value={v.renderLoad} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof v.renderLoad })}>
           {RENDER_LOAD_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
       </Row>
       <Row label="Slow down when the computer is busy"
-        note="Recording rests longer when the system reports heavy CPU load, or when the voice runs slower than usual because something else is using the graphics card.">
+        note="Recording eases off while other apps need the computer.">
         <input type="checkbox" checked={v.adaptiveLoad} onChange={(e) => set('voice', { adaptiveLoad: e.target.checked })} />
       </Row>
-      <Row label="CPU threads for the voice" col
-        note={`Automatic leaves two cores to the rest of the computer (${autoThreads()} on this device). More threads speed up the CPU voice but leave less for everything else. A loaded voice reloads to apply a change.`}>
+      <Row label="Processor cores for the voice" col
+        note="More cores make the voice faster but leave less for other apps. Automatic leaves two free.">
         <select value={v.cpuThreads} onChange={(e) => set('voice', { cpuThreads: +e.target.value })}>
           <option value={0}>Automatic ({autoThreads()})</option>
           {Array.from({ length: Math.min(16, navigator.hardwareConcurrency || 4) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}

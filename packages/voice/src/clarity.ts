@@ -78,7 +78,7 @@ export const DEFAULT_SPLIT: SpeedSplit = { kokoroCap: 1.3, stretchMax: 2.4 };
 
 /** The splits the clarity tests compared (WER at 450/600/750, base.en, af_heart). */
 export const SPLITS: { id: string; label: string; split: SpeedSplit; note: string }[] = [
-  { id: 'natural', label: 'Kokoro ≤1.3×, browser stretches the rest', split: DEFAULT_SPLIT, note: 'Clearest below 600 wpm (7.7 / 33.5 / 72.6%)' },
-  { id: 'k18', label: 'Kokoro ≤1.8×', split: { kokoroCap: 1.8, stretchMax: 2.4 }, note: 'Tested 20.9 / 37.7 / 63.3%' },
-  { id: 'k25', label: 'Kokoro ≤2.5×', split: { kokoroCap: 2.5, stretchMax: 2.4 }, note: 'Edges ahead only at 750 wpm (28.4 / 45.3 / 62.3%)' },
+  { id: 'natural', label: 'Natural (recommended)', split: DEFAULT_SPLIT, note: 'Clearest up to about 600 wpm.' },
+  { id: 'k18', label: 'Faster voice', split: { kokoroCap: 1.8, stretchMax: 2.4 }, note: 'The voice itself speaks faster: a little less clear.' },
+  { id: 'k25', label: 'Fastest voice', split: { kokoroCap: 2.5, stretchMax: 2.4 }, note: 'Only clearer at around 750 wpm and above.' },
 ];

@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   choosePreset, deletePreset, isPanelOpen, resetLayout, saveCurrentAsPreset, setControlsBar, setFullSpan, showPanel, useWorkspace, type FullSpan,
 } from './workspace';
-import { Find, openOptions, Query, Row } from './settingsUi';
+import { Find, openOptions, Query, Row, useDetails } from './settingsUi';
 import { customById, customColors, isDark, paletteColors, PALETTES, recordColor, THEME_COLORS, THEMES, undoColor, useColorUndo } from './themes';
 import type { CustomTheme } from '@reader/shared';
 import { toast } from '../state/reader';
@@ -26,6 +26,18 @@ function SpanRow() {
         <option value="side">Side bar takes the full height</option>
         <option value="controls">Controls bar takes the full width</option>
       </select>
+    </Row>
+  );
+}
+
+/** Explanations and diagnostics across the app: off by default; also the ⓘ in the side bar. */
+function DetailsRow() {
+  const on = useSettings((s) => s.settings.reader.showDetails);
+  const set = useSettings((s) => s.set);
+  return (
+    <Row label="Show explanations" keywords="help hints notes details tips diagnostics advanced info"
+      note="Adds notes under settings and detailed voice and recording statistics. Also the ⓘ button at the top of the side bar.">
+      <input type="checkbox" checked={on} onChange={(e) => set('reader', { showDetails: e.target.checked })} />
     </Row>
   );
 }
@@ -139,10 +151,11 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 /** A pointer to settings that live with what they change: found by searching for any of them. */
 function MovedTo({ label, note, keywords, action, go }: { label: string; note: string; keywords: string; action: string; go: () => void }) {
+  const details = useDetails();
   return (
     <Find text={`${label} ${note} ${keywords}`}>
       <div className="row col stack moved-to">
-        <span>{label}<small>{note}</small></span>
+        <span>{label}{details && <small>{note}</small>}</span>
         <div className="row-btns"><button className="btn" onClick={go}>{action}</button></div>
       </div>
     </Find>
@@ -165,20 +178,21 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
     <>
       <Section id="appearance" title="Appearance">
         <ThemeRows />
+        <DetailsRow />
       </Section>
 
       <Section id="reading" title="Reading">
         <MovedTo label="Focal Reader options" action="Open Focal Reader options" go={focal}
-          note="How words are shown: view, word style, words at a time, word size and typeface. On the Focal Reader, under ⚙."
+          note="View, word style, words at a time, size and typeface. On the Focal Reader, under ⚙."
           keywords="view guided scroll rsvp word style focus letter pivot bold plain chunks words at a time commas phrase size typeface font serif sans mono dyslexic" />
         <MovedTo label="Pacing options" action="Open pacing options" go={pacing}
-          note="How the pace flexes from word to word, slow start, speed training and keeping the screen awake. In the controls, under ⚙ next to the pace."
+          note="Smart pauses, slow start, speed training and keeping the screen awake. Under ⚙ next to the pace."
           keywords="smart pauses punctuation long words rare words rarity slow start ease ramp speed training wpm keep screen awake wake lock" />
       </Section>
 
       <Section id="voice" title="Read aloud">
         <MovedTo label="Voice settings" action="Open voice settings" go={voice}
-          note="The voice engine, voice, speed-up, pauses, sync and auto-match, and what the voice may use (memory, CPU threads, recording pace). In the Voice view, with its status and speed."
+          note="Voice, speed, pauses, sync and performance. In the Voice view."
           keywords="read aloud natural voice kokoro engine speed-up split pauses sentences sync bluetooth auto-match pace memory unload idle cpu threads recording pace gentle balanced full busy load gpu reset troubleshooting log" />
       </Section>
 

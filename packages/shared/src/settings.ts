@@ -53,6 +53,8 @@ export const ReaderSettings = z.object({
   customThemes: z.array(z.unknown()).catch([])
     .transform((a) => a.flatMap((t) => { const r = CustomTheme.safeParse(t); return r.success ? [r.data] : []; })),
   keepAwake: z.boolean().catch(true),
+  /** Show explanatory notes and diagnostic details throughout the app (off: just the controls). */
+  showDetails: z.boolean().catch(false),
 });
 
 export const VoiceSettings = z.object({

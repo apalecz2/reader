@@ -10,9 +10,9 @@ export type SavedFormat = 'opus16' | 'opus24' | 'opus32' | 'pcm';
 
 /** The formats offered to people (Opus only), smallest first. */
 export const SAVED_FORMATS: { id: Exclude<SavedFormat, 'pcm'>; label: string; bytesPerWord: number }[] = [
-  { id: 'opus16', label: 'Smaller (Opus 16 kbps)', bytesPerWord: 478 },
-  { id: 'opus24', label: 'Standard (Opus 24 kbps)', bytesPerWord: 705 },
-  { id: 'opus32', label: 'Higher (Opus 32 kbps)', bytesPerWord: 938 },
+  { id: 'opus16', label: 'Smaller files', bytesPerWord: 478 },
+  { id: 'opus24', label: 'Standard', bytesPerWord: 705 },
+  { id: 'opus32', label: 'Higher quality', bytesPerWord: 938 },
 ];
 
 const bitrateOf = (f: SavedFormat) => (f === 'opus16' ? 16000 : f === 'opus32' ? 32000 : 24000);

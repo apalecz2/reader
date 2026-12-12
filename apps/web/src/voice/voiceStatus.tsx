@@ -27,7 +27,7 @@ export interface VoiceStatus {
 
 const MB = (b: number) => Math.round(b / 1e6); // decimal MB, as the model's "325 MB"
 
-const NOT_STORED = ' This browser has no room to store the model (a private window?), so it stays loaded rather than download it again; the Voice view can unload it.';
+const NOT_STORED = ' This browser can’t store the voice (a private window?), so it stays loaded instead of downloading again.';
 
 /** Rough share of the whole load each stage ends at, so one bar runs 0 → 100% across all steps. */
 function overall(info: SynthInfo): number | null {
@@ -56,7 +56,6 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   const info = main.info;
   const where = engine.id === 'kokoro-server' ? 'server' : 'device';
   const backupReady = backups.some((b) => b.info.status === 'ready');
-  const gpu = engine.id === 'kokoro-web';
   const idleNote = unloadAfterMin > 0
     ? ` To save memory (about 2 GB while loaded) it unloads after ${unloadAfterMin} min without reading aloud; change this in the Voice view.`
     : ' It stays loaded (about 2 GB of memory) until you close the tab; the Voice view can unload it when idle.';
@@ -64,9 +63,9 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
 
   if (where === 'server') {
     switch (info.status) {
-      case 'ready': return { ...base, phase: 'ready', short: 'Voice ready', line: `Voice server ready on ${info.device || 'the server'}.`, detail: 'The natural voice is made by your voice server.', progress: null };
+      case 'ready': return { ...base, phase: 'ready', short: 'Voice ready', line: 'Voice server ready.', detail: 'The natural voice is made by your voice server.', progress: null };
       case 'loading': return { ...base, phase: 'loading', short: 'Voice…', line: 'The voice server is loading its model…', detail: 'Reading aloud starts as soon as the server is ready (a few seconds).', progress: null };
-      case 'offline': return { ...base, phase: 'offline', short: 'Voice offline', line: 'The voice server isn’t reachable.', detail: 'Check that the reader-voice service is running (or start python3 workers/voice/server.py).', progress: null };
+      case 'offline': return { ...base, phase: 'offline', short: 'Voice offline', line: 'The voice server isn’t reachable.', detail: 'Check that your voice server is running.', progress: null };
       case 'idle': return info.asleep
         ? { ...base, phase: 'idle', short: 'Voice (sleeping)', line: 'Voice server sleeping: it starts on first use.', detail: 'The server frees its model when nobody listens, so the first words take a few seconds.', progress: null }
         : { ...base, phase: 'idle', short: 'Voice', line: 'Checks the voice server when you press play.', detail: '', progress: null };
@@ -83,7 +82,7 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
           ? `Downloading the voice model · ${MB(info.loadedBytes ?? 0)} of ${MB(info.totalBytes)} MB`
           : `Downloading the voice model · ${MB(info.loadedBytes ?? 0)} MB`;
       } else if (info.stage === 'cache') line = 'Reading the voice model from this device';
-      else if (info.stage === 'compile') line = gpu ? 'Preparing the voice on the GPU' : 'Preparing the voice';
+      else if (info.stage === 'compile') line = 'Preparing the voice';
       else if (info.stage === 'warmup') line = 'Warming up the voice';
       else line = 'Starting the voice';
       const first = info.stage === 'download';
@@ -96,7 +95,7 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
     case 'ready':
       return {
         ...base, phase: 'ready', short: 'Voice ready',
-        line: `Loaded on ${info.device || 'this device'}${info.rtf ? ` · ${info.rtf.toFixed(1)}× realtime` : ''}.`,
+        line: 'Loaded and ready.',
         detail: 'The natural voice is loaded and starts at once.' + (info.cached ? idleNote : NOT_STORED), progress: null,
       };
     case 'idle': {

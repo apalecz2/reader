@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Icon } from '../panels/icons';
 import { PANEL_DEFS, SIDE_COMPONENTS, SIDE_ICONS } from './panels';
+import { DetailsToggle } from './settingsUi';
 import {
   activateView, isSideView, moveToTab, setSideOpen, setSideWidth, showSide, SIDE_MIN, SIDE_VIEWS, useWorkspace, type SideViewId,
 } from './workspace';
@@ -68,6 +69,7 @@ export function SideBar({ overlay }: { overlay: boolean }) {
       <div className="side-inner" style={{ width }}>
       <div className="side-head">
         <span className="side-title">{titleOf(side.view)}</span>
+        <DetailsToggle />
         <button className="icon-btn small" title="Open as a tab" aria-label="Open as a tab" onClick={() => moveToTab(side.view)}><Icon name="toTab" /></button>
         <button className="icon-btn small" title="Close side bar (⌘/Ctrl+B)" aria-label="Close side bar" onClick={() => setSideOpen(false)}><Icon name="close" /></button>
       </div>

@@ -70,7 +70,8 @@ export function PacingOptions() {
       <Row label="Slow start" note="Ease in over the first few words after play">
         <input type="checkbox" checked={r.ramp} onChange={(e) => set('reader', { ramp: e.target.checked })} />
       </Row>
-      <Row label="Speed training" note={ramp.on ? `Rising from ${ramp.from} to ${ramp.to} wpm over ${ramp.minutes} minutes of reading (${Math.min(ramp.minutes, Math.round(player.rampMinutes()))} done)` : 'Raise your pace gradually as you read'}>
+      <Row label="Speed training" note="Raise your pace gradually as you read"
+        status={ramp.on ? `${ramp.from} → ${ramp.to} wpm over ${ramp.minutes} min (${Math.min(ramp.minutes, Math.round(player.rampMinutes()))} min done)` : undefined}>
         <input type="checkbox" checked={ramp.on} onChange={(e) => setRamp({ on: e.target.checked })} />
       </Row>
       {ramp.on && (
@@ -80,7 +81,7 @@ export function PacingOptions() {
           <label>over <input type="number" min={1} max={600} step={5} value={ramp.minutes} onChange={(e) => setRamp({ minutes: +e.target.value || ramp.minutes })} /> min</label>
         </div>
       )}
-      <Row label="Keep screen awake" note={player.wakeLockSupported() ? 'Stops the display sleeping while playing' : 'Not supported in this browser'}>
+      <Row label="Keep screen awake" note="Stops the display sleeping while playing" status={player.wakeLockSupported() ? undefined : 'Not supported in this browser'}>
         <input type="checkbox" checked={r.keepAwake} disabled={!player.wakeLockSupported()} onChange={(e) => set('reader', { keepAwake: e.target.checked })} />
       </Row>
     </>

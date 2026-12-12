@@ -41,7 +41,7 @@ export function configLabel(c: LabConfig): string {
   if (c.engine === 'browser') return `Browser voice${c.voice ? ` (${c.voice})` : ''}`;
   const split = SPLITS.find((s) => s.split.kokoroCap === c.kokoroCap && s.split.stretchMax === c.stretchMax);
   const bits = [kokoroVoiceLabel(c.voice || DEFAULT_KOKORO_VOICE)];
-  if (!split || split.id !== 'natural') bits.push(`Kokoro ≤${c.kokoroCap}×`);
+  if (!split || split.id !== 'natural') bits.push(split ? split.label.toLowerCase() : 'custom speed');
   if (c.pauseScale !== 1) bits.push(`pauses ×${c.pauseScale}`);
   return bits.join(', ');
 }
@@ -92,7 +92,7 @@ export function bandPicks(p: SpeedProfile, voices: readonly string[], bands = [3
     const top = def && ranked[0] && def.wer - ranked[0].wer < 5 ? def : ranked[0];
     const id = top?.id ?? DEFAULT_KOKORO_VOICE;
     return {
-      wpm, label: kokoroVoiceLabel(id), source: 'clarity tests', detail: top ? `${top.wer.toFixed(0)}% word errors (Whisper)` : '',
+      wpm, label: kokoroVoiceLabel(id), source: 'clarity tests', detail: top ? `${top.wer.toFixed(0)}% of words misheard in tests` : '',
       config: { engine: '', voice: id, ...DEFAULT_SPLIT, pauseScale: 1 },
     };
   });

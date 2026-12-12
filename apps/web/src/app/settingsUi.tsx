@@ -9,6 +9,27 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { Icon } from '../panels/icons';
+import { useSettings } from '../state/settings';
+
+/** Whether explanations and diagnostic details are shown (Settings › Show explanations; off by default). */
+export const useDetails = () => useSettings((s) => s.settings.reader.showDetails);
+export const toggleDetails = () => useSettings.getState().set('reader', { showDetails: !useSettings.getState().settings.reader.showDetails });
+
+/** Explanations and diagnostics: shown only while "Show explanations" is on. */
+export function Details({ children }: { children: React.ReactNode }) {
+  return useDetails() ? <>{children}</> : null;
+}
+
+/** The ⓘ button that shows or hides explanations everywhere. */
+export function DetailsToggle() {
+  const on = useDetails();
+  return (
+    <button className={'icon-btn small' + (on ? ' active' : '')} aria-pressed={on} onClick={toggleDetails}
+      title={on ? 'Hide explanations' : 'Show explanations'} aria-label="Show explanations">
+      <Icon name="info" />
+    </button>
+  );
+}
 
 /** The search: rows and blocks whose words don't match it are left out. */
 export const Query = createContext('');
@@ -24,11 +45,14 @@ export function Find({ text, children }: { text: string; children: React.ReactNo
   return useMatch(text) ? <>{children}</> : null;
 }
 
-export function Row({ label, note, children, col, keywords = '' }: { label: string; note?: React.ReactNode; children: React.ReactNode; col?: boolean; keywords?: string }) {
+/** A labelled control. `note` explains it (shown with explanations on); `status` reports something
+ *  the user needs to know now (always shown). */
+export function Row({ label, note, status, children, col, keywords = '' }: { label: string; note?: React.ReactNode; status?: React.ReactNode; children: React.ReactNode; col?: boolean; keywords?: string }) {
+  const details = useDetails();
   if (!useMatch(`${label} ${typeof note === 'string' ? note : ''} ${keywords}`)) return null;
   return (
     <label className={'row' + (col ? ' col' : '')}>
-      <span>{label}{note && <small>{note}</small>}</span>
+      <span>{label}{status && <small>{status}</small>}{details && note && <small>{note}</small>}</span>
       {children}
     </label>
   );

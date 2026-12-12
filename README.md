@@ -100,8 +100,8 @@ what they've opened; with the server unreachable, cached books open read-only.
 Adding a book runs the free rules (page numbers, URLs, note markers, abbreviations) and saves a "Rules"
 clean-up. In the Clean-up panel:
 
-- **AI clean** runs the `skip-clean` task as a server job (`POST /api/v1/jobs`), streaming progress.
-- **Any AI chat** (*copy a prompt, import its reply…*): paste the prompt into any AI with the file
+- **Clean up with AI** (pick an AI profile; **Clean up** alone runs the free rules) runs the `skip-clean` task as a server job (`POST /api/v1/jobs`), streaming progress.
+- **Any AI chat** (*Use your own AI chat instead…*): paste the prompt into any AI with the file
   attached, paste its reply back, and its quoted spans become marks.
 - Presets: **Trim clutter** (default: skip what isn't flowing text, reword little) or **Read aloud in full**
   (also writes out abbreviations, numbers, units, symbols, years, roman numerals as spoken).
@@ -109,6 +109,10 @@ clean-up. In the Clean-up panel:
 Proposals arrive as pending marks (struck through or underlined on the page). Accept or reject one, a
 category or all, with undo; edit "Spoken as". Reading and read-aloud use only accepted marks. Saves go to
 the server as you edit; marks re-anchor if the text moves.
+
+Explanatory notes and diagnostics (voice speed tables, device stats, recording forecasts, token counts,
+the speech log and the blocks export) are hidden by default: **Show explanations** in Settings, the ⓘ at
+the top of the side bar, or the command palette turns them on.
 
 #### AI through claude-runner
 

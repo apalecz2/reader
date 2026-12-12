@@ -329,7 +329,7 @@ try {
     await page.locator('.settings-top input').fill('typeface');
     const rows1 = await page.locator('.settings-body .row').count();
     const nav = await page.locator('.settings-nav button').allInnerTexts();
-    check('settings: search narrows to matching settings', rows0 > 15 && rows1 === 1 && nav.length === 1 && nav[0] === 'Appearance', `${rows0} → ${rows1}, ${nav}`);
+    check('settings: search narrows to matching settings', rows0 > 1 && rows1 === 1 && nav.length === 1 && nav[0] === 'Reading', `${rows0} → ${rows1}, ${nav}`);
     const before = await page.evaluate(() => window.__reader.reader.getState().playing);
     await page.keyboard.press('Space');
     check('settings: typing in the overlay doesn’t reach the reader', (await page.evaluate(() => window.__reader.reader.getState().playing)) === before);
@@ -389,7 +389,7 @@ try {
   await page.keyboard.press('Space');
   s = await state();
   check('read aloud drives the words', spoken >= 1 && s.index > startIdx + 5, `${spoken} utterances, ${startIdx} → ${s.index}`);
-  check('pace readout shows while read aloud is on', await page.locator('.pace').isVisible());
+  check('pace readout stays hidden while the voice keeps the set pace', !(await page.locator('.pace').isVisible()));
   await page.keyboard.press('v');
 
   // natural voice: Kokoro in the browser on WebGPU (real model, real audio), then the voice server
@@ -543,7 +543,7 @@ try {
   await page.waitForFunction(() => window.__reader.clean.getState().profiles.some((p) => p.id === 'runner-haiku' && p.ready), null, { timeout: 10000 });
   await page.locator('.review-line select[aria-label="AI profile"]').selectOption('runner-haiku');
   await page.locator('.review-line select[aria-label="Where the marks go"]').selectOption('new');
-  await page.locator('.review-line .btn', { hasText: 'AI clean' }).click();
+  await page.locator('.review-line .btn', { hasText: 'Clean up with AI' }).click();
   // the Rules run left a "Done" too: wait for this run's, in a clean-up other than the Rules one
   await page.waitForFunction((rid) => { const c = window.__reader.clean.getState(); return c.cleanup?.id !== rid && !c.run.running && c.run.label !== 'Rules' && c.run.msg.startsWith('Done'); }, rulesId, { timeout: 15000 }).catch(() => {});
   const ai = await page.evaluate(() => { const c = window.__reader.clean.getState(); return { id: c.cleanup?.id, name: c.cleanup?.name, origin: c.cleanup?.origin, captions: c.map.list().filter((m) => m.category === 'caption').length }; });
@@ -562,7 +562,7 @@ try {
     && new globalThis.URL(page.url()).searchParams.get('c') === rulesId, page.url());
 
   // clean up with your own AI chat: make the prompt, paste a reply, import it into a new clean-up
-  await page.locator('.review-note .btn.link', { hasText: 'copy a prompt' }).click();
+  await page.locator('.review-note .btn.link', { hasText: 'Use your own AI chat' }).click();
   await page.locator('.chat-card').waitFor({ timeout: 5000 });
   const promptText = () => page.locator('.chat-prompt').innerText();
   const standard = await promptText();

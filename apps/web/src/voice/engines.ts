@@ -160,14 +160,14 @@ export function createEngines(host: VoiceHost, cal: CalibrationStore, opts: { sa
   const browser = new BrowserVoice(host, cal);
   // A passage that fails on WebGPU is made by the server, if there is one.
   const chains = {
-    web: new ChainSynth('kokoro-web', 'Natural voice · this device (WebGPU)', [webSynth, serverSynth]),
-    server: new ChainSynth('kokoro-server', 'Natural voice · voice server', [serverSynth]),
-    wasm: new ChainSynth('kokoro-wasm', 'Natural voice · this device (CPU, slower)', [wasmSynth]),
+    web: new ChainSynth('kokoro-web', 'Natural voice · this device', [webSynth, serverSynth]),
+    server: new ChainSynth('kokoro-server', 'Natural voice · your voice server', [serverSynth]),
+    wasm: new ChainSynth('kokoro-wasm', 'Natural voice · this device (slower)', [wasmSynth]),
   };
   const web = new KokoroVoice(chains.web, host, cal);
   const server = new KokoroVoice(chains.server, host, cal);
   const wasm = new KokoroVoice(chains.wasm, host, cal);
-  const recordWeb = new ChainSynth('kokoro-web', 'Natural voice · this device (WebGPU)', [webSynth]);
+  const recordWeb = new ChainSynth('kokoro-web', 'Natural voice · this device', [webSynth]);
   const savedSynth = new SavedSynth({
     live: opts.savedLive ?? (() => null), voices: KOKORO_VOICES,
     missingMessage: 'This part of the book isn’t saved yet, and no natural voice is available here to read it.',
@@ -208,9 +208,9 @@ export function autoEngine(e: Engines, skip: Set<string>): VoiceEngine {
 /** Why Automatic chose what it did (for Settings). */
 export function autoReason(e: Engines, chosen: VoiceEngine): string {
   if (chosen === e.saved) return 'a recording of this book is loaded';
-  if (chosen === e.web) return `WebGPU available${profile.adapter ? ` (${profile.adapter})` : ''}`;
-  if (chosen === e.server) return 'no WebGPU here; the voice server is reachable';
-  if (chosen === e.wasm) return `no WebGPU or voice server; pace ≤ ${WASM_AUTO_MAX_WPM} wpm`;
+  if (chosen === e.web) return 'this device can run it on its graphics card';
+  if (chosen === e.server) return 'your voice server is available';
+  if (chosen === e.wasm) return `it runs on this device at paces up to ${WASM_AUTO_MAX_WPM} wpm`;
   if (profile.webgpu === null) return 'checking this device…';
   return 'no natural voice available at this pace on this device';
 }

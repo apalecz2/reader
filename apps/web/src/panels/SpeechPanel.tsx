@@ -13,6 +13,7 @@ import {
 } from '../voice/savedSpeech';
 import { RENDER_LOAD_OPTIONS, useCpuPressure } from '../voice/systemLoad';
 import { LoadBar } from '../voice/voiceStatus';
+import { Details } from '../app/settingsUi';
 
 export function fmtBytes(b: number): string {
   if (b >= 1e9) return (b / 1e9).toFixed(2) + ' GB';
@@ -118,7 +119,7 @@ function NoRecording() {
   const voices = useKokoroVoices();
   const clear = new Set(rankVoices(Math.max(450, wpm), voices.map((o) => o.id)).slice(0, 4).map((x) => x.id));
   const speeds = SPLITS.map((x) => ({ ks: normalizeKs(x.split.kokoroCap), note: x.note }));
-  if (!speeds.some((x) => x.ks === ks)) speeds.push({ ks, note: 'Your reading speed-up' });
+  if (!speeds.some((x) => x.ks === ks)) speeds.push({ ks, note: 'Your current voice speed' });
   const mine = doc?.recordings.filter((r) => r.cleanupId === cleanupId) ?? [];
   const make = async () => {
     setBusy(true);
@@ -129,9 +130,12 @@ function NoRecording() {
   return (
     <>
       <p className="speech-note">
-        No recording is loaded. A new one reads {cleanupId ? <>the clean-up <b>{cleanupName ?? '…'}</b></> : 'the book as printed (no clean-up)'}.
-        It is made on this device and kept on the server, so any device can play it, stretched to your pace: one recording covers reading up to about 600 wpm clearly.
+        Record this book once, then listen at any pace on any of your devices.
+        {' '}It reads {cleanupId ? <>the clean-up <b>{cleanupName ?? '…'}</b></> : 'the book as printed'}.
       </p>
+      <Details>
+        <p className="speech-note">It’s made on this device and kept in your library. One recording stays clear up to about 600 wpm.</p>
+      </Details>
       <label className="row col">
         <span>Voice</span>
         <select value={voice} onChange={(e) => setVoice(e.target.value)}>
@@ -140,13 +144,13 @@ function NoRecording() {
         </select>
       </label>
       <label className="row col">
-        <span>Voice speed<small>How fast the voice speaks in the recording, before it’s stretched to your pace. Pauses aren’t recorded, so pause settings never need a new one.</small></span>
+        <span>Voice speed<Details><small>How fast the voice speaks before it’s matched to your pace. Pause settings don’t need a new recording.</small></Details></span>
         <select value={String(ks)} onChange={(e) => setKs(+e.target.value)}>
-          {speeds.map((x) => <option key={x.ks} value={x.ks}>Kokoro ×{x.ks.toFixed(2)} · {x.note}</option>)}
+          {speeds.map((x) => <option key={x.ks} value={x.ks}>{x.ks.toFixed(2)}× · {x.note}</option>)}
         </select>
       </label>
       <label className="row col">
-        <span>Quality<small>Size of a typical novel (90,000 words).</small></span>
+        <span>Quality<Details><small>Sizes are for a typical novel (90,000 words).</small></Details></span>
         <select value={format} onChange={(e) => set('voice', { savedFormat: e.target.value as ReturnType<typeof getSettings>['voice']['savedFormat'] })}>
           {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · about {novel(f.bytesPerWord)}</option>)}
         </select>
@@ -158,7 +162,7 @@ function NoRecording() {
           <div className="speech-list">
             {mine.map((r) => (
               <div key={r.id} className="speech-item">
-                <span>{kokoroVoiceLabel(r.voice)}<small>×{r.ks.toFixed(2)} · {formatLabel(r.format)} · {fmtBytes(r.bytes)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</small></span>
+                <span>{kokoroVoiceLabel(r.voice)}<small>{r.ks.toFixed(2)}× · {formatLabel(r.format)} · {fmtBytes(r.bytes)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</small></span>
                 <button className="btn" onClick={() => chooseRecording(r.id)}>Load</button>
               </div>
             ))}
@@ -189,7 +193,6 @@ function ThisBook() {
   const stats = store.meta.stats;
   // renderMs is time spent working: the rests between passages (Recording pace) add to it
   const wordsPerMin = stats && stats.renderMs > 0 ? (stats.words / (stats.renderMs / 60000)) * RENDER_DUTY[load] : 0;
-  const xrt = stats && stats.renderMs > 0 ? stats.audioS / (stats.renderMs / 1000) : 0;
   const left = progress.wordsTotal - progress.wordsDone;
   const perWord = progress.wordsDone ? bytes / progress.wordsDone : SAVED_FORMATS.find((f) => f.id === recording.format)?.bytesPerWord ?? 705;
   const state = renderer?.state ?? (progress.done && !left ? 'done' : 'idle');
@@ -206,7 +209,7 @@ function ThisBook() {
   return (
     <>
       <div className="row col stack">
-        <span>{kokoroVoiceLabel(recording.voice)}<small>Kokoro ×{recording.ks.toFixed(2)} · {formatLabel(recording.format)}{store.readOnly ? ' · read-only: the server can’t be reached' : ''}</small></span>
+        <span>{kokoroVoiceLabel(recording.voice)}<small>{recording.ks.toFixed(2)}× · {formatLabel(recording.format)}{store.readOnly ? ' · read-only: can’t reach your library' : ''}</small></span>
         <Coverage />
         <small>
           {done ? 'The whole book is recorded' : `${(pct * 100).toFixed(pct > 0 && pct < 0.1 ? 1 : 0)}% recorded`}
@@ -215,36 +218,33 @@ function ThisBook() {
       </div>
       <div className="row col stack">
         {running && info?.status === 'loading' && (
-          <><small>Loading the voice model to record with{info.progress != null ? ` · ${Math.round(info.progress * 100)}%` : '…'}</small><LoadBar value={info.progress ?? null} /></>
+          <><small>Loading the voice{info.progress != null ? ` · ${Math.round(info.progress * 100)}%` : '…'}</small><LoadBar value={info.progress ?? null} /></>
         )}
         {state === 'rendering' && (
           <small>
-            Recording with {renderer!.synth.label.replace(/^Natural voice · /, '')}
-            {xrt ? ` at ${xrt.toFixed(1)}× realtime` : ''}{wordsPerMin && left ? ` · about ${fmtDur((left / wordsPerMin) * 60)} left` : ''}.
-            {' '}It keeps going while you read or listen, as long as this tab stays open.
+            Recording{wordsPerMin && left ? ` · about ${fmtDur((left / wordsPerMin) * 60)} left` : ''}. Keep this tab open; you can read or listen meanwhile.
           </small>
         )}
         {state === 'rendering' && renderer!.strain > 0 && (
-          <small className="warn">The computer is busy, so recording has slowed down to leave it room.</small>
+          <small className="warn">Your computer is busy, so recording has slowed down.</small>
         )}
         {!running && !done && (pressure === 'serious' || pressure === 'critical') && (
-          <small className="warn">
-            The computer is under heavy load right now. Closing other heavy apps or tabs first keeps it responsive while recording;
-            {settings.voice.adaptiveLoad ? ' otherwise recording slows down to leave it room.' : ' or turn on “Slow down when the computer is busy” in the Voice view.'}
-          </small>
+          <small className="warn">Your computer is busy right now. Closing other apps first keeps things smooth while recording.</small>
         )}
         {state === 'paused' && <small>Paused. Everything recorded so far is kept.</small>}
         {state === 'error' && <small className="warn">Recording stopped: {renderer!.error}</small>}
         {state !== 'error' && !running && !done && progress.done === 0 && (
-          <small>
-            Records from where you are, then the rest of the book{wordsPerMin ? `, in about ${fmtDur((left / wordsPerMin) * 60)}` : ''}.
-            The voice model (about 2 GB of memory) is loaded while recording and freed when it stops.
-          </small>
+          <Details>
+            <small>
+              Records from where you are, then the rest of the book{wordsPerMin ? `, in about ${fmtDur((left / wordsPerMin) * 60)}` : ''}.
+              The voice uses about 2 GB of memory while recording.
+            </small>
+          </Details>
         )}
-        {unused > 0 && <small>{unused} recorded part{unused === 1 ? ' is' : 's are'} no longer read (the clean-up changed since).</small>}
+        {unused > 0 && <small>{unused} recorded part{unused === 1 ? ' is' : 's are'} out of date (the clean-up has changed).</small>}
         {!done && !store.readOnly && (
           <label className="row col">
-            <span>Recording pace<small>{RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.note}</small></span>
+            <span>Recording pace<Details><small>{RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.note}</small></Details></span>
             <select value={load} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof load })}>
               {RENDER_LOAD_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
@@ -269,7 +269,7 @@ export function SpeechPanel() {
   if (!savedSupported()) {
     return (
       <div className="settings">
-        <p className="speech-note">Recordings need a browser that can encode and decode Opus audio (a recent Chrome or Edge). This browser can still read aloud live.</p>
+        <p className="speech-note">Recording needs a recent Chrome or Edge. This browser can still read aloud.</p>
       </div>
     );
   }
