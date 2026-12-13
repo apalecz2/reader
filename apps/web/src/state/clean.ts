@@ -17,7 +17,7 @@ import { api, API, ApiError, useServer } from '../library/api';
 import { cache } from '../library/db';
 import { refreshDoc } from '../library/library';
 import { chooseCleanup, isSample, useSession } from './session';
-import { toast, useReader } from './reader';
+import { toast, toastError, useReader } from './reader';
 import { getSettings, useSettings } from './settings';
 
 /* ------------------------------------------------------------ store */
@@ -139,7 +139,7 @@ async function saveNow(map: SkipMap): Promise<void> {
       return;
     }
     useClean.setState({ save: 'unsaved' });
-    toast(`Couldn’t save the clean-up: ${(e as Error).message}`, 5000);
+    toastError(`Couldn’t save the clean-up: ${(e as Error).message}`, 5000);
   }
 }
 
@@ -151,9 +151,9 @@ async function keepAsCopy(c: CleanupInfo, json: SkipMapJSON) {
     const copy = await api.createCleanup(c.documentId, { name, origin: 'copy' });
     await api.saveCleanup(copy.id, copy.rev, json);
     void refreshDoc(c.documentId);
-    toast(`This clean-up was changed on another device: loaded its latest version. Your changes are kept as “${name}”.`, 7000);
+    toastError(`This clean-up was changed on another device: loaded its latest version. Your changes are kept as “${name}”.`, 7000);
   } catch (e) {
-    toast(`This clean-up was changed on another device, and your changes couldn’t be kept: ${(e as Error).message}`, 7000);
+    toastError(`This clean-up was changed on another device, and your changes couldn’t be kept: ${(e as Error).message}`, 7000);
   }
 }
 
@@ -189,7 +189,7 @@ async function load(book: Book | null, docId: string | null, cleanupId: string |
     void cache.putCleanup(c);
   } catch (e) {
     c = (e instanceof ApiError && e.offline) ? await cache.cleanup(cleanupId) ?? null : null;
-    if (!c) { toast(`Couldn’t load the clean-up: ${(e as Error).message}`, 5000); return; }
+    if (!c) { toastError(`Couldn’t load the clean-up: ${(e as Error).message}`, 5000); return; }
   }
   if (seq !== loadSeq || useReader.getState().book !== book) return;
   const map = new SkipMap(book, docId);
@@ -235,7 +235,8 @@ async function createAndLoad(name: string, origin: CleanupOrigin): Promise<SkipM
     }
     return null;
   } catch (e) {
-    toast(e instanceof ApiError && e.offline ? 'Making a clean-up needs the server, which can’t be reached.' : `Couldn’t make a clean-up: ${(e as Error).message}`, 5000);
+    if (e instanceof ApiError && e.offline) toast('Making a clean-up needs the server, which can’t be reached.', 5000);
+    else toastError(`Couldn’t make a clean-up: ${(e as Error).message}`, 5000);
     return null;
   }
 }
@@ -318,7 +319,7 @@ export async function runClean(o: { rulesOnly?: boolean; quiet?: boolean; into?:
     console.error(e);
     const msg = (e as Error).message || String(e);
     set({ running: false, error: msg, msg: '' });
-    if (!o.quiet) toast(`Clean-up failed: ${msg}`, 6000);
+    if (!o.quiet) toastError(`Clean-up failed: ${msg}`, 6000);
     return false;
   } finally {
     if (runCtl === ctl) runCtl = null;
@@ -371,7 +372,7 @@ export async function importSkipMap(file: File) {
     useClean.setState({ rev: useClean.getState().rev + 1 });
     recomputePlan();
   } catch (e) {
-    toast('Could not load: ' + (e as Error).message, 4000);
+    toastError('Could not load: ' + (e as Error).message, 4000);
   }
 }
 

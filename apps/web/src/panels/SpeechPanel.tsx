@@ -5,7 +5,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { KokoroVoice, kokoroVoiceLabel, normalizeKs, rankVoices, RENDER_DUTY, SAVED_FORMATS, SPLITS, type VoiceOption } from '@reader/voice';
 import * as player from '../player/player';
 import { useClean } from '../state/clean';
-import { toast, useReader } from '../state/reader';
+import { toast, toastError, useReader } from '../state/reader';
 import { chooseRecording, isSample, useSession } from '../state/session';
 import { getSettings, useSettings } from '../state/settings';
 import {
@@ -204,7 +204,7 @@ function ThisBook() {
 
   const save = () => { const why = startSaving(); if (why) toast(why, 5000); };
   const prune = async () => {
-    try { toast(`Removed ${await pruneRecording()} unused parts`, 2000); } catch (e) { toast(`Couldn’t remove them: ${(e as Error).message}`, 4000); }
+    try { toast(`Removed ${await pruneRecording()} unused parts`, 2000); } catch (e) { toastError(`Couldn’t remove them: ${(e as Error).message}`, 4000); }
   };
 
   return (

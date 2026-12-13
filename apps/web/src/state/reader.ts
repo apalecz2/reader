@@ -49,3 +49,8 @@ export function setIndexState(index: number, jump = false) {
 export function toast(text: string, ms = 1200) {
   notify({ text, ms });
 }
+
+/** A problem: stands out, and stays in the notification list. */
+export function toastError(text: string, ms?: number) {
+  notify({ text, ms, error: true });
+}

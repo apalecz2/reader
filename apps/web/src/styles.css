@@ -458,23 +458,35 @@ body.resizing { cursor: col-resize; user-select: none; }
 .sv-text p { margin: 0 0 .8em; }
 .sv-text span { cursor: pointer; border-radius: 4px; transition: background .12s; }
 .sv-text span.cur { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-/* notifications (state/notify.ts): an area that drops out of the header's bell, over the content, the
-   two one shape (the button's bottom edge opens into it). A new one peeks out alone; opened, all of them. */
-.notif { position: relative; flex: none; display: flex; }
+/* the status island (state/notify.ts, app/Notifications.tsx): a message shows as a pill centred just under
+   the header, over the content, inverted so it can't blend into the page, and in the danger colour for a
+   problem. Pressing it or the header's bell drops the list from the same spot. Both are placed against
+   the header (.topbar, .library-head), not the bell. */
+.topbar, .library-head { position: relative; }
+.notif { flex: none; display: flex; }
 .notif-btn { position: relative; }
-.notif.showing .notif-btn { z-index: 81; background: var(--surface); color: var(--text); border-color: var(--border); border-bottom-color: transparent;
-  border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-/* covers the area's top border under the button, so the two read as one */
-.notif.showing .notif-btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--surface); }
-.notices { position: absolute; z-index: 80; top: 100%; right: 0; width: min(360px, calc(100vw - 2 * var(--pad)));
+.notif-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
+.island-live { position: absolute; z-index: 82; top: calc(100% + 8px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.island { pointer-events: auto; position: relative; height: var(--control-h); max-width: min(420px, calc(100vw - 2 * var(--pad)));
+  display: flex; align-items: center; gap: 8px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--text); color: var(--surface); font: inherit; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .22); animation: island-in .18s ease-out; }
+.island.error { background: var(--danger); color: #fff; }
+.island.echo { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.island svg.ic { flex: none; width: 16px; height: 16px; }
+.island-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.island-pct { flex: none; opacity: .7; font-variant-numeric: tabular-nums; }
+.island .loadbar { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; background: color-mix(in srgb, currentColor 25%, transparent); }
+.notices { position: absolute; z-index: 80; top: calc(100% + 8px); left: 50%; margin-left: calc(min(420px, 100vw - 2 * var(--pad)) / -2); width: min(420px, calc(100vw - 2 * var(--pad)));
   max-height: min(70vh, 480px); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); border-top-right-radius: 0;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .14); }
-.notices:empty, .notif:not(.showing) .notices { display: none; }
-.notice { padding: 8px 6px 10px 14px; font-size: var(--fs-md); line-height: 1.35; animation: notice-in .18s ease-out; }
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .22); animation: notice-in .15s ease-out; }
+.notice { padding: 8px 6px 10px 14px; font-size: var(--fs-md); line-height: 1.35; border-left: 3px solid transparent; }
+.notice.error { border-left-color: var(--danger); }
 .notice + .notice { border-top: 1px solid var(--border); }
 .notice-empty { padding: 16px 14px; color: var(--muted); font-size: var(--fs-md); text-align: center; }
 .notice-line { --control-h: var(--control-h-sm); display: flex; align-items: flex-start; gap: 8px; }
+.notice-line > svg.ic { flex: none; width: 16px; height: 16px; margin-top: 6px; color: var(--danger); }
 .notice-line b { flex: 1; min-width: 0; padding-top: 5px; font-weight: 500; }
 .notice-line span { padding-top: 5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .notice-line .icon-btn { flex: none; border: 0; background: none; color: var(--muted); opacity: .7; }
@@ -483,16 +495,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .notice .loadbar { height: 3px; margin: 6px 8px 0 0; }
 .notice-detail { margin-top: 2px; padding-right: 8px; white-space: pre-line; color: var(--muted); font-size: var(--fs-sm); }
 @keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } }
-/* the HUD: a value you just changed, in the middle, gone in a moment; its size is a setting (reader.hudSize) */
-.hud { position: fixed; z-index: 81; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: calc(100vw - 32px); pointer-events: none;
-  padding: 8px 16px; border-radius: 12px; font-size: var(--fs-lg); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
-  background: var(--surface); background: color-mix(in srgb, var(--surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border: 1px solid var(--border); box-shadow: var(--shadow);
-  animation: hud-in .15s ease-out; }
-.hud.medium { padding: 12px 22px; border-radius: 14px; font-size: 19px; }
-.hud.large { padding: 16px 28px; border-radius: 18px; font-size: var(--fs-2xl); font-weight: 650; }
-@keyframes hud-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.94); } }
-@media (prefers-reduced-motion: reduce) { .notice, .hud { animation: none; } }
+@keyframes island-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .notices, .island { animation: none; } }
 .voice-status .loadbar { margin: 6px 0 2px; }
 
 /* ================================================================ playback controls (a bar along the bottom, or a panel) */

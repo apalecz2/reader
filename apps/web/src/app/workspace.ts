@@ -30,7 +30,7 @@
  */
 import type { DockviewApi, DockviewGroupPanel, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
-import { toast } from '../state/reader';
+import { toast, toastError } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 
 export type StaticPanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech' | 'voice';
@@ -428,7 +428,7 @@ export function applyPreset(name: string) {
   try {
     if (p.layout) {
       if (!loadLayout(api, p.layout)) {
-        toast(`The “${name}” layout couldn’t be loaded; using Read instead.`, 3000);
+        toastError(`The “${name}” layout couldn’t be loaded; using Read instead.`, 3000);
         build(api, BUILT_IN_PRESETS[0].spec!);
       }
     } else build(api, p.spec!);
@@ -635,7 +635,7 @@ export function showPanel(id: PanelId, toggle = false, into?: DockviewGroupPanel
     addPanel(api, id, { referenceGroup: group, direction: 'within' });
   } catch (e) {
     console.warn('Could not open panel', id, e);
-    toast('That panel couldn’t be placed; the layout was reset.', 2500);
+    toastError('That panel couldn’t be placed; the layout was reset.', 2500);
     resetLayout();
   }
 }

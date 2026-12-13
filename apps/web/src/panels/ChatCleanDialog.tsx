@@ -8,7 +8,7 @@ import {
 import { api } from '../library/api';
 import { showPanel } from '../app/workspace';
 import { importChatMarks, previewChatReply, useClean } from '../state/clean';
-import { toast, useReader } from '../state/reader';
+import { toast, toastError, useReader } from '../state/reader';
 import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
@@ -87,7 +87,7 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
 
   const getFile = async () => {
     if (!docId) return;
-    try { download(await api.file(docId), fileName || 'book'); } catch (e) { toast(`Couldn’t download the file: ${(e as Error).message}`, 4000); }
+    try { download(await api.file(docId), fileName || 'book'); } catch (e) { toastError(`Couldn’t download the file: ${(e as Error).message}`, 4000); }
   };
 
   const doImport = async () => {

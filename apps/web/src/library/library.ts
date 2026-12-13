@@ -5,7 +5,7 @@ import { loadFile, sha256Hex, type Book } from '@reader/core';
 import type { BookKind, Companion, CompanionCreate, DocumentInfo, DocumentUpload, ReadingPosition } from '@reader/shared';
 import { OpfsSegmentCache } from '@reader/voice';
 import { create } from 'zustand';
-import { toast, useReader } from '../state/reader';
+import { toast, toastError, useReader } from '../state/reader';
 import { api, ApiError, useServer } from './api';
 import { makeCover } from './covers';
 import { cache, positions } from './db';
@@ -41,7 +41,7 @@ export async function refreshLibrary(): Promise<void> {
     void cache.setDocs(docs);
     void OpfsSegmentCache.prune(docs.flatMap((d) => d.recordings.map((r) => r.id)));
   } catch (e) {
-    if (!(e instanceof ApiError) || !e.offline) toast(`Couldn’t load the library: ${(e as Error).message}`, 5000);
+    if (!(e instanceof ApiError) || !e.offline) toastError(`Couldn’t load the library: ${(e as Error).message}`, 5000);
     useLibrary.setState({ docs: await cache.docs(), cached: true });
   }
   void cache.legacyBooks().then((b) => useLibrary.setState({ legacy: b.filter((x) => x.stored !== false).length }));
@@ -113,7 +113,7 @@ export async function addFile(file: File): Promise<string | null> {
     return id;
   } catch (err) {
     console.error(err);
-    toast(`Couldn’t add “${file.name}”: ${(err as Error)?.message || err}`, 6000);
+    toastError(`Couldn’t add “${file.name}”: ${(err as Error)?.message || err}`, 6000);
     return null;
   } finally {
     useLibrary.setState({ adding: null });
@@ -126,7 +126,8 @@ async function guarded<T>(what: string, fn: () => Promise<T>): Promise<T | undef
   try {
     return await fn();
   } catch (e) {
-    toast(e instanceof ApiError && e.offline ? `${what} needs the server, which can’t be reached right now.` : `${what} failed: ${(e as Error).message}`, 5000);
+    if (e instanceof ApiError && e.offline) toast(`${what} needs the server, which can’t be reached right now.`, 5000);
+    else toastError(`${what} failed: ${(e as Error).message}`, 5000);
     return undefined;
   }
 }
@@ -254,7 +255,7 @@ export async function moveLegacyLibrary(): Promise<void> {
       await cache.removeLegacy(b.id);
       moved++;
     } catch (e) {
-      toast(`Couldn’t move “${b.title || b.name}”: ${(e as Error).message}`, 5000);
+      toastError(`Couldn’t move “${b.title || b.name}”: ${(e as Error).message}`, 5000);
       break;
     }
   }

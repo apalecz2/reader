@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../library/api';
 import { removeCompanion, renameCompanion } from '../library/library';
 import { regenerate, useSummaries } from '../state/companions';
-import { toast } from '../state/reader';
+import { toast, toastError } from '../state/reader';
 import { useSession } from '../state/session';
 import { Icon } from './icons';
 
@@ -97,7 +97,8 @@ function NoteEditor({ c }: { c: Companion }) {
       pending.current ??= body;
       if (e instanceof ApiError && e.status === 409) { setConflict(await api.companion(c.id).catch(() => null)); setState('unsaved'); return; }
       setState('error');
-      toast(e instanceof ApiError && e.offline ? 'The note will save when the server is back.' : `Couldn’t save the note: ${(e as Error).message}`, 4000);
+      if (e instanceof ApiError && e.offline) toast('The note will save when the server is back.', 4000);
+      else toastError(`Couldn’t save the note: ${(e as Error).message}`, 4000);
       timer.current = setTimeout(save, 5000);
     }
   };

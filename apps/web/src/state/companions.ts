@@ -10,7 +10,8 @@ import { attachFile, createCompanion } from '../library/library';
 import { ACCEPT } from '../library/pick';
 import { companionPanelId, showPanel } from '../app/workspace';
 import { bookBlocks, profileById, refreshProfiles, useClean } from './clean';
-import { toast, useReader } from './reader';
+import { toast, toastError, useReader } from './reader';
+import { dismiss, notify } from './notify';
 import { isSample, useSession } from './session';
 import { getSettings } from './settings';
 
@@ -95,16 +96,17 @@ async function runSummary(key: string, label: string, title: string, range: Word
   const text = await textOf(range);
   if (!text) { toast('There’s no text there to summarise.', 3000); return null; }
   setRunning(key, label);
-  toast(`Summarising ${label}…`, 2500);
+  notify({ id: `summary:${key}`, text: `Summarising ${label}`, progress: null, ms: 0 });
   try {
     const input: SummarizeInput = { title, text, profile: p.id };
     const r = await new ServerTransport({ base: API }).runTask<SummarizeResult>('summarize', input, {});
     return r.text;
   } catch (e) {
-    toast(`Summary failed: ${(e as Error).message || e}`, 6000);
+    toastError(`Summary failed: ${(e as Error).message || e}`, 6000);
     return null;
   } finally {
     setRunning(key, null);
+    dismiss(`summary:${key}`);
   }
 }
 
@@ -128,7 +130,7 @@ export async function regenerate(c: CompanionInfo, rev: number) {
   try {
     return { body, info: await api.saveCompanion(c.id, rev, body) };
   } catch (e) {
-    toast(`Couldn’t save the new summary: ${(e as Error).message}`, 5000);
+    toastError(`Couldn’t save the new summary: ${(e as Error).message}`, 5000);
     return null;
   }
 }

@@ -3,7 +3,7 @@
  * built-in sample, which is never stored. */
 import { configurePdf, loadFile, loadText, type Book } from '@reader/core';
 import { pause, savePosition } from '../player/player';
-import { setBookState, toast, useReader } from '../state/reader';
+import { setBookState, toast, toastError, useReader } from '../state/reader';
 import { api } from './api';
 import { positions } from './db';
 import { documentFile, flushPosition, refreshDoc, updateDoc } from './library';
@@ -59,7 +59,7 @@ export async function openDocument(id: string): Promise<boolean> {
     return true;
   } catch (err) {
     console.error(err);
-    toast(`Couldn’t open this book: ${(err as Error)?.message || err}`, 6000);
+    toastError(`Couldn’t open this book: ${(err as Error)?.message || err}`, 6000);
     return false;
   } finally {
     useReader.setState({ loading: null });

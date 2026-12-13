@@ -16,7 +16,7 @@ import { passageOrder, PASSAGES, shuffled, type Passage } from '../lab/passages'
 import { selfCheck, type CheckScore } from '../lab/scoring';
 import * as player from '../player/player';
 import { renderFocal } from '../reader/fixation';
-import { toast } from '../state/reader';
+import { toast, toastError } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { voiceEngines } from '../player/player';
 import { Icon } from './icons';
@@ -140,7 +140,7 @@ function Calibrate() {
       const r = await pb.current.promise;
       setSt((s) => (s ? { ...s, phase: 'check', actualWpm: cfg.engine ? r.actualWpm : null } : s));
     } catch (e) {
-      if ((e as Error).message !== 'stopped') toast((e as Error).message, 4000);
+      if ((e as Error).message !== 'stopped') toastError((e as Error).message, 4000);
       setSt((s) => (s ? { ...s, phase: 'ready' } : s));
     }
   };
@@ -296,7 +296,7 @@ function Compare() {
       }
       setRound((r) => (r ? { ...r, phase: 'pick' } : r));
     } catch (e) {
-      if ((e as Error).message !== 'stopped') toast((e as Error).message, 4000);
+      if ((e as Error).message !== 'stopped') toastError((e as Error).message, 4000);
       setRound((r) => (r ? { ...r, phase: 'ready' } : r));
     }
   };

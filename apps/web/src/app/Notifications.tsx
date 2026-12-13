@@ -1,19 +1,22 @@
-/* Where state/notify.ts's popups show. Notifications: a bell in the page's header whose area drops
- * out of it over the content, joined to the button: a new one peeks out on its own; the bell opens
- * it to all of them. The HUD: over everything, whichever page or panels are showing. */
+/* Where state/notify.ts's messages show: the status island, a pill centred just under the page's header
+ * (placed by CSS against the header, though it's mounted with the bell), in colours that stand out from
+ * the page: inverted, or the danger colour for a problem. Pressing it or the bell opens the list in the
+ * same spot: what's showing now, then the kept problems and background work. */
 import { useEffect, useRef } from 'react';
 import { dismiss, notify, setNoticesOpen, useNotices, type Notice } from '../state/notify';
-import { useSettings } from '../state/settings';
 import { LoadBar, useVoiceStatus } from '../voice/voiceStatus';
 import { Icon } from '../panels/icons';
 
-/** The bell and its area, for a page's header. */
+/** The island and its list, for a page's header. */
 export function Notifications() {
   const items = useNotices((s) => s.items);
   const log = useNotices((s) => s.log);
   const open = useNotices((s) => s.open);
+  const unseen = useNotices((s) => s.unseen);
   const ref = useRef<HTMLDivElement>(null);
-  const shown = open ? [...log].reverse() : items; // opened: newest on top
+  const live = items.at(-1);
+  // newest on top: what's showing now that isn't kept, then the kept ones
+  const list = [...log, ...items.filter((x) => !log.some((l) => l.id === x.id))].reverse();
   // a press anywhere else closes it
   useEffect(() => {
     if (!open) return;
@@ -22,26 +25,40 @@ export function Notifications() {
     return () => document.removeEventListener('pointerdown', fn);
   }, [open]);
   return (
-    <div ref={ref} className={'notif' + (open || items.length ? ' showing' : '')}
-      onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); setNoticesOpen(false); } }}>
+    <div ref={ref} className="notif" onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); setNoticesOpen(false); } }}>
       <button className={'icon-btn notif-btn' + (open ? ' active' : '')} title="Notifications" aria-label="Notifications"
         aria-expanded={open} onClick={() => setNoticesOpen(!open)}>
         <Icon name="bell" />
+        {unseen > 0 && <i className="notif-dot" aria-label={`${unseen} new problem${unseen === 1 ? '' : 's'}`} />}
       </button>
-      <div className={'notices' + (open ? ' open' : '')} role="status" aria-live="polite">
-        {shown.map((n) => <NoticeCard key={n.id} n={n} />)}
-        {open && !log.length && <div className="notice-empty">No notifications</div>}
+      <div role="status" aria-live="polite" className="island-live">
+        {live && !open && (
+          <button key={live.id} className={'island' + (live.error ? ' error' : '') + (live.id === 'hud' ? ' echo' : '')}
+            title={live.text} onClick={() => setNoticesOpen(true)}>
+            {live.error && <Icon name="info" />}
+            <span className="island-text">{live.text}</span>
+            {typeof live.progress === 'number' && <span className="island-pct">{Math.round(live.progress * 100)}%</span>}
+            {live.progress !== undefined && <LoadBar value={live.progress} />}
+          </button>
+        )}
       </div>
+      {open && (
+        <div className="notices">
+          {list.map((n) => <NoticeCard key={n.id} n={n} />)}
+          {!list.length && <div className="notice-empty">Nothing needs your attention</div>}
+        </div>
+      )}
     </div>
   );
 }
 
 function NoticeCard({ n }: { n: Notice }) {
   return (
-    <div className="notice">
+    <div className={'notice' + (n.error ? ' error' : '')}>
       <div className="notice-line">
+        {n.error && <Icon name="info" />}
         <b>{n.text}</b>
-        {n.progress != null && <span>{Math.round(n.progress * 100)}%</span>}
+        {typeof n.progress === 'number' && <span>{Math.round(n.progress * 100)}%</span>}
         <button className="icon-btn" aria-label="Dismiss" title="Dismiss" onClick={() => dismiss(n.id)}><Icon name="close" /></button>
       </div>
       {n.progress !== undefined && <LoadBar value={n.progress} />}
@@ -50,20 +67,12 @@ function NoticeCard({ n }: { n: Notice }) {
   );
 }
 
-/** The HUD, and the voice's loading notification: mounted once, whichever page shows. */
+/** What raises messages whichever page shows: mounted once. */
 export function GlobalPopups() {
-  const hud = useNotices((s) => s.hud);
-  const hudSize = useSettings((s) => s.settings.reader.hudSize);
-  return (
-    <>
-      <VoiceLoadingNotice />
-      {/* keyed so each change replays the pop-in */}
-      {hud && <div key={hud.seq} className={`hud ${hudSize}`} role="status" aria-live="polite">{hud.text}</div>}
-    </>
-  );
+  return <VoiceLoadingNotice />;
 }
 
-/** While the natural voice loads, a progress notification says so (pressing Play waits for it). */
+/** While the natural voice loads, a progress message says so (pressing Play waits for it). */
 function VoiceLoadingNotice() {
   const v = useVoiceStatus();
   const on = v.enabled && v.phase === 'loading';

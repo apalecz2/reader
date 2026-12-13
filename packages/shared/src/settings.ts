@@ -53,8 +53,6 @@ export const ReaderSettings = z.object({
   customThemes: z.array(z.unknown()).catch([])
     .transform((a) => a.flatMap((t) => { const r = CustomTheme.safeParse(t); return r.success ? [r.data] : []; })),
   keepAwake: z.boolean().catch(true),
-  /** Size of the centred pop-up that shows a value you just changed (text size, wpm, zoom). */
-  hudSize: z.enum(['small', 'medium', 'large']).catch('small'),
   /** Show explanatory notes and diagnostic details throughout the app (off: just the controls). */
   showDetails: z.boolean().catch(false),
   /** Show every voice setting (off: a quality preset and the voice, the rest set by the preset). */
