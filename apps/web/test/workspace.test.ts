@@ -41,4 +41,11 @@ describe('stored layouts', () => {
     expect(prepareLayout(layout({ type: 'branch', data: [leaf(['focal'])] }, { focal: panel('focal', 'original') }))).toBeNull();
     expect(prepareLayout(layout({ type: 'branch', data: [leaf(['ghost'])] }, { ghost: panel('ghost') }))).toBeNull();
   });
+
+  it('keeps companion tabs (any c: id, drawn by the companion component), not one under another component', () => {
+    const out = prepareLayout(layout({ type: 'branch', data: [leaf(['focal', 'c:Ab12Cd34', 'c:bogus000'])] },
+      { focal: panel('focal'), 'c:Ab12Cd34': panel('c:Ab12Cd34', 'companion'), 'c:bogus000': panel('c:bogus000', 'focal') })) as any;
+    expect(out.grid.root.data[0].data.views).toEqual(['focal', 'c:Ab12Cd34']);
+    expect(out.panels['c:Ab12Cd34']).toMatchObject({ contentComponent: 'companion', renderer: 'always', minimumWidth: 260 });
+  });
 });

@@ -23,16 +23,26 @@
  *   - the playback controls are shown one of two ways, never both: the controls bar pinned under
  *     the workspace (outside the layout, no tab header; toggled like VS Code's panel), or the
  *     Controls panel, which opens as a split under the active page. Other panels don't open into
- *     its group, and compact mode keeps it under the tabs.
+ *     its group, and compact mode keeps it under the tabs;
+ *   - a book's companions (summaries, notes, attached files) open as tabs too, many at once: their
+ *     panel id is `c:<companion id>`, all drawn by the 'companion' component. The layout is shared by
+ *     every book, so tabs of another book's companions close when a book is opened.
  */
-import type { DockviewApi, SerializedDockview } from 'dockview-react';
+import type { DockviewApi, DockviewGroupPanel, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast } from '../state/reader';
+import { isSample, useSession } from '../state/session';
 
-export type PanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech' | 'voice';
+export type StaticPanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech' | 'voice';
+/** A companion's tab. */
+export type CompanionPanelId = `c:${string}`;
+export type PanelId = StaticPanelId | CompanionPanelId;
+export const COMPANION_COMPONENT = 'companion';
+export const isCompanionPanel = (id: string): id is CompanionPanelId => id.startsWith('c:');
+export const companionPanelId = (companionId: string): CompanionPanelId => `c:${companionId}`;
 
 export interface PanelDef {
-  id: PanelId;
+  id: StaticPanelId;
   title: string;
   /** Where it opens when added on its own. */
   defaultPosition: 'left' | 'right' | 'center' | 'below';
@@ -46,7 +56,7 @@ export interface PanelDef {
 /** A preset places panels in a simple structure; dockview serializes the real layout. */
 export interface PresetSpec {
   /** Columns left→right; each column is a list of tab-grouped panels (first is active). */
-  columns: { panels: PanelId[]; size?: number }[];
+  columns: { panels: StaticPanelId[]; size?: number }[];
 }
 
 export interface Preset {
@@ -186,11 +196,19 @@ let panelDefs: Record<string, PanelDef> = {};
 export function setPanelDefs(defs: PanelDef[]) { panelDefs = Object.fromEntries(defs.map((d) => [d.id, d])); }
 const ORDER = (): string[] => Object.keys(panelDefs);
 
+const companionTitle = (id: CompanionPanelId) => useSession.getState().doc?.companions?.find((c) => `c:${c.id}` === id)?.title ?? 'Companion';
+/** A panel's definition: registered, or made up for a companion's tab. */
+function def(id: string): { title: string; minWidth?: number; minHeight?: number; size?: number } | undefined {
+  if (panelDefs[id]) return panelDefs[id];
+  if (isCompanionPanel(id)) return { title: companionTitle(id), minWidth: 260, minHeight: 200 };
+  return undefined;
+}
+
 /* ------------------------------------------------------------ panel options */
 function panelOptions(id: PanelId) {
-  const d = panelDefs[id];
+  const d = def(id);
   return {
-    id, component: id, title: d?.title ?? id,
+    id, component: isCompanionPanel(id) ? COMPANION_COMPONENT : id, title: d?.title ?? id,
     renderer: 'always' as const,
     minimumWidth: d?.minWidth ?? 200,
     minimumHeight: d?.minHeight ?? 140,
@@ -227,7 +245,8 @@ export function prepareLayout(layout: SerializedDockview, known: string[] = ORDE
   let json: Json;
   try { json = JSON.parse(JSON.stringify(layout)); } catch { return null; }
   if (!json || typeof json !== 'object' || !json.grid?.root || !json.panels || typeof json.panels !== 'object') return null;
-  const ok = (id: string) => known.includes(id) && json.panels[id]?.contentComponent === id;
+  const ok = (id: string) => (known.includes(id) && json.panels[id]?.contentComponent === id)
+    || (isCompanionPanel(id) && json.panels[id]?.contentComponent === COMPANION_COMPONENT);
   const fixGroup = (data: Json): boolean => {
     if (!data || !Array.isArray(data.views)) return false;
     data.views = data.views.filter((v: string) => ok(v));
@@ -258,7 +277,7 @@ export function prepareLayout(layout: SerializedDockview, known: string[] = ORDE
   if (!used.size) return null;
   const panels: Json = {};
   for (const id of used) {
-    const d = panelDefs[id];
+    const d = def(id);
     panels[id] = {
       ...json.panels[id],
       title: d?.title ?? json.panels[id].title,
@@ -278,6 +297,7 @@ function loadLayout(api: DockviewApi, layout: SerializedDockview | null | undefi
   try {
     // panels open before and after keep their content (no remount, no flicker)
     quietly(() => api.fromJSON(ready, { reuseExistingPanels: true }));
+    syncCompanionTabs();
     return api.panels.length > 0;
   } catch (e) {
     console.warn('Stored layout could not be loaded', e);
@@ -333,7 +353,9 @@ function foldIntoOneGroup(api: DockviewApi) {
   const bars = all.filter((p) => isBar(p.id));
   const active = api.activePanel && !isBar(api.activePanel.id) ? api.activePanel.id : undefined;
   const order = ORDER();
-  panels.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  // registered panels in their order, then companions as they were
+  const rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  panels.sort((a, b) => rank(a.id) - rank(b.id));
   quietly(() => {
     const docked = panels.find((p) => p.group.api.location.type === 'grid');
     let target = (api.getPanel('focal')?.group.api.location.type === 'grid' ? api.getPanel('focal')!.group : docked?.group) ?? null;
@@ -561,10 +583,24 @@ export function persistLayout() {
 }
 
 /* ------------------------------------------------------------ opening panels */
-/** Open a panel (or focus it if open). With `toggle`, close it when it's already the active tab. */
-export function showPanel(id: PanelId, toggle = false) {
+/** Open a panel (or focus it if open). With `toggle`, close it when it's already the active tab.
+ *  With `into`, it opens as a tab in that group (one open elsewhere moves there), a side view too. */
+export function showPanel(id: PanelId, toggle = false, into?: DockviewGroupPanel) {
   const { api, homes } = useWorkspace.getState();
-  if (!api || !panelDefs[id]) return;
+  if (!api || !def(id)) return;
+  if (into && !isBar(id)) {
+    try {
+      if (isSideView(id)) setHome(id, 'tab');
+      const existing = api.getPanel(id);
+      if (existing && existing.group !== into) existing.api.moveTo({ group: into, position: 'center' });
+      else if (!existing) addPanel(api, id, { referenceGroup: into, direction: 'within' });
+      api.getPanel(id)?.api.setActive();
+    } catch (e) {
+      console.warn('Could not open panel', id, e);
+      toast('That couldn’t be opened there.', 2500);
+    }
+    return;
+  }
   // a side view that lives in the side bar opens there
   if (isSideView(id) && homes[id] === 'side' && !api.getPanel(id)) { showSide(id, toggle); return; }
   try {
@@ -582,7 +618,7 @@ export function showPanel(id: PanelId, toggle = false) {
     if (isBar(id)) {
       const under = ok(active) ? active : ok(focalGroup) ? focalGroup : api.panels.find((p) => ok(p.group))?.group;
       const p = addPanel(api, id, under ? { referenceGroup: under, direction: 'below' } : undefined);
-      const h = panelDefs[id]?.size;
+      const h = def(id)?.size;
       if (h && under) p.group.api.setSize({ height: h });
       if (useWorkspace.getState().compact) foldIntoOneGroup(api);
       return;
@@ -607,6 +643,29 @@ export function showPanel(id: PanelId, toggle = false) {
 export function isPanelOpen(id: PanelId): boolean {
   return !!useWorkspace.getState().api?.getPanel(id);
 }
+
+/* ------------------------------------------------------------ companions' tabs */
+/** Companion tabs follow the open book: another book's close (quietly: the user didn't close them),
+ *  and the rest take their current titles. Not while the book is still loading (its companions
+ *  aren't known yet), and not for a cached copy listed before companions existed. */
+export function syncCompanionTabs() {
+  const { api } = useWorkspace.getState();
+  const { docId, doc } = useSession.getState();
+  if (!api || !docId) return;
+  const list = doc?.companions;
+  if (doc && !list) return;
+  if (!doc && !isSample()) return;
+  const titles = new Map((list ?? []).map((c) => [companionPanelId(c.id), c.title]));
+  quietly(() => {
+    for (const p of [...api.panels]) {
+      if (!isCompanionPanel(p.id)) continue;
+      const title = titles.get(p.id);
+      if (title === undefined) p.api.close();
+      else if (p.title !== title) p.api.setTitle(title);
+    }
+  });
+}
+useSession.subscribe((s, prev) => { if (s.doc !== prev.doc || s.docId !== prev.docId) syncCompanionTabs(); });
 
 /* ------------------------------------------------------------ the controls: bar or panel */
 /** Show or hide the controls bar under the workspace. Showing it closes the Controls panel. */

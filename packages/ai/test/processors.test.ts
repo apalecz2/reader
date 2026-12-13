@@ -225,3 +225,17 @@ describe('transports', () => {
     expect(got).toEqual([{ id: '1', data: '{"a":1}' }, { id: '2', event: 'x', data: '{"b":\n2}' }]);
   });
 });
+
+describe('summarize task', () => {
+  it('asks the profile’s model once with the text, and returns its trimmed reply', async () => {
+    const { registerProvider, summarize } = await import('../src');
+    const model = new Scripted([new ModelError('busy'), R({ text: '  # Gist\n- a point \n', usage: { input_tokens: 10, output_tokens: 4 } })]);
+    registerProvider('fake', () => model);
+    const env = { profile: (id: string) => (id === 'p' ? { id: 'p', label: 'P', type: 'fake' as never } : undefined) };
+    const r = await summarize.run({ title: 'Ch 1', text: 'Once upon a time.', profile: 'p' }, new RunContext(), env);
+    expect(r.text).toBe('# Gist\n- a point');
+    expect(r.usage).toMatchObject({ calls: 1, input_tokens: 10 });
+    expect(model.sent.at(-1)![1].content).toContain('Once upon a time.');
+    await expect(summarize.run({ title: '', text: 'x', profile: 'nope' }, new RunContext(), env)).rejects.toThrow(/unknown AI profile/);
+  });
+});

@@ -96,7 +96,7 @@ describe('server AI jobs', () => {
     await expect(transport().runTask('skip-clean', { doc: { kind: 'pdf' } })).rejects.toThrow('invalid input');
     await expect(transport().runTask('skip-clean', { doc: DOC, prefs: {}, profile: 'off' })).rejects.toThrow('unreachable');
     await expect(transport().runTask('skip-clean', { doc: DOC, prefs: {}, profile: 'nope' })).rejects.toThrow('unknown AI profile');
-    await expect(transport().runTask('summarize', {})).rejects.toThrow('not available');
+    await expect(transport().runTask('summarize', {})).rejects.toThrow('invalid input');
   });
 
   it('cancels a running job', async () => {

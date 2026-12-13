@@ -103,6 +103,48 @@ export const RecordingIndex = z.object({
 });
 export type RecordingIndex = z.infer<typeof RecordingIndex>;
 
+/** Companion documents: things kept beside a book and opened as tabs. A summary (AI, over a range of
+ *  words), a note (the user's own text) or an attached file (stored like a book's, by its SHA-256). */
+export const CompanionKind = z.enum(['summary', 'note', 'file']);
+export type CompanionKind = z.infer<typeof CompanionKind>;
+
+export const WordRange = z.object({ w0: z.number().int().min(0), w1: z.number().int().min(0) });
+export type WordRange = z.infer<typeof WordRange>;
+
+export const CompanionInfo = z.object({
+  id: z.string(),
+  documentId: z.string(),
+  kind: CompanionKind,
+  title: z.string(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  /** Bumped on every save of the body: a save must name the rev it started from. */
+  rev: z.number().int(),
+  /** An attached file: its SHA-256 and kind (null otherwise). */
+  sha256: z.string().nullable(),
+  fileKind: BookKind.nullable(),
+  /** A summary: the words it covers (null otherwise). */
+  scope: WordRange.nullable(),
+});
+export type CompanionInfo = z.infer<typeof CompanionInfo>;
+
+/** A companion with its text (a note's or a summary's; '' for a file). */
+export const Companion = CompanionInfo.extend({ body: z.string() });
+export type Companion = z.infer<typeof Companion>;
+
+/** Notes and summaries stay well under this. */
+export const COMPANION_BODY_MAX = 1_000_000;
+
+export const CompanionCreate = z.object({
+  kind: CompanionKind,
+  title: z.string().min(1).max(200),
+  body: z.string().max(COMPANION_BODY_MAX).default(''),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  fileKind: BookKind.optional(),
+  scope: WordRange.optional(),
+}).refine((c) => (c.kind === 'file') === !!(c.sha256 && c.fileKind), { message: 'a file companion needs sha256 and fileKind (and only a file has them)' });
+export type CompanionCreate = z.input<typeof CompanionCreate>;
+
 /** A document as the library lists it. */
 export const DocumentInfo = DocumentUpload.extend({
   id: z.string(),
@@ -116,6 +158,7 @@ export const DocumentInfo = DocumentUpload.extend({
   lastRecordingId: z.string().nullable(),
   cleanups: z.array(CleanupInfo),
   recordings: z.array(RecordingInfo),
+  companions: z.array(CompanionInfo),
 });
 export type DocumentInfo = z.infer<typeof DocumentInfo>;
 

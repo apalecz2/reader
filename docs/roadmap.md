@@ -11,7 +11,7 @@ decisions that changed the original plan and the work still to do.
 | 4 | Comprehension tools: Voice Lab, speed profile, reading options | Done |
 | 5 | Caching and offline use | Partly: recordings, read-only device cache |
 | 6 | ~~Accounts, sync, managed AI~~ Replaced by one home server (library, AI through claude-runner) | Done |
-| 7 | Summaries, quizzes, later features | Not started |
+| 7 | Summaries, quizzes, later features | Started: companions (summaries, notes, files) |
 
 ## Decisions that changed the plan
 
@@ -54,7 +54,8 @@ open source, server-side phonemes, or a permissive G2P.
 - [ ] Backup and restore as a zip.
 
 **Later (Phase 7)**
-- [ ] Summaries: a `summarize` task (id reserved), a Summary panel, a "Study" preset.
+- [x] Companions: summaries (the `summarize` task), notes and attached files per book, opened as tabs from any group's "+" menu.
+- [ ] A "Study" preset; markdown rendering for summaries.
 - [ ] Quizzes: a `quiz` task over chapter ranges, feeding the speed profile.
 - [ ] Better multi-column PDF layout.
 - [ ] Non-English voices (phonemizer data, clarity data and Lab passages are English only).

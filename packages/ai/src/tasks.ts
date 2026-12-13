@@ -1,12 +1,13 @@
 /* The task registry. Callers run a task by id with an input; where it runs (a reader
  * server job, or in-process for the eval script and tests) is the transport's business. New AI features (summaries,
  * quizzes) register a task here: input schema, run function. */
-import { SkipCleanInput, SkipCleanResult, type AIProfile, type TaskId } from '@reader/shared';
+import { SkipCleanInput, SkipCleanResult, SummarizeInput, SummarizeResult, type AIProfile, type TaskId } from '@reader/shared';
 import type { z } from 'zod';
-import { ModelError, RunContext } from './base';
+import { ModelError, retry, RunContext } from './base';
 import { Doc } from './doc';
 import { knownFromClient, runPipeline } from './pipeline';
 import { buildModel, buildProcessor, type BuildEnv } from './profiles';
+import { SUMMARY_SYSTEM, summaryPrompt } from './prompts';
 
 /** What a task needs from where it runs: the profiles available there and how to build them. */
 export interface TaskEnv extends BuildEnv {
@@ -50,3 +51,22 @@ export const skipClean: AITask<SkipCleanInput, SkipCleanResult> = {
   },
 };
 registerTask(skipClean);
+
+export const summarize: AITask<SummarizeInput, SummarizeResult> = {
+  id: 'summarize',
+  input: SummarizeInput,
+  async run(input, ctx, env) {
+    const model = buildModel(need(env, input.profile), env);
+    ctx.emit('progress', { done: 0, total: 1, msg: `${model.name}: summarising` });
+    const reply = await retry(() => {
+      ctx.check();
+      return model.chat([{ role: 'system', content: SUMMARY_SYSTEM }, { role: 'user', content: summaryPrompt(input.title, input.text) }], { ctx });
+    }, ctx);
+    ctx.addUsage(reply.usage);
+    const text = reply.text.trim();
+    if (!text) throw new ModelError('the model returned an empty summary', true);
+    ctx.emit('progress', { done: 1, total: 1, msg: `${model.name}: done` });
+    return { text, usage: { ...ctx.usage } };
+  },
+};
+registerTask(summarize);

@@ -89,7 +89,18 @@ export const SkipCleanResult = z.object({
 });
 export type SkipCleanResult = z.infer<typeof SkipCleanResult>;
 
-/** Registered task ids. 'summarize' is reserved (Phase 7). */
+/** Summarize a stretch of a book (the client cuts the text: a chapter or the whole book). */
+export const SummarizeInput = z.object({
+  title: z.string().max(1000),
+  text: z.string().min(1).max(4_000_000),
+  profile: z.string(),
+});
+export type SummarizeInput = z.infer<typeof SummarizeInput>;
+
+export const SummarizeResult = z.object({ text: z.string(), usage: UsageTotals });
+export type SummarizeResult = z.infer<typeof SummarizeResult>;
+
+/** Registered task ids. */
 export const TaskId = z.enum(['skip-clean', 'summarize']);
 export type TaskId = z.infer<typeof TaskId>;
 

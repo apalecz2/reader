@@ -8,8 +8,11 @@ import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Icon } from '../panels/icons';
 import { PANEL_DEFS, SIDE_COMPONENTS, SIDE_ICONS } from './panels';
 import { DetailsToggle } from './settingsUi';
+import { Select } from './Select';
+import { attach, newNote, openCompanion, summarize } from '../state/companions';
+import { isSample, useSession } from '../state/session';
 import {
-  activateView, isSideView, moveToTab, setSideOpen, setSideWidth, showSide, SIDE_MIN, SIDE_VIEWS, useWorkspace, type SideViewId,
+  activateView, companionPanelId, isSideView, moveToTab, setSideOpen, setSideWidth, showPanel, showSide, SIDE_MIN, SIDE_VIEWS, useWorkspace, type SideViewId,
 } from './workspace';
 
 const titleOf = (id: string) => PANEL_DEFS.find((d) => d.id === id)?.title ?? id;
@@ -92,6 +95,59 @@ export function TabActions({ activePanel }: IDockviewHeaderActionsProps) {
   return (
     <div className="tab-actions">
       <button className="icon-btn small" title="Move to the side bar" aria-label="Move to the side bar" onClick={() => showSide(id)}><Icon name="toSide" /></button>
+    </div>
+  );
+}
+
+const KIND_ICON = { summary: 'Summary', note: 'Note', file: 'File' } as const;
+const NEW: Record<string, (g: IDockviewHeaderActionsProps['group']) => void> = {
+  'new:note': (g) => void newNote(g),
+  'new:chapter': (g) => void summarize('chapter', g),
+  'new:book': (g) => void summarize('book', g),
+  'new:file': (g) => attach(g),
+};
+
+/** After a group's last tab: open any tab here. A view or companion open elsewhere moves here; one
+ *  in the side bar comes out of it as a tab. */
+export function AddTab({ group, containerApi }: IDockviewHeaderActionsProps) {
+  const companions = useSession((s) => (isSample() ? null : s.doc?.companions ?? null));
+  // the "open" marks follow panels opened, closed and moved anywhere
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const subs = [containerApi.onDidAddPanel, containerApi.onDidRemovePanel, containerApi.onDidMovePanel].map((on) => on(() => bump((n) => n + 1)));
+    return () => subs.forEach((d) => d.dispose());
+  }, [containerApi]);
+  // the Controls panel is a bar under a page, not a tab
+  if (group.panels.some((p) => p.id === 'controls')) return null;
+  const open = (id: string) => !!containerApi.getPanel(id);
+  const mark = (id: string) => (group.panels.some((p) => p.id === id) ? ' · here' : open(id) ? ' · open' : '');
+  return (
+    <div className="tab-actions add-tab-wrap">
+      <Select icon="plus" className="add-tab" value="" title="Open a tab here" aria-label="Open a tab here"
+        onChange={(e) => {
+          const v = e.target.value;
+          if (NEW[v]) NEW[v](group);
+          else if (v.startsWith('c:')) openCompanion(v.slice(2), group);
+          else if (v) showPanel(v as Parameters<typeof showPanel>[0], false, group);
+        }}>
+        <option value="" hidden>{''}</option>
+        <optgroup label="Views">
+          {PANEL_DEFS.filter((d) => d.id !== 'controls').map((d) => <option key={d.id} value={d.id}>{d.title + mark(d.id)}</option>)}
+        </optgroup>
+        {companions && companions.length > 0 && (
+          <optgroup label="This book">
+            {companions.map((c) => <option key={c.id} value={companionPanelId(c.id)}>{`${c.title} (${KIND_ICON[c.kind]})` + mark(companionPanelId(c.id))}</option>)}
+          </optgroup>
+        )}
+        {companions && (
+          <optgroup label="New">
+            <option value="new:note">Note</option>
+            <option value="new:chapter">Summary of this chapter (AI)</option>
+            <option value="new:book">Summary of the book (AI)</option>
+            <option value="new:file">Attach a file…</option>
+          </optgroup>
+        )}
+      </Select>
     </div>
   );
 }

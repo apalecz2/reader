@@ -4,6 +4,8 @@
  *   <data>/docs/<docId>/rec/<recId>/<key>.seg one recording segment (packages/voice packSegment,
  *                                             stored as is)
  *
+ *   <data>/files/<sha256>                     also an attached companion's file (shared if the same)
+ *
  * The server never parses books or audio: the browser does, and sends what it found. */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -11,7 +13,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  ID_RE, type Cleanup, type CleanupCreate, type CleanupInfo, type DocumentCreate, type DocumentInfo, type DocumentPatch, type RecordingCreate,
+  ID_RE, type Cleanup, type CleanupCreate, type CleanupInfo, type Companion, type CompanionCreate, type CompanionInfo, type DocumentCreate, type DocumentInfo, type DocumentPatch, type RecordingCreate,
   type RecordingIndex, type RecordingInfo,
 } from '@reader/shared';
 import { openDb } from './db';
@@ -46,6 +48,16 @@ const cleanupInfo = (r: Row): CleanupInfo => ({
   id: r.id, documentId: r.document_id, name: r.name, origin: r.origin,
   createdAt: r.created_at, updatedAt: r.updated_at, rev: r.rev, marks: r.marks,
 });
+
+function companionInfo(r: Row): CompanionInfo {
+  let scope: CompanionInfo['scope'] = null;
+  try { scope = r.scope ? JSON.parse(r.scope) : null; } catch { /* damaged */ }
+  return {
+    id: r.id, documentId: r.document_id, kind: r.kind, title: r.title, createdAt: r.created_at, updatedAt: r.updated_at,
+    rev: r.rev, sha256: r.sha256 ?? null, fileKind: r.file_kind ?? null, scope,
+  };
+}
+const COMPANION_COLS = 'id, document_id, kind, title, sha256, file_kind, scope, created_at, updated_at, rev';
 
 function recordingInfo(r: Row): RecordingInfo {
   let meta: Row = {};
@@ -103,7 +115,9 @@ export class Library {
     const cleanups = this.db.prepare('SELECT id, document_id, name, origin, created_at, updated_at, rev, marks FROM cleanups ORDER BY created_at').all() as Row[];
     const recs = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
       FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id GROUP BY r.id ORDER BY r.created_at`).all() as Row[];
-    return docs.map((d) => this.docInfo(d, cleanups.filter((c) => c.document_id === d.id), recs.filter((r) => r.document_id === d.id)));
+    const comps = this.db.prepare(`SELECT ${COMPANION_COLS} FROM companions ORDER BY created_at`).all() as Row[];
+    return docs.map((d) => this.docInfo(d, cleanups.filter((c) => c.document_id === d.id), recs.filter((r) => r.document_id === d.id),
+      comps.filter((c) => c.document_id === d.id)));
   }
 
   get(id: string): DocumentInfo {
@@ -111,10 +125,11 @@ export class Library {
     const cleanups = this.db.prepare('SELECT id, document_id, name, origin, created_at, updated_at, rev, marks FROM cleanups WHERE document_id = ? ORDER BY created_at').all(id) as Row[];
     const recs = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
       FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id WHERE r.document_id = ? GROUP BY r.id ORDER BY r.created_at`).all(id) as Row[];
-    return this.docInfo(d, cleanups, recs);
+    const comps = this.db.prepare(`SELECT ${COMPANION_COLS} FROM companions WHERE document_id = ? ORDER BY created_at`).all(id) as Row[];
+    return this.docInfo(d, cleanups, recs, comps);
   }
 
-  private docInfo(d: Row, cleanups: Row[], recs: Row[]): DocumentInfo {
+  private docInfo(d: Row, cleanups: Row[], recs: Row[], comps: Row[]): DocumentInfo {
     let toc: DocumentInfo['toc'] = [];
     try { toc = JSON.parse(d.toc); } catch { /* keep empty */ }
     return {
@@ -122,7 +137,7 @@ export class Library {
       addedAt: d.added_at, lastOpened: d.last_opened, finishedAt: d.finished_at ?? null,
       position: d.pos_index == null ? null : { index: d.pos_index, at: d.pos_at ?? 0 },
       lastCleanupId: d.last_cleanup_id ?? null, lastRecordingId: d.last_recording_id ?? null,
-      cleanups: cleanups.map(cleanupInfo), recordings: recs.map(recordingInfo),
+      cleanups: cleanups.map(cleanupInfo), recordings: recs.map(recordingInfo), companions: comps.map(companionInfo),
     };
   }
 
@@ -182,10 +197,17 @@ export class Library {
 
   async remove(id: string): Promise<void> {
     const d = this.docRow(id);
+    const files = (this.db.prepare('SELECT sha256 FROM companions WHERE document_id = ? AND sha256 IS NOT NULL').all(id) as Row[]).map((r) => r.sha256 as string);
     this.db.prepare('DELETE FROM documents WHERE id = ?').run(id);
     await rm(this.docDir(id), { recursive: true, force: true });
-    // the file goes with its last document
-    if (!this.db.prepare('SELECT 1 FROM documents WHERE sha256 = ?').get(d.sha256)) await rm(this.filePath(d.sha256), { force: true });
+    for (const sha of new Set([d.sha256 as string, ...files])) await this.dropFileIfUnused(sha);
+  }
+
+  /** A file goes once no document or attached companion uses it. */
+  private async dropFileIfUnused(sha: string) {
+    if (this.db.prepare('SELECT 1 FROM documents WHERE sha256 = ?').get(sha)) return;
+    if (this.db.prepare('SELECT 1 FROM companions WHERE sha256 = ?').get(sha)) return;
+    await rm(this.filePath(sha), { force: true });
   }
 
   /* ------------------------------------------------------------- clean-ups */
@@ -239,6 +261,55 @@ export class Library {
       this.db.prepare('UPDATE documents SET last_recording_id = NULL WHERE last_recording_id = ?').run(r.id);
       await rm(this.recDir(c.document_id, r.id), { recursive: true, force: true });
     }
+  }
+
+  /* ------------------------------------------------------------ companions */
+
+  private companionRow(mid: string): Row {
+    const r = ID_RE.test(mid) ? this.db.prepare('SELECT * FROM companions WHERE id = ?').get(mid) as Row | undefined : undefined;
+    if (!r) throw new NotFound('companion');
+    return r;
+  }
+
+  getCompanion(mid: string): Companion {
+    const r = this.companionRow(mid);
+    return { ...companionInfo(r), body: r.body };
+  }
+
+  createCompanion(docId: string, c: CompanionCreate): Companion {
+    this.docRow(docId);
+    if (c.sha256 && !this.hasFile(c.sha256)) throw new Conflict('upload the file first');
+    const now = this.now();
+    const id = insertWithId((id) => this.db.prepare(`INSERT INTO companions (id, document_id, kind, title, body, sha256, file_kind, scope, created_at, updated_at, rev)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).run(id, docId, c.kind, c.title, c.body ?? '', c.sha256 ?? null, c.fileKind ?? null,
+      c.scope ? JSON.stringify(c.scope) : null, now, now));
+    return this.getCompanion(id);
+  }
+
+  /** Save the body; `rev` must be the current one (another device may have saved since). */
+  saveCompanion(mid: string, rev: number, body: string): CompanionInfo {
+    const r = this.db.prepare('UPDATE companions SET body = ?, rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?').run(body, this.now(), mid, rev);
+    if (!r.changes) throw new Conflict('this was changed elsewhere', companionInfo(this.companionRow(mid)));
+    return companionInfo(this.companionRow(mid));
+  }
+
+  renameCompanion(mid: string, title: string): CompanionInfo {
+    this.companionRow(mid);
+    this.db.prepare('UPDATE companions SET title = ?, updated_at = ? WHERE id = ?').run(title, this.now(), mid);
+    return companionInfo(this.companionRow(mid));
+  }
+
+  /** An attached companion's file (it may be missing). */
+  companionFile(mid: string): string {
+    const r = this.companionRow(mid);
+    if (!r.sha256) throw new NotFound('file');
+    return this.filePath(r.sha256);
+  }
+
+  async removeCompanion(mid: string): Promise<void> {
+    const r = this.companionRow(mid);
+    this.db.prepare('DELETE FROM companions WHERE id = ?').run(mid);
+    if (r.sha256) await this.dropFileIfUnused(r.sha256);
   }
 
   /* ------------------------------------------------------------ recordings */

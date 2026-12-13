@@ -2,7 +2,7 @@
  * Every call reports whether the server answered, so the app can tell "offline" apart
  * from a refusal. */
 import type {
-  Cleanup, CleanupCreate, CleanupInfo, DocumentCreate, DocumentInfo, DocumentPatch, RecordingCreate, RecordingIndex, RecordingInfo,
+  Cleanup, CleanupCreate, CleanupInfo, Companion, CompanionCreate, CompanionInfo, DocumentCreate, DocumentInfo, DocumentPatch, RecordingCreate, RecordingIndex, RecordingInfo,
 } from '@reader/shared';
 import { create } from 'zustand';
 
@@ -88,6 +88,13 @@ export const api = {
   },
   renameCleanup: (cid: string, name: string) => json<CleanupInfo>(`/cleanups/${enc(cid)}`, 'PATCH', { name }),
   removeCleanup: (cid: string) => json<void>(`/cleanups/${enc(cid)}`, 'DELETE'),
+
+  createCompanion: (docId: string, c: CompanionCreate) => json<Companion>(`/documents/${enc(docId)}/companions`, 'POST', c),
+  companion: (mid: string) => json<Companion>(`/companions/${enc(mid)}`),
+  saveCompanion: (mid: string, rev: number, body: string) => json<CompanionInfo>(`/companions/${enc(mid)}`, 'PUT', { body }, { 'If-Match': String(rev) }),
+  renameCompanion: (mid: string, title: string) => json<CompanionInfo>(`/companions/${enc(mid)}`, 'PATCH', { title }),
+  companionFile: async (mid: string) => (await call(`/companions/${enc(mid)}/file`)).blob(),
+  removeCompanion: (mid: string) => json<void>(`/companions/${enc(mid)}`, 'DELETE'),
 
   createRecording: (docId: string, c: RecordingCreate) => json<RecordingInfo>(`/documents/${enc(docId)}/recordings`, 'POST', c),
   recording: (rid: string) => json<RecordingIndex>(`/recordings/${enc(rid)}`),

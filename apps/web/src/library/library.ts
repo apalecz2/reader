@@ -2,7 +2,7 @@
  * and recordings, cached on this device for when the server can't be reached. Adding a
  * document reads it here (title, chapters, cover) and uploads the file. */
 import { loadFile, sha256Hex, type Book } from '@reader/core';
-import type { BookKind, DocumentInfo, DocumentUpload, ReadingPosition } from '@reader/shared';
+import type { BookKind, Companion, CompanionCreate, DocumentInfo, DocumentUpload, ReadingPosition } from '@reader/shared';
 import { OpfsSegmentCache } from '@reader/voice';
 import { create } from 'zustand';
 import { toast, useReader } from '../state/reader';
@@ -170,6 +170,37 @@ export async function removeRecording(docId: string, rid: string) {
     void OpfsSegmentCache.remove(rid);
     await refreshDoc(docId);
   });
+}
+
+/* ------------------------------------------------------------ companions */
+
+export async function createCompanion(docId: string, c: CompanionCreate): Promise<Companion | undefined> {
+  return guarded('Adding that', async () => {
+    const m = await api.createCompanion(docId, c);
+    await refreshDoc(docId);
+    return m;
+  });
+}
+
+/** Attach a file to a book: read just enough to know its kind, upload it by its hash. */
+export async function attachFile(docId: string, file: File): Promise<Companion | undefined> {
+  return guarded(`Attaching “${file.name}”`, async () => {
+    const sha = await sha256Hex(file);
+    if (!(await api.hasFile(sha))) await api.putFile(sha, file);
+    const fileKind: BookKind = /\.pdf$/i.test(file.name) || file.type === 'application/pdf' ? 'pdf'
+      : /\.epub$/i.test(file.name) ? 'epub' : /\.(x?html?)$/i.test(file.name) ? 'html' : 'text';
+    const m = await api.createCompanion(docId, { kind: 'file', title: file.name.replace(/\.[^.]+$/, '').slice(0, 200) || file.name, sha256: sha, fileKind });
+    await refreshDoc(docId);
+    return m;
+  });
+}
+
+export async function renameCompanion(docId: string, mid: string, title: string) {
+  await guarded('Renaming', async () => { await api.renameCompanion(mid, title); await refreshDoc(docId); });
+}
+
+export async function removeCompanion(docId: string, mid: string) {
+  await guarded('Deleting', async () => { await api.removeCompanion(mid); await refreshDoc(docId); });
 }
 
 /* ------------------------------------------------------------ reading position */

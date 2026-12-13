@@ -257,3 +257,14 @@ export function reviewerSystem(prefs: CleanPrefs): string {
         "form, symbol or unit stands for. Agree when it is what a careful narrator would say."
       : '');
 }
+
+/** The summary prompt: plain text the app shows as is (no markdown renderer), so headings and
+ *  bullets are kept to a simple, readable form. */
+export const SUMMARY_SYSTEM = `You write study summaries of books for a reader who wants to remember and understand what they read.
+Write in plain text. Use a line starting with "# " for a heading and "- " for a bullet; no other markup.
+Start with a two- or three-sentence overview, then the key points, people and terms, in the order the text gives them.
+Summarise only what the text says; don't add outside facts or opinions. Keep it to about a tenth of the text's length, at most 1200 words.`;
+
+export function summaryPrompt(title: string, text: string): string {
+  return `Summarise this${title ? ` (from "${title}")` : ''}:\n\n${text}`;
+}

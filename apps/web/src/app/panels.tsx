@@ -4,6 +4,7 @@
 import type { IDockviewPanelProps } from 'dockview-react';
 import type { FunctionComponent } from 'react';
 import { ChaptersPanel } from '../panels/ChaptersPanel';
+import { CompanionPanel } from '../panels/CompanionPanel';
 import { ControlsPanel } from '../panels/ControlsPanel';
 import { FocalPanel } from '../panels/FocalPanel';
 import { OriginalPanel } from '../panels/OriginalPanel';
@@ -11,7 +12,7 @@ import { ReviewPanel } from '../panels/ReviewPanel';
 import { VoiceLabPanel } from '../panels/VoiceLabPanel';
 import { SpeechPanel } from '../panels/SpeechPanel';
 import { VoicePanel } from '../panels/VoicePanel';
-import type { PanelDef, PanelId, SideViewId } from './workspace';
+import { COMPANION_COMPONENT, type PanelDef, type SideViewId, type StaticPanelId } from './workspace';
 
 export const PANEL_DEFS: PanelDef[] = [
   // min sizes: the smallest each stays usable at (the focal word fits; the controls' rows and pace readout fit)
@@ -33,7 +34,8 @@ export const SIDE_COMPONENTS: Record<SideViewId, FunctionComponent> = {
 };
 export const SIDE_ICONS: Record<SideViewId, string> = { chapters: 'toc', review: 'clean', speech: 'record', voice: 'gauge', lab: 'lab' };
 
-export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelProps>> = {
+/** Dockview components: each registered panel, and the one that draws every companion's tab. */
+export const PANEL_COMPONENTS: Record<StaticPanelId | typeof COMPANION_COMPONENT, FunctionComponent<IDockviewPanelProps>> = {
   focal: wrap(FocalPanel),
   controls: wrap(ControlsPanel),
   original: wrap(OriginalPanel),
@@ -42,4 +44,5 @@ export const PANEL_COMPONENTS: Record<PanelId, FunctionComponent<IDockviewPanelP
   lab: wrap(VoiceLabPanel),
   speech: wrap(SpeechPanel),
   voice: wrap(VoicePanel),
+  [COMPANION_COMPONENT]: wrap(CompanionPanel),
 };

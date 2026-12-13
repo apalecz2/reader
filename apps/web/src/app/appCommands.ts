@@ -15,6 +15,7 @@ import { scrollToVoiceSettings } from '../panels/VoicePanel';
 import { isSaving, newRecording, pauseSaving, startSaving } from '../voice/savedSpeech';
 import { useSession } from '../state/session';
 import { toast } from '../state/reader';
+import { attach, newNote, summarize } from '../state/companions';
 
 const hasBook = () => !!useReader.getState().book;
 
@@ -88,6 +89,10 @@ export function registerAppCommands() {
     { id: 'view.fullSpan', title: 'Swap full-height side bar / full-width controls bar', category: 'View', run: toggleFullSpan },
     { id: 'panel.controls', title: 'Open Controls as a panel (under the current page)', category: 'Panels', run: openControlsPanel },
     { id: 'panel.lab', title: 'Show Voice Lab', category: 'Panels', run: () => showPanel('lab', true) },
+    { id: 'companion.note', title: 'New note on this book', category: 'Companions', run: () => void newNote(), when: hasBook },
+    { id: 'companion.summaryChapter', title: 'Summarise this chapter (AI)', category: 'Companions', run: () => void summarize('chapter'), when: hasBook },
+    { id: 'companion.summaryBook', title: 'Summarise the book (AI)', category: 'Companions', run: () => void summarize('book'), when: hasBook },
+    { id: 'companion.attach', title: 'Attach a file to this book', category: 'Companions', run: () => attach(), when: hasBook },
     {
       id: 'view.scroll', title: 'Toggle guided scroll', category: 'View', run: () => {
         const v = getSettings().reader.view === 'scroll' ? 'rsvp' : 'scroll';

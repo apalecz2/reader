@@ -1,5 +1,5 @@
 /* The library database: SQLite (node:sqlite, built into Node 22.13+), one file in the data
- * directory. Documents, their clean-ups and their recordings; recording segments are files
+ * directory. Documents, their clean-ups, recordings and companions; recording segments are files
  * next to it (store.ts) with their sizes indexed here. Migrations are numbered and run once. */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,6 +40,16 @@ const MIGRATIONS: string[] = [
      key TEXT NOT NULL, size INTEGER NOT NULL,
      PRIMARY KEY (recording_id, key)
    ) WITHOUT ROWID;`,
+  // companion documents: summaries, notes, attached files (stored in files/ by their hash)
+  `CREATE TABLE companions (
+     id TEXT PRIMARY KEY,
+     document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '',
+     sha256 TEXT, file_kind TEXT, scope TEXT,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, rev INTEGER NOT NULL DEFAULT 1
+   );
+   CREATE INDEX companions_doc ON companions(document_id);
+   CREATE INDEX companions_sha ON companions(sha256);`,
 ];
 
 export function openDb(dataDir: string): DatabaseSync {

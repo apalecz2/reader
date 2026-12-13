@@ -20,7 +20,7 @@ import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { SettingsModal } from './SettingsModal';
 import { Select } from './Select';
 import { GlobalPopups, Notifications } from './Notifications';
-import { ActivityBar, SideBar, TabActions } from './SideBar';
+import { ActivityBar, AddTab, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
 import { ControlsBar } from '../panels/ControlsPanel';
@@ -266,6 +266,7 @@ function Workspace({ dark }: { dark: boolean }) {
           theme={dark ? themeDark : themeLight}
           watermarkComponent={EmptyWorkspace}
           rightHeaderActionsComponent={TabActions}
+          leftHeaderActionsComponent={AddTab}
           defaultRenderer="always"
           floatingGroupBounds="boundedWithinViewport"
         />

@@ -45,7 +45,7 @@ describe('documents', () => {
     expect(r.statusCode).toBe(201);
     ID = r.json().id;
     expect(ID).toMatch(ID_RE);
-    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', position: null, cleanups: [], recordings: [] });
+    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', position: null, cleanups: [], recordings: [], companions: [] });
     const f = await app.inject({ method: 'GET', url: `/api/v1/documents/${ID}/file` });
     expect(f.rawPayload.equals(FILE)).toBe(true);
   });
@@ -145,6 +145,42 @@ describe('clean-ups', () => {
       expect(doc.recordings.map((r: any) => r.cleanupId)).toEqual([null]);
       expect(doc).toMatchObject({ lastCleanupId: null, lastRecordingId: null });
     });
+  });
+
+  it('companions: notes with revisions, summaries, attached files that share storage', async () => {
+    const note = (await json('POST', `/documents/${ID}/companions`, { kind: 'note', title: 'Notes' }));
+    expect(note.statusCode).toBe(201);
+    const mid = note.json().id;
+    expect(note.json()).toMatchObject({ kind: 'note', title: 'Notes', body: '', rev: 1, sha256: null, scope: null });
+    expect((await json('PUT', `/companions/${mid}`, { body: 'hi' })).statusCode).toBe(428);
+    expect((await json('PUT', `/companions/${mid}`, { body: 'hi' }, { 'if-match': '1' })).json().rev).toBe(2);
+    const stale = await json('PUT', `/companions/${mid}`, { body: 'old' }, { 'if-match': '1' });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().current.rev).toBe(2);
+    expect((await json('PATCH', `/companions/${mid}`, { title: 'Mine' })).json().title).toBe('Mine');
+    expect((await json('GET', `/companions/${mid}`)).json()).toMatchObject({ title: 'Mine', body: 'hi' });
+
+    const sum = (await json('POST', `/documents/${ID}/companions`, { kind: 'summary', title: 'Ch 1', body: '# Gist', scope: { w0: 0, w1: 6 } })).json();
+    expect(sum.scope).toEqual({ w0: 0, w1: 6 });
+    // a file companion needs its file and kind; only files have them
+    expect((await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'x' })).statusCode).toBe(400);
+    expect((await json('POST', `/documents/${ID}/companions`, { kind: 'note', title: 'x', sha256: SHA, fileKind: 'text' })).statusCode).toBe(400);
+
+    // a guide that is the same file as the book: deleting it keeps the book's file
+    const guide = (await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'Guide', sha256: SHA, fileKind: 'text' })).json();
+    expect((await app.inject({ method: 'GET', url: `/api/v1/companions/${guide.id}/file` })).rawPayload.equals(FILE)).toBe(true);
+    expect((await json('DELETE', `/companions/${guide.id}`)).statusCode).toBe(204);
+    expect(existsSync(join(dataDir, 'files', SHA))).toBe(true);
+
+    // an extra file attached: listed with the document, gone with it (checked below)
+    const extra = Buffer.from('A study guide.');
+    const xsha = createHash('sha256').update(extra).digest('hex');
+    expect((await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'G', sha256: xsha, fileKind: 'text' })).statusCode).toBe(409);
+    await raw(`/files/${xsha}`, extra);
+    await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'Study guide', sha256: xsha, fileKind: 'text' });
+    const doc = (await json('GET', `/documents/${ID}`)).json();
+    expect(doc.companions.map((c: any) => c.title)).toEqual(['Mine', 'Ch 1', 'Study guide']);
+    expect((await json('GET', '/companions/zzzzzzzz')).statusCode).toBe(404);
   });
 
   it('deleting a document deletes everything', async () => {

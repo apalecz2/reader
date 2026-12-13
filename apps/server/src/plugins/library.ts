@@ -17,6 +17,14 @@
  *   PATCH  /v1/cleanups/:cid                     rename {name}
  *   DELETE /v1/cleanups/:cid                     with the recordings made from it
  *
+ *   POST   /v1/documents/:id/companions          new companion (CompanionCreate): summary, note, or file
+ *                                                (upload the file first)
+ *   GET    /v1/companions/:mid                   with its body
+ *   PUT    /v1/companions/:mid                   save the body {body}; If-Match: <rev> (409 if it moved on)
+ *   PATCH  /v1/companions/:mid                   rename {title}
+ *   GET    /v1/companions/:mid/file              an attached file
+ *   DELETE /v1/companions/:mid
+ *
  *   POST   /v1/documents/:id/recordings          new recording {cleanupId, voice, ks, format}
  *   GET    /v1/recordings/:rid                   details + which segments exist
  *   PUT    /v1/recordings/:rid/meta              save details (SavedMeta JSON)
@@ -26,7 +34,7 @@
  *   DELETE /v1/recordings/:rid */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { CleanupCreate, DocumentCreate, DocumentPatch, RecordingCreate, SEGMENT_KEY } from '@reader/shared';
+import { CleanupCreate, COMPANION_BODY_MAX, CompanionCreate, DocumentCreate, DocumentPatch, RecordingCreate, SEGMENT_KEY } from '@reader/shared';
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { BadRequest, Conflict, Library, NotFound } from '../library';
@@ -78,15 +86,17 @@ export const libraryPlugin: FastifyPluginAsync<LibraryPluginOptions> = async (ap
     try { return lib.get(req.params.id); } catch (e) { return fail(reply, e); }
   });
 
-  app.get<P<'id'>>('/v1/documents/:id/file', async (req, reply) => {
+  /** A stored file: it never changes (it is stored by its hash). */
+  async function sendFile(reply: FastifyReply, where: () => string) {
     let path: string, size: number;
-    try { path = lib.documentFile(req.params.id); size = (await stat(path)).size; } catch (e) {
+    try { path = where(); size = (await stat(path)).size; } catch (e) {
       return e instanceof NotFound ? fail(reply, e) : reply.code(404).send({ error: 'no such file' });
     }
-    // a document's file never changes: it is stored by its hash
     return reply.header('Content-Type', 'application/octet-stream').header('Content-Length', size)
       .header('Cache-Control', 'private, max-age=31536000, immutable').send(createReadStream(path));
-  });
+  }
+
+  app.get<P<'id'>>('/v1/documents/:id/file', (req, reply) => sendFile(reply, () => lib.documentFile(req.params.id)));
 
   app.patch<P<'id'>>('/v1/documents/:id', async (req, reply) => {
     const p = parse(DocumentPatch, req.body, reply);
@@ -124,6 +134,37 @@ export const libraryPlugin: FastifyPluginAsync<LibraryPluginOptions> = async (ap
 
   app.delete<P<'cid'>>('/v1/cleanups/:cid', async (req, reply) => {
     try { await lib.removeCleanup(req.params.cid); return reply.code(204).send(); } catch (e) { return fail(reply, e); }
+  });
+
+  /* companions */
+  app.post<P<'id'>>('/v1/documents/:id/companions', { bodyLimit: COMPANION_BODY_MAX * 4 }, async (req, reply) => {
+    const c = parse(CompanionCreate, req.body, reply);
+    if (!c) return;
+    try { return reply.code(201).send(lib.createCompanion(req.params.id, c)); } catch (e) { return fail(reply, e); }
+  });
+
+  app.get<P<'mid'>>('/v1/companions/:mid', async (req, reply) => {
+    try { return lib.getCompanion(req.params.mid); } catch (e) { return fail(reply, e); }
+  });
+
+  app.put<P<'mid'>>('/v1/companions/:mid', { bodyLimit: COMPANION_BODY_MAX * 4 }, async (req, reply) => {
+    const rev = parseInt(String(req.headers['if-match'] ?? '').replace(/"/g, ''), 10);
+    if (!Number.isInteger(rev)) return reply.code(428).send({ error: 'send If-Match: <rev> of the text you changed' });
+    const b = parse(z.object({ body: z.string().max(COMPANION_BODY_MAX) }), req.body, reply);
+    if (!b) return;
+    try { return lib.saveCompanion(req.params.mid, rev, b.body); } catch (e) { return fail(reply, e); }
+  });
+
+  app.patch<P<'mid'>>('/v1/companions/:mid', async (req, reply) => {
+    const b = parse(z.object({ title: z.string().min(1).max(200) }), req.body, reply);
+    if (!b) return;
+    try { return lib.renameCompanion(req.params.mid, b.title); } catch (e) { return fail(reply, e); }
+  });
+
+  app.get<P<'mid'>>('/v1/companions/:mid/file', (req, reply) => sendFile(reply, () => lib.companionFile(req.params.mid)));
+
+  app.delete<P<'mid'>>('/v1/companions/:mid', async (req, reply) => {
+    try { await lib.removeCompanion(req.params.mid); return reply.code(204).send(); } catch (e) { return fail(reply, e); }
   });
 
   /* recordings */
