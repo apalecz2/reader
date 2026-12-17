@@ -122,14 +122,15 @@ try {
   check('the app opens on the Library page', page.url() === URL && (await page.locator('.dv-tab').count()) === 0);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.home-actions .btn', { hasText: 'Add books' }).click()]);
   await chooser.setFiles(epubPath);
-  await page.locator('.book-card .book-name', { hasText: 'E2E Test Book' }).waitFor({ timeout: 20000 });
+  await page.locator('.lib-book .lib-name', { hasText: 'E2E Test Book' }).waitFor({ timeout: 20000 });
   const lib = () => page.evaluate(() => window.__reader.library.getState().docs);
   let docs = await lib();
   const docId = docs[0]?.id;
   check('adding a book uploads it without running the rules', docs.length === 1 && docs[0].cleanups.length === 0 && !docs[0].lastCleanupId,
     JSON.stringify(docs.map((d) => ({ title: d.title, cleanups: d.cleanups.map((c) => c.name) }))));
-  check('the card reads it as printed', (await page.locator('.book-load .select').first().getAttribute('data-value')) === '');
-  await page.locator('.book-card .book-open').first().click();
+  await page.locator('.lib-book .lib-toggle').first().click();
+  check('a book expands into its original file, with a download link', (await page.locator('.lib-book a[download]').first().getAttribute('href')) === `/api/v1/documents/${docId}/file`);
+  await page.locator('.lib-book .lib-go').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book');
   await page.waitForSelector('.dv-tab');
   check('opening a book goes to its workspace', new globalThis.URL(page.url()).pathname === `/read/${docId}`, page.url());
@@ -705,9 +706,9 @@ try {
     && (await page.evaluate(() => window.__reader.clean.getState().cleanup?.id)) === rulesId, `${before.index} → ${after.index}`);
   // leaving for the library sends the position to the server
   await page.keyboard.press('h');
-  await page.locator('.library-page .book-open').first().waitFor();
+  await page.locator('.library-page .lib-go').first().waitFor();
   check('H goes to the Library page', new globalThis.URL(page.url()).pathname === '/');
-  check('library lists the book with progress', (await page.locator('.book-card.reading .book-name').innerText()).includes('E2E Test Book'));
+  check('library lists the book with progress', (await page.locator('.lib-book.reading .lib-name').innerText()).includes('E2E Test Book'));
   await page.waitForFunction((i) => fetch('/api/v1/documents').then((r) => r.json()).then((d) => d.documents[0]?.position?.index === i), before.index, { timeout: 8000, polling: 500 }).catch(() => {});
   docs = await page.evaluate(() => fetch('/api/v1/documents').then((r) => r.json()).then((d) => d.documents));
   check('the reading position is kept on the server', docs[0]?.position?.index === before.index && docs[0]?.lastCleanupId === rulesId, JSON.stringify(docs[0]?.position));
@@ -717,14 +718,14 @@ try {
     await ctx2.addInitScript(FAKE_SPEECH);
     const p2 = await ctx2.newPage();
     await p2.goto(URL);
-    await p2.locator('.book-card .book-open').first().click();
+    await p2.locator('.lib-book .lib-go').first().click();
     await p2.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book', null, { timeout: 15000 });
     await p2.waitForFunction(() => !!window.__reader.clean.getState().map, null, { timeout: 10000 });
     const o = await p2.evaluate(() => ({ index: window.__reader.reader.getState().index, cleanup: window.__reader.clean.getState().cleanup?.id, accepted: window.__reader.clean.getState().map.counts().accepted }));
     check('another device opens the book where it was left, with its clean-up', o.index === before.index && o.cleanup === rulesId && o.accepted >= 3, JSON.stringify(o));
     await ctx2.close();
   }
-  await page.locator('.book-card .book-open').first().click();
+  await page.locator('.lib-book .lib-go').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book !== null);
   after = await state();
   check('reading position resumes', after.index === before.index, `${before.index} → ${after.index}`);
@@ -735,10 +736,10 @@ try {
   await page.locator('.library-page').waitFor();
   const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.home-actions .btn', { hasText: 'Add books' }).click()]);
   await chooser2.setFiles(pdfPath);
-  const pdfCard = page.locator('.book-card').filter({ hasNotText: 'E2E Test Book' });
-  await pdfCard.locator('.book-open').waitFor({ timeout: 20000 });
+  const pdfCard = page.locator('.lib-book').filter({ hasNotText: 'E2E Test Book' });
+  await pdfCard.locator('.lib-go').waitFor({ timeout: 20000 });
   check('adding a book on the Library page does not open it', (await page.locator('.library-page').count()) === 1);
-  await pdfCard.locator('.book-open').click();
+  await pdfCard.locator('.lib-go').click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.kind === 'pdf');
   await choose(page.locator('.preset-picker .select'), 'Read');
   s = await state();

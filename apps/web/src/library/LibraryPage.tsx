@@ -1,21 +1,20 @@
-/* The library page: every document on the reader server, grouped by reading state. Each card
- * picks the clean-up and recording to load (by default the ones used last) and opens the
- * document in the workspace; "Manage" renames, copies and deletes them. */
-import { useEffect, useState } from 'react';
+/* The library page: every document on the reader server, as a Finder-like list sorted by title.
+ * A book expands into its details and the files kept with it (the original, clean-ups with their
+ * recordings, notes, summaries and attachments); each opens, downloads, renames or deletes there. */
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { avgMultiplier, fmtTime } from '@reader/core';
 import { kokoroVoiceLabel } from '@reader/voice';
-import type { DocumentInfo, RecordingInfo } from '@reader/shared';
+import type { DocumentInfo } from '@reader/shared';
 import { navigate, readRoute } from '../app/route';
 import { Icon } from '../panels/icons';
 import { useSettings } from '../state/settings';
-import { useServer } from './api';
+import { API, useServer } from './api';
 import { positions } from './db';
 import {
-  copyCleanup, moveLegacyLibrary, refreshLibrary, removeCleanup, removeDocument, removeRecording, renameCleanup, useLibrary,
+  copyCleanup, moveLegacyLibrary, refreshLibrary, removeCleanup, removeCompanion, removeDocument, removeRecording, renameCleanup, renameCompanion, useLibrary,
 } from './library';
 import { SAMPLE_ID } from './open';
 import { addFiles, pickFile } from './pick';
-import { Select } from '../app/Select';
 import { Notifications } from '../app/Notifications';
 
 type State = 'reading' | 'new' | 'done';
@@ -30,8 +29,6 @@ function ago(ts: number | undefined): string {
 }
 
 const fmtMB = (b: number) => (b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' kB');
-const recLabel = (r: RecordingInfo) =>
-  `${kokoroVoiceLabel(r.voice)} ×${r.ks.toFixed(2)}${r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}`;
 
 function Cover({ d }: { d: DocumentInfo }) {
   if (d.cover) return <div className="cover"><img src={d.cover} alt="" /></div>;
@@ -47,91 +44,109 @@ function stateOf(d: DocumentInfo): { index: number; at: number; state: State } {
   return { index, at: pos?.at || d.lastOpened || d.addedAt, state: finished ? 'done' : index > 0 ? 'reading' : 'new' };
 }
 
-/** What a document's clean-ups and recordings are, with rename / copy / delete. */
-function Manage({ d }: { d: DocumentInfo }) {
+const KIND: Record<string, string> = { epub: 'EPUB', pdf: 'PDF', text: 'Text', html: 'HTML', summary: 'Summary', note: 'Note', file: 'Attached file' };
+const ask = (label: string, now: string, then: (name: string) => void) => { const n = prompt(label, now)?.trim(); if (n && n !== now) then(n); };
+const day = (ts: number) => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** A file kept with a book: an icon, its name and details, Open, and quieter actions shown on hover. */
+function Item({ icon, name, sub, onOpen, nested, children }: {
+  icon: string; name: string; sub: string; onOpen?: () => void; nested?: boolean; children?: ReactNode;
+}) {
   return (
-    <div className="book-manage">
-      <div className="book-manage-h">Clean-ups</div>
-      {!d.cleanups.length && <div className="book-manage-row muted">None yet: open the book and run the rules or AI (Clean-up panel).</div>}
-      {d.cleanups.map((c) => (
-        <div key={c.id} className="book-manage-row">
-          <span>{c.name}<small>{c.marks} marks · {c.origin === 'ai' ? 'AI' : c.origin} · {ago(c.updatedAt)}</small></span>
-          <button className="btn small" onClick={() => { const n = prompt('Rename this clean-up:', c.name); if (n?.trim()) void renameCleanup(d.id, c.id, n.trim()); }}>Rename</button>
-          <button className="btn small" onClick={() => void copyCleanup(d.id, c.id, `${c.name} (copy)`)}>Copy</button>
-          <button className="btn small" onClick={() => {
-            const recs = d.recordings.filter((r) => r.cleanupId === c.id).length;
-            if (confirm(`Delete the clean-up “${c.name}”${recs ? ` and its ${recs} recording${recs === 1 ? '' : 's'}` : ''}?`)) void removeCleanup(d.id, c.id);
-          }}>Delete</button>
-        </div>
-      ))}
-      <div className="book-manage-h">Recordings</div>
-      {!d.recordings.length && <div className="book-manage-row muted">None yet: open the book and record it (Recording panel).</div>}
-      {d.recordings.map((r) => (
-        <div key={r.id} className="book-manage-row">
-          <span>{recLabel(r)}<small>{r.cleanupId ? d.cleanups.find((c) => c.id === r.cleanupId)?.name ?? '?' : 'no clean-up'} · {fmtMB(r.bytes)}</small></span>
-          <button className="btn small" onClick={() => { if (confirm(`Delete this recording (${fmtMB(r.bytes)})?`)) void removeRecording(d.id, r.id); }}>Delete</button>
-        </div>
-      ))}
-    </div>
+    <li className={'lib-item' + (nested ? ' nested' : '')}>
+      <Icon name={icon} />
+      <span className="lib-item-text"><span className="lib-item-name">{name}</span><small>{sub}</small></span>
+      <span className="lib-item-actions">{children}</span>
+      {onOpen && <button className="btn small" onClick={onOpen}>Open</button>}
+    </li>
   );
 }
 
-function Card({ d }: { d: DocumentInfo }) {
+const Act = ({ label, onClick, danger }: { label: string; onClick: () => void; danger?: boolean }) =>
+  <button className={'btn small ghost' + (danger ? ' danger' : '')} onClick={onClick}>{label}</button>;
+const Download = ({ href, name }: { href: string; name: string }) => <a className="btn small ghost" href={href} download={name}>Download</a>;
+
+/** A book: one row (click it for details), and below it when open every file kept with it. */
+function BookRow({ d }: { d: DocumentInfo }) {
   const { wpm, smart } = useSettings((s) => s.settings.reader);
   const voice = useSettings((s) => s.settings.voice.enabled);
-  const readMinutes = (words: number) => (words / wpm) * avgMultiplier(smart, voice);
-  const [cleanupId, setCleanup] = useState<string | null>(d.lastCleanupId);
-  const [recordingId, setRecording] = useState<string | null>(d.lastRecordingId);
-  const [manage, setManage] = useState(false);
-  useEffect(() => { setCleanup(d.lastCleanupId); setRecording(d.lastRecordingId); }, [d.lastCleanupId, d.lastRecordingId]);
-  const c = d.cleanups.some((x) => x.id === cleanupId) ? cleanupId : null;
-  const recs = d.recordings.filter((r) => r.cleanupId === c);
-  const r = recs.some((x) => x.id === recordingId) ? recordingId : null;
+  const [expanded, setExpanded] = useState(false);
   const b = stateOf(d);
   const n = Math.max(1, d.words);
   const pct = Math.min(100, (b.index / Math.max(1, n - 1)) * 100);
+  const mins = (w: number) => fmtTime((w / wpm) * avgMultiplier(smart, voice));
   const ch = b.state === 'reading' ? d.toc.filter((t) => t.w <= b.index).pop() : undefined;
-  const open = () => navigate(readRoute(d.id, c, r));
+  const title = d.title || d.name;
+  const recs = (cleanupId: string | null) => d.recordings.filter((r) => r.cleanupId === cleanupId).map((r) => (
+    <Item key={r.id} nested icon="record" name={`${kokoroVoiceLabel(r.voice)} ×${r.ks.toFixed(2)}`}
+      sub={[r.segments ? `${Math.min(100, Math.round((r.stored / r.segments) * 100))}% recorded` : 'recording', fmtMB(r.bytes), ago(r.updatedAt)].join(' · ')}
+      onOpen={() => navigate(readRoute(d.id, cleanupId, r.id))}>
+      <Act danger label="Delete" onClick={() => { if (confirm(`Delete this recording (${fmtMB(r.bytes)})?`)) void removeRecording(d.id, r.id); }} />
+    </Item>
+  ));
 
   return (
-    <article className={'book-card ' + b.state}>
-      <button className="book-open" onClick={open} title={b.state === 'done' ? 'Read again' : b.state === 'reading' ? 'Continue reading' : 'Start reading'}>
-        <Cover d={d} />
-        <div className="book-info">
-          <div className="book-name">{d.title || d.name}</div>
-          {d.author && <div className="book-author">{d.author}</div>}
-          {ch && <div className="book-chapter">{ch.l}</div>}
-          <div className="book-meta">
-            {b.state !== 'new' && <div className="book-bar"><i style={{ width: pct.toFixed(1) + '%' }} /></div>}
-            {b.state === 'reading' && <><span><b>{fmtTime(readMinutes(n - b.index))} left</b> · {Math.floor(pct)}%</span><span>Read {ago(b.at)}</span></>}
-            {b.state === 'new' && <><span><b>{fmtTime(readMinutes(n))}</b> to read</span><span>{d.words.toLocaleString()} words</span></>}
-            {b.state === 'done' && <><span><b>Finished</b> {ago(b.at)}</span><span>{d.words.toLocaleString()} words</span></>}
+    <li className={'lib-book ' + b.state + (expanded ? ' open' : '')}>
+      <div className="lib-row">
+        <button className="lib-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} title={expanded ? 'Hide details' : 'Show details and files'}>
+          <svg className="ic lib-chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+          <Cover d={d} />
+          <span className="lib-title">
+            <span className="lib-name">{title}</span>
+            <small>{[d.author, KIND[d.kind], ch?.l].filter(Boolean).join(' · ')}</small>
+          </span>
+          <span className="lib-progress">
+            {b.state === 'new' ? <small>{mins(n)} to read</small> : <>
+              <span className="book-bar"><i style={{ width: pct.toFixed(1) + '%' }} /></span>
+              <small>{b.state === 'done' ? 'Finished' : `${Math.floor(pct)}% · ${mins(n - b.index)} left`}</small>
+            </>}
+          </span>
+          <small className="lib-when">{b.state === 'new' ? 'Added ' + ago(d.addedAt) : ago(b.at)}</small>
+        </button>
+        <button className={'btn small lib-go' + (b.state === 'reading' ? ' primary' : '')} onClick={() => navigate(readRoute(d.id))}>
+          {b.state === 'done' ? 'Read again' : b.state === 'reading' ? 'Continue' : 'Start'}
+        </button>
+      </div>
+      {expanded && (
+        <div className="lib-details">
+          <h3>Original file</h3>
+          <ul>
+            <Item icon="page" name={d.name} sub={`${KIND[d.kind]} · ${fmtMB(d.size)} · ${d.words.toLocaleString()} words`} onOpen={() => navigate(readRoute(d.id, null, null))}>
+              <Download href={`${API}/v1/documents/${encodeURIComponent(d.id)}/file`} name={d.name} />
+            </Item>
+            {recs(null)}
+          </ul>
+          <h3>Clean-ups</h3>
+          {d.cleanups.length ? <ul>{d.cleanups.map((c) => (
+            <Fragment key={c.id}>
+              <Item icon="clean" name={c.name} sub={`${c.marks} marks · ${c.origin === 'ai' ? 'AI' : c.origin} · ${ago(c.updatedAt)}`} onOpen={() => navigate(readRoute(d.id, c.id, null))}>
+                <Act label="Rename" onClick={() => ask('Rename this clean-up:', c.name, (n) => void renameCleanup(d.id, c.id, n))} />
+                <Act label="Duplicate" onClick={() => void copyCleanup(d.id, c.id, `${c.name} (copy)`)} />
+                <Act danger label="Delete" onClick={() => {
+                  const k = d.recordings.filter((r) => r.cleanupId === c.id).length;
+                  if (confirm(`Delete the clean-up “${c.name}”${k ? ` and its ${k} recording${k === 1 ? '' : 's'}` : ''}?`)) void removeCleanup(d.id, c.id);
+                }} />
+              </Item>
+              {recs(c.id)}
+            </Fragment>
+          ))}</ul> : <p className="lib-empty">None yet. Open the book and use the Clean-up panel to skip headers, footnotes and page numbers.</p>}
+          <h3>Notes & summaries</h3>
+          {d.companions.length ? <ul>{d.companions.map((m) => (
+            <Item key={m.id} icon={m.kind === 'summary' ? 'toc' : 'page'} name={m.title} sub={`${KIND[m.kind]} · ${ago(m.updatedAt)}`}>
+              {m.kind === 'file' && <Download href={`${API}/v1/companions/${encodeURIComponent(m.id)}/file`} name={m.title} />}
+              <Act label="Rename" onClick={() => ask('Rename:', m.title, (n) => void renameCompanion(d.id, m.id, n))} />
+              <Act danger label="Delete" onClick={() => { if (confirm(`Delete “${m.title}”?`)) void removeCompanion(d.id, m.id); }} />
+            </Item>
+          ))}</ul> : <p className="lib-empty">None yet. Notes, summaries and attached files you add while reading show up here.</p>}
+          <div className="lib-foot">
+            <small>Added {day(d.addedAt)}{d.lastOpened > d.addedAt ? ` · last opened ${day(d.lastOpened)}` : ''}</small>
+            <button className="btn small ghost danger" onClick={() => { if (confirm(`Remove “${title}” from your library?\n\nIts file, clean-ups, recordings, notes and reading position will be deleted from the server.`)) void removeDocument(d.id); }}>
+              <Icon name="trash" /><span>Remove from library</span>
+            </button>
           </div>
         </div>
-      </button>
-      <div className="book-load">
-        <label title="Which clean-up to read with">
-          <span>Clean-up</span>
-          <Select value={c ?? ''} onChange={(e) => { setCleanup(e.target.value || null); setRecording(null); }}>
-            <option value="">None (as printed)</option>
-            {d.cleanups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </Select>
-        </label>
-        <label title="Which recording to listen from">
-          <span>Recording</span>
-          <Select value={r ?? ''} disabled={!recs.length} onChange={(e) => setRecording(e.target.value || null)}>
-            <option value="">{recs.length ? 'None (live voice)' : 'None for this clean-up'}</option>
-            {recs.map((x) => <option key={x.id} value={x.id}>{recLabel(x)}</option>)}
-          </Select>
-        </label>
-        <button className={'icon-btn small' + (manage ? ' active' : '')} title="Manage clean-ups and recordings" aria-label="Manage" aria-pressed={manage} onClick={() => setManage(!manage)}><Icon name="more" /></button>
-      </div>
-      {manage && <Manage d={d} />}
-      <button className="icon-btn small book-remove" title="Remove from library" aria-label={`Remove ${d.title} from library`}
-        onClick={() => { if (confirm(`Remove “${d.title}” from your library?\n\nIts file, clean-ups, recordings and reading position will be deleted from the server.`)) void removeDocument(d.id); }}>
-        <Icon name="trash" />
-      </button>
-    </article>
+      )}
+    </li>
   );
 }
 
@@ -141,6 +156,7 @@ export function LibraryPage() {
   const { wpm, smart } = useSettings((s) => s.settings.reader);
   const voice = useSettings((s) => s.settings.voice.enabled);
   const [dragging, setDragging] = useState(false);
+  const [query, setQuery] = useState('');
   const readMinutes = (words: number) => (words / wpm) * avgMultiplier(smart, voice);
 
   useEffect(() => { document.title = 'Library · Reader'; void refreshLibrary(); }, []);
@@ -148,14 +164,9 @@ export function LibraryPage() {
   useEffect(() => { if (online && cached) void refreshLibrary(); }, [online, cached]);
 
   const entries = (docs ?? []).map((d) => ({ d, ...stateOf(d) }));
-  const groups: [string, string, typeof entries][] = [
-    ['Continue reading', `${fmtTime(entries.filter((b) => b.state === 'reading').reduce((s, b) => s + readMinutes(b.d.words - b.index), 0))} left in total`,
-      entries.filter((b) => b.state === 'reading').sort((a, b) => b.at - a.at)],
-    ['Not started', `${fmtTime(entries.filter((b) => b.state === 'new').reduce((s, b) => s + readMinutes(b.d.words), 0))} of reading`,
-      entries.filter((b) => b.state === 'new').sort((a, b) => b.d.addedAt - a.d.addedAt)],
-    ['Finished', `${entries.filter((b) => b.state === 'done').length} books`,
-      entries.filter((b) => b.state === 'done').sort((a, b) => b.at - a.at)],
-  ];
+  const left = entries.filter((b) => b.state !== 'done').reduce((s, b) => s + readMinutes(b.d.words - b.index), 0);
+  const q = query.trim().toLowerCase();
+  const sorted = (docs ?? []).filter((d) => !q || `${d.title} ${d.author} ${d.name}`.toLowerCase().includes(q)).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
   return (
     <div className={'library library-page' + (dragging ? ' dragging' : '')}
@@ -166,7 +177,7 @@ export function LibraryPage() {
         <div>
           <div className="brand"><span>Re</span><b>a</b><span>d</span></div>
           <h1>Library</h1>
-          {entries.length > 0 && <p className="home-sub">{entries.length} {entries.length === 1 ? 'book' : 'books'} · estimates at {wpm} wpm{smart && !voice ? ' with smart pauses' : ''}</p>}
+          {entries.length > 0 && <p className="home-sub">{entries.length} {entries.length === 1 ? 'book' : 'books'} · {fmtTime(left)} of reading left · estimates at {wpm} wpm{smart && !voice ? ' with smart pauses' : ''}</p>}
         </div>
         <div className="home-actions">
           <button className="btn primary" disabled={!online || !!adding} onClick={() => void pickFile()}><Icon name="open" /><span>Add books</span></button>
@@ -192,12 +203,16 @@ export function LibraryPage() {
           <p>Drop <strong>EPUB</strong>, <strong>PDF</strong> or <strong>TXT</strong> files here, or add them. Your books are kept on your server, with their clean-ups and recordings, for every device.</p>
         </div>
       )}
-      {groups.filter(([, , list]) => list.length).map(([title, summary, list]) => (
-        <section className="shelf" key={title}>
-          <h2>{title}<small>{summary}</small></h2>
-          <div className="shelf-grid">{list.map((b) => <Card key={b.d.id} d={b.d} />)}</div>
-        </section>
-      ))}
+      {!!docs?.length && (
+        <div className="lib">
+          <div className="lib-bar">
+            <input type="search" className="lib-search" placeholder="Search titles and authors" aria-label="Search the library" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <span className="lib-cols" aria-hidden><span>Progress</span><span>Last read</span></span>
+          </div>
+          <ul className="lib-list">{sorted.map((d) => <BookRow key={d.id} d={d} />)}</ul>
+          {!sorted.length && <p className="lib-empty">No books match “{query}”.</p>}
+        </div>
+      )}
       {dragging && <div className="drop"><div>Drop to add to the library</div></div>}
     </div>
   );
