@@ -460,27 +460,23 @@ body.resizing { cursor: col-resize; user-select: none; }
 .sv-text span.cur { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 /* the status island (state/notify.ts, app/Notifications.tsx): a message shows as a pill centred just under
    the header, over the content, inverted so it can't blend into the page, and in the danger colour for a
-   problem. Pressing it or the header's bell drops the list from the same spot. Both are placed against
-   the header (.topbar, .library-head), not the bell. */
+   problem. Pressing it or the bell at the foot of the activity bar opens the list in the side bar. */
 .topbar, .library-head { position: relative; }
-.notif { flex: none; display: flex; }
-.notif-btn { position: relative; }
+.notif-btn { margin-top: auto; }
 .notif-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
 .island-live { position: absolute; z-index: 82; top: calc(100% + 8px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
 .island { pointer-events: auto; position: relative; height: var(--control-h); max-width: min(420px, calc(100vw - 2 * var(--pad)));
   display: flex; align-items: center; gap: 8px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--text); color: var(--surface); font: inherit; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .22); animation: island-in .18s ease-out; }
+.island.static { cursor: default; }
 .island.error { background: var(--danger); color: #fff; }
 .island.echo { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .island svg.ic { flex: none; width: 16px; height: 16px; }
 .island-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .island-pct { flex: none; opacity: .7; font-variant-numeric: tabular-nums; }
 .island .loadbar { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; background: color-mix(in srgb, currentColor 25%, transparent); }
-.notices { position: absolute; z-index: 80; top: calc(100% + 8px); left: 50%; margin-left: calc(min(420px, 100vw - 2 * var(--pad)) / -2); width: min(420px, calc(100vw - 2 * var(--pad)));
-  max-height: min(70vh, 480px); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, .22); animation: notice-in .15s ease-out; }
+.notices { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .notice { padding: 8px 6px 10px 14px; font-size: var(--fs-md); line-height: 1.35; border-left: 3px solid transparent; }
 .notice.error { border-left-color: var(--danger); }
 .notice + .notice { border-top: 1px solid var(--border); }
@@ -494,9 +490,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .notice-line .icon-btn svg.ic { width: 16px; height: 16px; }
 .notice .loadbar { height: 3px; margin: 6px 8px 0 0; }
 .notice-detail { margin-top: 2px; padding-right: 8px; white-space: pre-line; color: var(--muted); font-size: var(--fs-sm); }
-@keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes island-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
-@media (prefers-reduced-motion: reduce) { .notices, .island { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .island { animation: none; } }
 .voice-status .loadbar { margin: 6px 0 2px; }
 
 /* ================================================================ playback controls (a bar along the bottom, or a panel) */

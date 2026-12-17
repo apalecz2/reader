@@ -341,7 +341,7 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
   };
   const copyLog = async () => {
     const text = player.currentEngine().report();
-    try { await navigator.clipboard.writeText(text); toast('Speech log copied to the clipboard', 1800); } catch { console.log(text); toast('Could not copy — see the browser console', 2500); }
+    try { await navigator.clipboard.writeText(text); toast('Speech log copied to the clipboard', 1800); } catch { console.log(text); toast('Could not copy. See the browser console', 2500); }
   };
 
   return (

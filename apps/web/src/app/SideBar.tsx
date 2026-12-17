@@ -8,6 +8,8 @@ import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Icon } from '../panels/icons';
 import { PANEL_DEFS, SIDE_COMPONENTS, SIDE_ICONS } from './panels';
 import { DetailsToggle } from './settingsUi';
+import { NoticeBell, NoticeList } from './Notifications';
+import { setNoticesOpen, useNotices } from '../state/notify';
 import { Select } from './Select';
 import { attach, newNote, openCompanion, summarize } from '../state/companions';
 import { isSample, useSession } from '../state/session';
@@ -21,19 +23,21 @@ const KEY_HINT: Partial<Record<SideViewId, string>> = { chapters: ' (T)', lab: '
 export function ActivityBar() {
   const side = useWorkspace((s) => s.side);
   const homes = useWorkspace((s) => s.homes);
+  const notes = useNotices((s) => s.open);
   return (
     <nav className="activity-bar" aria-label="Side views">
       {SIDE_VIEWS.map((id) => {
-        const shown = side.open && side.view === id && homes[id] === 'side';
+        const shown = !notes && side.open && side.view === id && homes[id] === 'side';
         const inTab = homes[id] === 'tab';
         return (
           <button key={id} className={'activity' + (shown ? ' on' : '') + (inTab ? ' in-tab' : '')} aria-pressed={shown}
             title={`${titleOf(id)}${KEY_HINT[id] ?? ''}${inTab ? ' · open as a tab (click to move it here)' : ''}`} aria-label={titleOf(id)}
-            onClick={() => activateView(id)}>
+            onClick={() => { if (notes) { setNoticesOpen(false); showSide(id); } else activateView(id); }}>
             <Icon name={SIDE_ICONS[id]} />
           </button>
         );
       })}
+      <NoticeBell />
     </nav>
   );
 }
@@ -41,13 +45,15 @@ export function ActivityBar() {
 export function SideBar({ overlay }: { overlay: boolean }) {
   const side = useWorkspace((s) => s.side);
   const homes = useWorkspace((s) => s.homes);
+  const notes = useNotices((s) => s.open);
   const ref = useRef<HTMLElement>(null);
   // views shown at least once stay mounted (hidden), as long as they live here
   const [mounted, setMounted] = useState<SideViewId[]>([]);
   useEffect(() => {
     if (side.open && !mounted.includes(side.view)) setMounted((m) => [...m, side.view]);
   }, [side.open, side.view, mounted]);
-  const show = side.open && homes[side.view] === 'side';
+  const show = notes || (side.open && homes[side.view] === 'side');
+  const title = notes ? 'Notifications' : titleOf(side.view);
   // the shown view mounts in this render, not after it
   const live = [...mounted, ...(show && !mounted.includes(side.view) ? [side.view] : [])].filter((v) => homes[v] === 'side');
 
@@ -67,20 +73,21 @@ export function SideBar({ overlay }: { overlay: boolean }) {
   const width = Math.min(side.width, Math.max(SIDE_MIN, window.innerWidth * 0.5));
   // shut, it stays in the page at no width (so it can slide), out of reach of keys and screen readers
   return (
-    <aside ref={ref} className={'sidebar' + (overlay ? ' overlay' : '') + (show ? ' open' : '')} inert={!show} aria-label={titleOf(side.view)}
+    <aside ref={ref} className={'sidebar' + (overlay ? ' overlay' : '') + (show ? ' open' : '')} inert={!show} aria-label={title}
       style={{ width: show ? width : 0 }}>
       <div className="side-inner" style={{ width }}>
       <div className="side-head">
-        <span className="side-title">{titleOf(side.view)}</span>
-        <DetailsToggle />
-        <button className="icon-btn small" title="Open as a tab" aria-label="Open as a tab" onClick={() => moveToTab(side.view)}><Icon name="toTab" /></button>
+        <span className="side-title">{title}</span>
+        {!notes && <DetailsToggle />}
+        {!notes && <button className="icon-btn small" title="Open as a tab" aria-label="Open as a tab" onClick={() => moveToTab(side.view)}><Icon name="toTab" /></button>}
         <button className="icon-btn small" title="Close side bar (⌘/Ctrl+B)" aria-label="Close side bar" onClick={() => setSideOpen(false)}><Icon name="close" /></button>
       </div>
       <div className="side-body">
         {live.map((id) => {
           const C = SIDE_COMPONENTS[id];
-          return <div key={id} className="panel-root side-view" hidden={id !== side.view} data-view={id}><C /></div>;
+          return <div key={id} className="panel-root side-view" hidden={notes || id !== side.view} data-view={id}><C /></div>;
         })}
+        {notes && <div className="panel-root side-view" data-view="notifications"><NoticeList /></div>}
       </div>
       </div>
       <div className="side-resize" onPointerDown={startResize} onDoubleClick={() => setSideWidth(280)} title="Drag to resize" />

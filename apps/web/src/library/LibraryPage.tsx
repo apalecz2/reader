@@ -15,7 +15,7 @@ import {
 } from './library';
 import { SAMPLE_ID } from './open';
 import { addFiles, pickFile } from './pick';
-import { Notifications } from '../app/Notifications';
+import { NoticeIsland } from '../app/Notifications';
 
 type State = 'reading' | 'new' | 'done';
 
@@ -182,8 +182,8 @@ export function LibraryPage() {
         <div className="home-actions">
           <button className="btn primary" disabled={!online || !!adding} onClick={() => void pickFile()}><Icon name="open" /><span>Add books</span></button>
           <button className="btn" onClick={() => navigate(readRoute(SAMPLE_ID))}>Try the sample</button>
-          <Notifications />
         </div>
+        <NoticeIsland />
       </div>
       {!online && (
         <div className="library-banner warn">The server can’t be reached. Books cached on this device still open; changes, new books and recording wait until it’s back.

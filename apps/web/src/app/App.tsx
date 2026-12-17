@@ -19,7 +19,8 @@ import { CommandPalette, ShortcutsSheet } from './CommandPalette';
 import { ChatCleanDialog } from '../panels/ChatCleanDialog';
 import { SettingsModal } from './SettingsModal';
 import { Select } from './Select';
-import { GlobalPopups, Notifications } from './Notifications';
+import { GlobalPopups, NoticeIsland } from './Notifications';
+import { useNotices } from '../state/notify';
 import { ActivityBar, AddTab, SideBar, TabActions } from './SideBar';
 import { PANEL_COMPONENTS, PANEL_DEFS } from './panels';
 import { navigate, useRoute } from './route';
@@ -151,7 +152,8 @@ function Workspace({ dark }: { dark: boolean }) {
   const barMounted = useLinger(controlsBar);
   const [settled, setSettled] = useState(false);
   useEffect(() => { const r = requestAnimationFrame(() => setSettled(true)); return () => cancelAnimationFrame(r); }, []);
-  const sideOpen = useWorkspace((s) => s.side.open);
+  const notesOpen = useNotices((s) => s.open);
+  const sideOpen = useWorkspace((s) => s.side.open) || notesOpen;
   const fullSpan = useWorkspace((s) => s.fullSpan);
   const mainRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -251,8 +253,8 @@ function Workspace({ dark }: { dark: boolean }) {
           <button className="icon-btn" title="Command palette (Ctrl/⌘ K)" aria-label="Command palette" onClick={() => setPalette(true)}><Icon name="command" /></button>
           <button className={'icon-btn' + (settingsOpen ? ' active' : '')} title="Settings (⌘/Ctrl+,)" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>
           <button className="icon-btn top-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>?</button>
-          <Notifications />
         </div>
+        <NoticeIsland openable />
       </header>
       <div className={'app-body' + (compact ? ' compact' : '')} ref={bodyRef}>
       <ActivityBar />

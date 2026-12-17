@@ -1,6 +1,6 @@
 /* The app's messages, behind one interface so nothing that raises one knows where or how it shows.
- * They all show in one place: the status island in the page's header (app/Notifications.tsx), which
- * grows out of the bell to show the newest message and shrinks back when it's gone.
+ * They all show in one place: the status island under the page's header (app/Notifications.tsx), and
+ * the kept ones in the side bar's Notifications view (the bell at the foot of the activity bar).
  *  - notify(): a message. Only what's worth finding again is kept in the bell's list: problems
  *    (`error`) and background work (`progress`). Everything else (a confirmation, a refusal) shows
  *    for `ms` and is gone. Give an `id` to update one in place, and `ms: 0` to keep it until dismiss(id).
@@ -46,7 +46,8 @@ export function notify(n: Omit<Notice, 'id' | 'ms'> & { id?: string; ms?: number
   const item: Notice = { ...n, id, ms: n.ms ?? (n.error ? 8000 : 2500) };
   clearTimeout(timers.get(id));
   timers.delete(id);
-  if (item.ms > 0) timers.set(id, setTimeout(() => unpeek(id), item.ms));
+  // while the list is open, what arrives stays in it until the list closes
+  if (item.ms > 0 && !open) timers.set(id, setTimeout(() => unpeek(id), item.ms));
   const inLog = log.some((x) => x.id === id);
   const nextLog = inLog ? log.map((x) => (x.id === id ? item : x)) : kept(item) ? [...log, item].slice(-LOG_MAX) : log;
   const nextUnseen = unseen + (item.error && !open && !inLog ? 1 : 0);
@@ -70,7 +71,12 @@ function unpeek(id: string) {
 
 /** Open the list, or close it (what was showing has been seen). */
 export function setNoticesOpen(open: boolean) {
-  if (open) useNotices.setState({ open, unseen: 0 });
+  if (open) {
+    // what's showing stays in the opened list instead of timing out of it
+    for (const t of timers.values()) clearTimeout(t);
+    timers.clear();
+    useNotices.setState({ open, unseen: 0 });
+  }
   else {
     for (const x of useNotices.getState().items) unpeek(x.id);
     useNotices.setState({ open });

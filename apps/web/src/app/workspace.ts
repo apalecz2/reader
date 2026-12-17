@@ -31,6 +31,7 @@
 import type { DockviewApi, DockviewGroupPanel, SerializedDockview } from 'dockview-react';
 import { create } from 'zustand';
 import { toast, toastError } from '../state/reader';
+import { setNoticesOpen, useNotices } from '../state/notify';
 import { isSample, useSession } from '../state/session';
 
 export type StaticPanelId = 'focal' | 'controls' | 'original' | 'chapters' | 'review' | 'lab' | 'speech' | 'voice';
@@ -719,6 +720,7 @@ export function showSide(id: SideViewId, toggle = false) {
 }
 
 export function setSideOpen(open: boolean) {
+  if (!open) setNoticesOpen(false); // the notifications show in the side bar too
   const { side, homes } = useWorkspace.getState();
   // nothing to show in it: open on the first view that lives there
   const view = homes[side.view] === 'side' ? side.view : SIDE_VIEWS.find((v) => homes[v] === 'side');
@@ -726,7 +728,7 @@ export function setSideOpen(open: boolean) {
   useWorkspace.setState({ side: { ...side, open, view: view ?? side.view } });
 }
 
-export const toggleSidebar = () => setSideOpen(!useWorkspace.getState().side.open);
+export const toggleSidebar = () => setSideOpen(!(useWorkspace.getState().side.open || useNotices.getState().open));
 
 export function setSideWidth(width: number) {
   const { side } = useWorkspace.getState();

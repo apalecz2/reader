@@ -365,11 +365,11 @@ export class BrowserVoice implements VoiceEngine {
       const neverWorked = !this.everStarted;
       this.slog('fallback', { i, neverStarted: neverWorked });
       this.host.onFailed(neverWorked
-        ? 'The browser’s speech service isn’t responding, so read aloud was turned off. Fully quit the browser and reopen it — reloading the page isn’t enough.'
-        : 'The browser’s voice engine keeps stalling, so read aloud was turned off. Reloading the page usually fixes it — then press V.');
+        ? 'The browser’s speech service isn’t responding, so read aloud was turned off. Fully quit the browser and reopen it; reloading the page isn’t enough.'
+        : 'The browser’s voice engine keeps stalling, so read aloud was turned off. Reloading the page usually fixes it, then press V.');
       return;
     }
-    if (eased) this.host.notify('Voice struggled at this speed — easing off', 2200);
+    if (eased) this.host.notify('Voice struggled at this speed, easing off', 2200);
     this.resetMeasure(true);
     const n = src.words.length;
     if (i >= n - 1) { this.host.onEnd(); return; }

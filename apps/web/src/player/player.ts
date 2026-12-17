@@ -268,7 +268,7 @@ export function setVoiceEnabled(on: boolean) {
   if (was) pause();
   useSettings.getState().set('voice', { enabled: on });
   engine = pickEngine();
-  toast(on ? `Read aloud on — ${engine.label}` : 'Read aloud off', on ? 2600 : 900);
+  toast(on ? `Read aloud on: ${engine.label}` : 'Read aloud off', on ? 2600 : 900);
   if (was) play();
   emitPace();
 }
