@@ -211,7 +211,7 @@ describe('web', () => {
   it('API and voice paths never fall back to the app', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/nope' })).statusCode).toBe(404);
     const v = await app.inject({ method: 'GET', url: '/voice-api/api/status' });
-    expect(v.statusCode).toBe(503);
+    expect(v.statusCode).toBe(502); // a gateway failure: 503 means "loading" to the app
     expect(v.json().status).toBe('off');
   });
 });

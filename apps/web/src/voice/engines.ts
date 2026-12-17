@@ -94,6 +94,7 @@ function sharedSynths() {
     threads: cpuThreads(),
     idleUnloadMs: idleMs(),
     beforeLoad: () => other().unload(),
+    checkServer: true, // no model on the server: 'unavailable' up front, not a download that fails
   });
   const webSynth: WorkerSynth = worker('webgpu', () => wasmSynth);
   const wasmSynth: WorkerSynth = worker('wasm', () => webSynth);
@@ -118,6 +119,13 @@ export const modelSynths = (): WorkerSynth[] => { const s = sharedSynths(); retu
 
 /** The voice server's synthesizer (for its status). */
 export const serverSynth = (): ServerSynth => sharedSynths().serverSynth;
+
+/** Look again at every voice source (the server's model files, the voice server), clearing earlier
+ *  failures: after starting the voice server or exporting the model, without reloading the page. */
+export async function recheckVoiceSources(): Promise<void> {
+  const s = sharedSynths();
+  await Promise.all([s.webSynth.recheck(), s.wasmSynth.recheck(), s.serverSynth.refresh()]);
+}
 
 /** Delete the downloaded model from this device (both workers share the file); it downloads again (325 MB) when next needed.
  *  Refused while a model is in use (reading aloud or recording). */

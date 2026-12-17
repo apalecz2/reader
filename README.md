@@ -157,6 +157,12 @@ Read aloud picks an engine automatically (Voice view):
 | Neither, pace ≤ 250 wpm | Kokoro on the CPU (WASM, ~1.7× realtime) |
 | Otherwise | Browser voices |
 
+Both natural-voice sources are optional. Without the model files on the server (`READER_MODELS_DIR`, or
+`tools/voice-assets/out` in development) the in-browser voice shows as unavailable and offers no download;
+without a voice server (`READER_VOICE_URL`) or with it stopped, that engine shows as offline. Automatic
+then uses whatever is left. After starting or installing either, **Check again** in the Voice view picks it
+up without a reload.
+
 Default voice **am_eric**, the clearest at speed (18% word errors at 600 wpm vs 34% for af_heart). Kokoro
 speaks up to 1.3× and the browser stretches the rest; a pace correction keeps what you hear at the set pace.
 

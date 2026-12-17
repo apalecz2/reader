@@ -128,7 +128,7 @@ describe('KokoroVoice (natural.js scheduler)', () => {
     synth.fail = new OfflineError('down');
     voice.start(makeBook(), { wpm: 200, voice: '', autoPace: false });
     await flush();
-    expect(host.failed[0]).toMatch(/stopped responding/);
+    expect(host.failed[0]).toBe('down'); // the source's own reason
   });
 
   it('skips a failing passage silently, and gives up after repeated failures', async () => {

@@ -59,6 +59,14 @@ function LiveTag({ on, idle }: { on: boolean; idle: string }) {
 }
 
 /* ------------------------------------------------------------ now */
+/** With browser voices in use: why the natural voice isn't (no model on the server, no voice server…). */
+function NaturalUnavailable() {
+  const { web, server } = player.engineSet();
+  const reasons = [...new Set([web, server].map((e) => e.capabilities().reason).filter((r): r is string => !!r && !/^(offline|error|unavailable|idle)$/.test(r)))];
+  if (!reasons.length) return null;
+  return <Details>{reasons.map((r) => <small key={r}>Natural voice: {r}</small>)}</Details>;
+}
+
 function Now({ engine }: { engine: VoiceEngine }) {
   const enabled = useSettings((s) => s.settings.voice.enabled);
   const unloadAfterMin = useSettings((s) => s.settings.voice.unloadAfterMin);
@@ -74,6 +82,7 @@ function Now({ engine }: { engine: VoiceEngine }) {
         <span>
           <span className="vp-state" data-phase={st.phase === 'none' ? 'ready' : st.phase}><i className="dot" />{engine.label}</span>
           <small>{kokoro ? st.line : 'Uses the voices built into your system.'}</small>
+          {!kokoro && <NaturalUnavailable />}
           <Details>
             {kokoro && st.detail && <small>{st.detail}</small>}
             {backups.map((b) => <small key={b.label}>Backup: {b.label} · {b.info.status}{b.info.device ? ` · ${b.info.device}` : ''}</small>)}
@@ -85,6 +94,10 @@ function Now({ engine }: { engine: VoiceEngine }) {
           {!enabled && <button className="btn primary" onClick={() => player.setVoiceEnabled(true)}>Turn on read aloud</button>}
           {kokoro && device && st.phase === 'idle' && (
             <button className="btn" onClick={() => void kokoro.prepare()}>{info?.cached ? 'Load now' : 'Download now (325 MB)'}</button>
+          )}
+          {(st.phase === 'error' || st.phase === 'offline' || (!kokoro && enabled)) && (
+            <button className="btn" title="Look again for the voice server and the voice model files (after starting or installing them)"
+              onClick={() => void player.recheckVoice()}>{kokoro ? 'Check again' : 'Look for a natural voice'}</button>
           )}
         </div>
       </div>

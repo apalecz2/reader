@@ -1,6 +1,6 @@
 /* Several synthesizers as one, in order of preference: a segment that fails on one is
  * made by the next (the voice equivalent of tts.py's accelerator → CPU fallback). */
-import { Listeners, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
+import { Listeners, OfflineError, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
 
 const failed = (s: Synthesizer) => ['unavailable', 'error', 'offline'].includes(s.info().status);
 
@@ -28,8 +28,11 @@ export class ChainSynth implements Synthesizer {
     }
   }
 
+  /** A passage that fails on one source is tried on the next. If every source is out of action
+   *  (offline, or couldn't load), the error is offline with the main source's reason: a backup
+   *  that isn't running shouldn't hide why the main one failed. */
   async synth(req: SynthRequest, opts: SynthOptions): Promise<SynthAudio> {
-    let last: Error | null = null;
+    const errors: (Error & { offline?: boolean })[] = [];
     for (const s of this.list) {
       if (failed(s) && s !== this.list[this.list.length - 1]) continue;
       if (s.info().status !== 'ready' && s !== this.current()) continue;
@@ -37,11 +40,14 @@ export class ChainSynth implements Synthesizer {
         return await s.synth(req, opts);
       } catch (e) {
         if (e instanceof StaleError) throw e;
-        last = e as Error;
-        console.warn(`${s.label} failed on a passage (${last.message}); trying the next voice source`);
+        errors.push(e as Error);
+        console.warn(`${s.label} failed on a passage (${(e as Error).message}); trying the next voice source`);
       }
     }
-    throw last || new Error('no voice source is available');
+    const passage = errors.find((e) => !e.offline);
+    if (passage) throw passage;
+    const main = this.list[0].info();
+    throw new OfflineError((failed(this.list[0]) && main.error) || errors[0]?.message || 'No voice source is available.');
   }
 
   unload(): void {

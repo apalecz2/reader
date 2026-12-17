@@ -20,10 +20,21 @@ export const webPlugin: FastifyPluginAsync<WebPluginOptions> = async (app: Fasti
     reply.header('Cross-Origin-Resource-Policy', 'same-origin');
   });
 
+  // An unreachable or missing voice server is a gateway failure (502, status "offline"/"off"), never
+  // 503: the voice server itself answers 503 while its model loads, and the app waits through that.
   if (config.voiceUrl) {
-    await app.register(proxy, { upstream: config.voiceUrl, prefix: '/voice-api', rewritePrefix: '' });
+    await app.register(proxy, {
+      upstream: config.voiceUrl, prefix: '/voice-api', rewritePrefix: '',
+      replyOptions: {
+        onError: (reply, { error }) => {
+          if (reply.sent) return;
+          const why = (error as { cause?: { code?: string; message?: string } }).cause;
+          void reply.code(502).send({ status: 'offline', error: `the voice server at ${config.voiceUrl} isn’t running (${why?.code || why?.message || error.message})` });
+        },
+      },
+    });
   } else {
-    app.all('/voice-api/*', async (_req, reply) => reply.code(503).send({ status: 'off', error: 'no voice server configured (READER_VOICE_URL)' }));
+    app.all('/voice-api/*', async (_req, reply) => reply.code(502).send({ status: 'off', error: 'no voice server is set up on the reader server (READER_VOICE_URL)' }));
   }
 
   if (config.modelsDir) {

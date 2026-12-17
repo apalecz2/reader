@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { createReadStream, existsSync, readdirSync, statSync, copyFileSync, mkdirSync } from 'node:fs';
+import { createReadStream, readdirSync, statSync, copyFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, normalize, resolve } from 'node:path';
 import { defineConfig, type Plugin, type Connect } from 'vite';
@@ -19,19 +19,29 @@ const isolation = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-E
 
 const TYPES: Record<string, string> = { '.wasm': 'application/wasm', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json' };
 
-/** Serve a folder raw at a URL prefix, ahead of Vite's transforms (streamed: the model is 325 MB). */
+/** Serve a folder raw at a URL prefix, ahead of Vite's transforms (streamed: the model is 325 MB).
+ * A missing file is a 404, never Vite's index.html fallback: the voice would read the page as the
+ * model ("Unexpected token '<'") and keep it in Cache Storage as if downloaded. */
 function serveDir(prefix: string, dir: string): Connect.NextHandleFunction {
   return (req, res, next) => {
     const path = decodeURIComponent((req.url || '').split('?')[0]);
     if (!path.startsWith(prefix)) return next();
     const file = normalize(join(dir, path.slice(prefix.length)));
-    if (!file.startsWith(dir) || !existsSync(file) || !statSync(file).isFile()) return next();
-    const size = statSync(file).size;
+    const st = file.startsWith(dir) ? statSync(file, { throwIfNoEntry: false }) : undefined;
+    if (!st?.isFile()) {
+      const hint = prefix === '/models/' ? ` (no voice model files in ${dir}: run tools/voice-assets/export.py or set READER_MODELS_DIR)` : '';
+      res.writeHead(404, { 'Content-Type': 'application/json', ...isolation }).end(JSON.stringify({ error: `not found: ${path}${hint}` }));
+      return;
+    }
+    const size = st.size;
     const ext = file.slice(file.lastIndexOf('.'));
     res.setHeader('Content-Type', TYPES[ext] || 'application/octet-stream');
     res.setHeader('Content-Length', String(size));
+    // lets a device notice a new export of a file it keeps (the worker's stale check)
+    res.setHeader('ETag', `"${size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`);
     res.setHeader('Cache-Control', 'no-cache');
     for (const [k, v] of Object.entries(isolation)) res.setHeader(k, v);
+    if (req.method === 'HEAD') { res.end(); return; }
     createReadStream(file).pipe(res);
   };
 }
@@ -60,12 +70,15 @@ function voiceAssets(): Plugin {
 
 // A stopped server answers 502 like any gateway would, so the app reads it as offline. (Vite's own
 // handler answers an empty 500, which looks like the server failing: an error toast per request.)
-const configure = (p: any) => p.on('error', (_e: unknown, _req: unknown, res: any) => {
-  if (res && 'writeHead' in res && !res.headersSent) res.writeHead(502).end();
+// The body says which (the app shows it): the same shape the reader server's voice proxy answers with.
+const configure = (name: string, target: string) => (p: any) => p.on('error', (e: { code?: string }, _req: unknown, res: any) => {
+  if (res && 'writeHead' in res && !res.headersSent) {
+    res.writeHead(502, { 'Content-Type': 'application/json' }).end(JSON.stringify({ status: 'offline', error: `the ${name} at ${target} isn’t running (${e?.code || 'unreachable'})` }));
+  }
 });
 const proxy = {
-  '/voice-api': { target: VOICE_SERVER, changeOrigin: true, configure, rewrite: (p: string) => p.replace(/^\/voice-api/, '') },
-  '/api': { target: READER_SERVER, changeOrigin: true, configure },
+  '/voice-api': { target: VOICE_SERVER, changeOrigin: true, configure: configure('voice server', VOICE_SERVER), rewrite: (p: string) => p.replace(/^\/voice-api/, '') },
+  '/api': { target: READER_SERVER, changeOrigin: true, configure: configure('reader server', READER_SERVER) },
 };
 
 export default defineConfig({

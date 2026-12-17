@@ -4,10 +4,43 @@
  *        → WAV, with X-Starts / X-Speech-S / X-Audio-S / X-Synth-Ms / X-Rtf / X-Timing headers
  * The server loads its model on the first request and unloads it when idle ('idle' status:
  * asleep, still usable). 503 while the model loads or the server is busy; 409 when a newer
- * request from the same session replaced it. */
+ * request from the same session replaced it.
+ *
+ * The voice server sits behind the app's origin (the reader server's or Vite's proxy), which
+ * answers 502 (or 500/504) when the voice server isn't running and 502 {status: 'off'} when none is
+ * set up. Those, and a 503 whose model failed to load, are "offline": the player moves on rather
+ * than waiting on a 503 forever or skipping passage after passage. */
 import { DEFAULT_KOKORO_VOICE } from '../clarity';
 import { isEnglishKokoroVoice } from './timing';
 import { Listeners, OfflineError, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
+
+const OFFLINE = 'The voice server isn’t responding.';
+/** Longest a request waits through 503s (model loading, queue full) before giving up. */
+const MAX_WAIT_MS = 120000;
+
+interface ServerReply { status?: string; error?: string; detail?: string; message?: string }
+
+async function readReply(r: Response): Promise<ServerReply> {
+  try { return await r.json() as ServerReply; } catch { return {}; }
+}
+
+/** What an error response from {base} means: a reason the voice server can't be used, or null
+ *  (loading or busy: try again shortly). */
+function offlineReason(status: number, j: ServerReply): string | null {
+  if (j.status === 'off') return 'No voice server is set up on the reader server (READER_VOICE_URL).';
+  if (status === 503) {
+    // the voice server's own 503: loading, busy, or its model failed to load (older servers: "voice is error")
+    if (j.status === 'error' || /^voice is error/.test(j.error || '')) return `The voice server couldn’t load its model${j.detail ? `: ${j.detail}` : '.'}`;
+    return null;
+  }
+  // a gateway answer: the voice server isn't running behind the proxy
+  if (status === 502 || status === 504 || (status === 500 && /ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|socket/i.test(`${j.error} ${j.message}`))) {
+    // the proxy's own words when it gives them ("the voice server at http://… isn’t running (ECONNREFUSED)")
+    const said = j.status === 'offline' && /^the voice server/i.test(j.error || '') ? j.error! : '';
+    return said ? said[0].toUpperCase() + said.slice(1).replace(/\.?$/, '.') : 'The voice server isn’t running.';
+  }
+  return null;
+}
 
 export class ServerSynth implements Synthesizer {
   readonly id = 'kokoro-server';
@@ -47,8 +80,10 @@ export class ServerSynth implements Synthesizer {
       const t = setTimeout(() => ctl.abort(), 2500);
       try {
         const r = await this.fetchImpl(this.url('/api/status'), { signal: ctl.signal, cache: 'no-store' });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const j = await r.json() as { status: string; voices?: string[]; default?: string; device?: string; rtf?: number; error?: string };
+        if (!r.ok) throw new Error(offlineReason(r.status, await readReply(r)) || OFFLINE);
+        let j: { status: string; voices?: string[]; default?: string; device?: string; rtf?: number; error?: string };
+        try { j = await r.json(); } catch { throw new Error('Something other than a voice server answers at ' + this.url('/api/status') + '.'); }
+        if (!j || typeof j.status !== 'string') throw new Error('Something other than a voice server answers at ' + this.url('/api/status') + '.');
         const voices = (j.voices || []).filter(isEnglishKokoroVoice);
         const asleep = j.status === 'idle';
         this.set({
@@ -56,8 +91,9 @@ export class ServerSynth implements Synthesizer {
           voices, defaultVoice: j.default && voices.includes(j.default) ? j.default : voices[0] || DEFAULT_KOKORO_VOICE,
           device: j.device ? `server · ${j.device}` : 'server', rtf: j.rtf || this.state.rtf, error: j.error || undefined,
         });
-      } catch {
-        this.set({ status: 'offline', asleep: false, error: 'The voice server isn’t responding.' });
+      } catch (e) {
+        const msg = (e as Error).name === 'AbortError' || e instanceof TypeError ? OFFLINE : (e as Error).message || OFFLINE;
+        this.set({ status: 'offline', asleep: false, error: msg });
       } finally {
         clearTimeout(t);
         this.checking = null;
@@ -67,9 +103,14 @@ export class ServerSynth implements Synthesizer {
       // deployments have no voice server, and each failed check logs a console error.
       this.offlineChecks = s === 'offline' ? this.offlineChecks + 1 : 0;
       const offlineMs = Math.min(300000, 15000 * 2 ** Math.max(0, this.offlineChecks - 1));
-      this.poll = setTimeout(() => void this.refresh(), s === 'loading' ? 1000 : s === 'ready' || s === 'idle' ? 30000 : offlineMs);
+      this.schedule(s === 'loading' ? 1000 : s === 'ready' || s === 'idle' ? 30000 : offlineMs);
     })();
     return this.checking;
+  }
+
+  private schedule(ms: number) {
+    clearTimeout(this.poll);
+    this.poll = setTimeout(() => void this.refresh(), ms);
   }
 
   prepare(): Promise<void> {
@@ -78,6 +119,7 @@ export class ServerSynth implements Synthesizer {
 
   async synth(req: SynthRequest, opts: SynthOptions): Promise<SynthAudio> {
     const body = JSON.stringify({ words: req.words, voice: req.voice, speed: req.speed, gap: req.gapMs, sid: opts.sid, gen: opts.gen, prio: opts.prio });
+    const t0 = Date.now();
     for (;;) {
       if (opts.signal.aborted) throw new StaleError();
       let r: Response;
@@ -86,21 +128,31 @@ export class ServerSynth implements Synthesizer {
         r = await this.fetchImpl(this.url('/api/synth'), { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, signal: opts.signal });
       } catch (err) {
         if ((err as Error).name === 'AbortError' || opts.signal.aborted) throw new StaleError();
-        this.set({ status: 'offline' });
-        throw new OfflineError('The voice server isn’t responding.');
+        this.set({ status: 'offline', error: OFFLINE });
+        throw new OfflineError(OFFLINE);
       }
       if (r.status === 409) throw new StaleError();
-      if (r.status === 503) {
-        this.set({ status: 'loading', asleep: false });
-        await new Promise((res) => setTimeout(res, 800));
-        continue;
-      }
       if (!r.ok) {
-        let msg = 'HTTP ' + r.status;
-        try { msg = (await r.json()).error || msg; } catch { /* not JSON */ }
-        throw new Error(msg);
+        const j = await readReply(r);
+        const gone = offlineReason(r.status, j);
+        if (gone) {
+          this.set({ status: r.status === 503 ? 'error' : 'offline', asleep: false, error: gone });
+          this.schedule(15000); // see when it's back
+          throw new OfflineError(gone);
+        }
+        if (r.status === 503) {
+          if (Date.now() - t0 > MAX_WAIT_MS) throw new OfflineError('The voice server stayed busy for over two minutes.');
+          if (j.status !== 'busy' && this.state.status !== 'loading') this.set({ status: 'loading', asleep: false });
+          await new Promise((res) => setTimeout(res, 800));
+          continue;
+        }
+        throw new Error(j.error || 'HTTP ' + r.status);
       }
-      const starts = JSON.parse(r.headers.get('X-Starts') || '[]') as number[];
+      if (/text\/html|json/i.test(r.headers.get('Content-Type') || '')) {
+        throw new OfflineError('Something other than a voice server answers at ' + this.url('/api/synth') + '.');
+      }
+      let starts: number[];
+      try { starts = JSON.parse(r.headers.get('X-Starts') || '[]') as number[]; } catch { throw new Error('The voice server sent bad word timings.'); }
       const blob = await r.blob();
       if (opts.signal.aborted) throw new StaleError();
       const rtf = +(r.headers.get('X-Rtf') || 0);

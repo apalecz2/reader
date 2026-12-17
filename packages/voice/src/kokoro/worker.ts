@@ -17,7 +17,7 @@ import * as ort from 'onnxruntime-web/all';
 import { KokoroCore, type ModelRunner, type StyleSource } from './core';
 import { createEspeakBackend } from './espeakBackend';
 import { KokoroPhonemizer } from './phonemize';
-import type { FromWorker, InitMsg, LoadStage, SynthMsg, ToWorker } from './protocol';
+import { isPage, MODEL_MIN_BYTES, type FromWorker, type InitMsg, type LoadStage, type SynthMsg, type ToWorker } from './protocol';
 import { encodeWav } from './synth';
 import { DURATION_OUTPUT, isEnglishKokoroVoice, SAMPLE_RATE } from './timing';
 import { KOKORO_VOCAB } from './vocab';
@@ -38,12 +38,40 @@ type OnBytes = (loaded: number, total: number) => void;
 const openCache = (): Promise<Cache | null> =>
   typeof caches !== 'undefined' ? caches.open(CACHE).catch(() => null) : Promise.resolve(null);
 
+const fileName = (url: string) => decodeURIComponent(url.split('?')[0].replace(/\/+$/, '').split('/').pop() || url);
+const EXPORT_HINT = 'Export them on the server with tools/voice-assets/export.py (README, “Natural voice”).';
+
+/** Why a voice file (fetched, or kept in Cache Storage) can't be used; null if it can. A dev server
+ * or an app host answers a missing file with its index.html (200, text/html): never take that for
+ * the model, or keep it as if downloaded. */
+export function badAsset(r: Response, url: string, minBytes = 0): string | null {
+  const name = fileName(url);
+  if (r.status === 404) return `The voice files aren’t on the server (${name} not found). ${EXPORT_HINT}`;
+  if (!r.ok) return `Couldn’t download the voice (${name}: HTTP ${r.status}).`;
+  if (isPage(r)) return `The server sent a web page instead of the voice file ${name}: the voice files aren’t installed there. ${EXPORT_HINT}`;
+  const len = r.headers.get('Content-Length');
+  if (minBytes && len != null && +len < minBytes) return `The server’s ${name} is only ${len} bytes: not the voice model. ${EXPORT_HINT}`;
+  return null;
+}
+
+async function fetchChecked(url: string, minBytes = 0): Promise<Response> {
+  let r: Response;
+  try {
+    r = await fetch(url);
+  } catch (e) {
+    throw new Error(`Couldn’t reach the server for the voice (${fileName(url)}): ${(e as Error).message || e}`);
+  }
+  const bad = badAsset(r, url, minBytes);
+  if (bad) { void r.body?.cancel().catch(() => {}); throw new Error(bad); }
+  return r;
+}
+
 /** Has the server a different file than this cached copy? (A new export of the models.) Compared by
  * ETag, else size; unreachable or unsure: no, use the cache. */
 export async function stale(url: string, cached: Response): Promise<boolean> {
   try {
     const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-    if (!r.ok) return false;
+    if (!r.ok || isPage(r)) return false; // gone from the server, or not a voice file: keep what works
     const tag = r.headers.get('ETag'), mine = cached.headers.get('ETag');
     if (tag && mine) return tag !== mine;
     const len = r.headers.get('Content-Length'), myLen = cached.headers.get('Content-Length');
@@ -88,10 +116,10 @@ async function roomFor(bytes: number): Promise<boolean> {
 async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number, total: number) => void): Promise<ArrayBuffer> {
   const cache = await openCache();
   let hit = cache ? await cache.match(url) : undefined;
-  if (hit && await stale(url, hit)) { await cache!.delete(url); hit = undefined; }
+  // a page kept by mistake (an older dev server's fallback), or a newer export on the server
+  if (hit && (badAsset(hit, url, MODEL_MIN_BYTES) || await stale(url, hit))) { await cache!.delete(url); hit = undefined; }
   if (!hit) {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    const r = await fetchChecked(url, MODEL_MIN_BYTES);
     const total = +(r.headers.get('Content-Length') || 0);
     if (cache && r.body && await roomFor(total)) {
       // stream the download to disk, counting bytes, then read it back once
@@ -114,7 +142,7 @@ async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number
       } catch (e) {
         console.warn('voice model not cached (storage full?); downloading it into memory instead:', e);
       }
-      if (!hit) return readBody(await fetch(url), (l, t) => onStage('download', l, t));
+      if (!hit) return readBody(await fetchChecked(url, MODEL_MIN_BYTES), (l, t) => onStage('download', l, t));
     } else {
       onStage('download', 0, total);
       return readBody(r, (l, t) => onStage('download', l, t));
@@ -127,9 +155,8 @@ async function loadModel(url: string, onStage: (stage: LoadStage, loaded: number
 async function fetchSmall(url: string): Promise<ArrayBuffer> {
   const cache = await openCache();
   const hit = cache && await cache.match(url);
-  if (hit && !(await stale(url, hit))) return hit.arrayBuffer();
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  if (hit && !badAsset(hit, url) && !(await stale(url, hit))) return hit.arrayBuffer();
+  const r = await fetchChecked(url);
   if (cache) await cache.put(url, r.clone()).catch((e) => console.warn('not cached:', url, e));
   return r.arrayBuffer();
 }
@@ -181,9 +208,11 @@ export function serveKokoroWorker(scope: Scope): void {
     // `model` is the only JS copy of the weights: released once the session has its own
     let [model, voiceList, espeak] = await Promise.all([
       loadModel(msg.modelUrl, progress) as Promise<ArrayBuffer | null>,
-      fetch(new URL('voices.json', base(msg.voicesUrl)).href).then((r) => {
-        if (!r.ok) throw new Error(`voices.json: HTTP ${r.status}`);
-        return r.json() as Promise<{ voices: string[]; default?: string }>;
+      fetchChecked(new URL('voices.json', base(msg.voicesUrl)).href).then(async (r) => {
+        let list: { voices?: unknown; default?: string };
+        try { list = await r.json(); } catch { throw new Error(`The server’s voices.json isn’t a voice list. ${EXPORT_HINT}`); }
+        if (!Array.isArray(list.voices) || !list.voices.length) throw new Error(`The server’s voices.json lists no voices. ${EXPORT_HINT}`);
+        return list as { voices: string[]; default?: string };
       }),
       fetchSmall(ESPEAK_DATA.href).then(createEspeakBackend),
     ]);
@@ -191,13 +220,20 @@ export function serveKokoroWorker(scope: Scope): void {
     const create = (e: 'webgpu' | 'wasm') => ort.InferenceSession.create(new Uint8Array(model!), { executionProviders: [e], graphOptimizationLevel: 'all', logSeverityLevel: 3 });
     let session: ort.InferenceSession;
     try {
-      session = await create(ep);
+      try {
+        session = await create(ep);
+      } catch (e) {
+        if (ep === 'wasm') throw e;
+        console.warn('WebGPU session failed, using WASM:', (e as Error).message);
+        ep = 'wasm';
+        device = 'WASM (WebGPU failed)';
+        session = await create('wasm');
+      }
     } catch (e) {
-      if (ep === 'wasm') throw e;
-      console.warn('WebGPU session failed, using WASM:', (e as Error).message);
-      ep = 'wasm';
-      device = 'WASM (WebGPU failed)';
-      session = await create('wasm');
+      // a damaged file (an interrupted download): forget it, so the next try downloads it again
+      if (!/protobuf|invalid model|model format/i.test(String((e as Error).message || e))) throw e;
+      await (await openCache())?.delete(msg.modelUrl);
+      throw new Error('The voice model on this device was damaged and has been deleted: it downloads again on the next try.');
     }
     model = null;
     const runner = new OrtRunner(session);

@@ -6,12 +6,12 @@ import {
   chunkAt, chunkDelay, rampWpm, nextShown, prevShown, spokenAt, nextChapter as nextChapterIdx, nextParagraph as nextParaIdx, nextSentence as nextSentIdx,
   prevChapter as prevChapterIdx, prevParagraph as prevParaIdx, prevSentence as prevSentIdx, unitsPerWord,
 } from '@reader/core';
-import type { CalibrationStore, PaceInfo, VoiceCalibration, VoiceEngine, VoiceHost } from '@reader/voice';
+import { KokoroVoice, type CalibrationStore, type PaceInfo, type VoiceCalibration, type VoiceEngine, type VoiceHost } from '@reader/voice';
 import { syncPosition } from '../library/library';
 import { setIndexState, toast, useReader } from '../state/reader';
 import { hud } from '../state/notify';
 import { getSettings, useSettings } from '../state/settings';
-import { autoEngine, chainOf, createEngines, modelSynths, pinModels, probeDevice, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
+import { autoEngine, chainOf, createEngines, modelSynths, pinModels, probeDevice, recheckVoiceSources, releaseModels, releaseUnusedModels, renderSynth } from '../voice/engines';
 import { hasSaved, installSavedSpeech } from '../voice/savedSpeech';
 import { getPlan, useClean } from '../state/clean';
 
@@ -78,6 +78,12 @@ export function pickEngine(): VoiceEngine {
 }
 
 const isKokoro = (e: VoiceEngine) => e !== set.browser;
+
+/** "Natural voice · … isn’t available: <reason>." */
+function unavailableMsg(e: VoiceEngine, still = false): string {
+  const why = e.capabilities().reason;
+  return `${e.label} ${still ? 'still ' : ''}isn’t available${why ? `: ${why.replace(/[.\s]*$/, '')}` : ''}.`;
+}
 
 function voiceActive(): boolean {
   return getSettings().voice.enabled && engine.capabilities().available;
@@ -212,6 +218,8 @@ export function play() {
       engine.start(voiceSource(), voiceSettings(engine));
       return;
     }
+    // the chosen voice can't run (Automatic always finds one): say why rather than going silent
+    toast(`${unavailableMsg(engine)} Reading without sound; choose another voice in the Voice view.`, 7000);
   }
   schedule();
 }
@@ -244,9 +252,18 @@ export function setWpm(v: number, announce = false) {
   if (voiceActive()) engine.update(voiceSettings());
 }
 
+/** Retry every engine: forget engines that failed and passages that kept failing. */
+function forgetVoiceFailures() {
+  failedEngines.clear();
+  for (const e of set.all) if (e instanceof KokoroVoice) e.enable();
+}
+
 export function setVoiceEnabled(on: boolean) {
-  if (on) failedEngines.clear(); // turning it back on retries every engine
-  if (on && !pickEngine().capabilities().available) { toast('Read aloud is not supported in this browser', 2600); on = false; }
+  if (on) forgetVoiceFailures(); // turning it back on retries every engine
+  if (on && !pickEngine().capabilities().available) {
+    toast(pickEngine() === set.browser ? 'Read aloud is not supported in this browser' : unavailableMsg(pickEngine()), 6000);
+    on = false;
+  }
   const was = useReader.getState().playing;
   if (was) pause();
   useSettings.getState().set('voice', { enabled: on });
@@ -267,6 +284,16 @@ export function voiceSettingsChanged() {
     if (was) play();
   } else if (voiceActive()) engine.update(voiceSettings());
   emitPace();
+}
+
+/** Check every voice source again (the voice server started, the model was exported) and forget
+ *  earlier failures, so Automatic can pick them again. */
+export async function recheckVoice(): Promise<void> {
+  await recheckVoiceSources();
+  forgetVoiceFailures();
+  voiceSettingsChanged();
+  const e = pickEngine();
+  toast(e.capabilities().available ? `Voice: ${e.label}` : unavailableMsg(e, true), e.capabilities().available ? 2600 : 6000);
 }
 
 export function resetVoice() {

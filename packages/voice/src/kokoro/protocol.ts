@@ -1,5 +1,11 @@
 /* Messages between the page (WorkerSynth) and the Kokoro worker (serveKokoroWorker). */
 
+/** The model is 325 MB: a file smaller than this (or a web page) is an error page, not the model.
+ *  The worker refuses to download it, the page refuses to count it as stored. */
+export const MODEL_MIN_BYTES = 1e6;
+/** A web page where a voice file should be (an app host's index.html fallback). */
+export const isPage = (r: Response): boolean => /text\/html/i.test(r.headers?.get?.('Content-Type') || '');
+
 export interface InitMsg {
   type: 'init';
   /** URL of the timed Kokoro model (fp32: the smaller variants break word timing). */

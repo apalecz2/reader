@@ -574,7 +574,7 @@ export class KokoroVoice implements VoiceEngine {
     if (err.offline || this.errors.length >= MAX_ERRORS) {
       this.halt();
       if (!err.offline) this.disabled = true;
-      this.host.onFailed(err.offline ? 'The voice server stopped responding.' : 'The natural voice keeps failing: ' + err.message);
+      this.host.onFailed(err.offline ? err.message || 'The voice server stopped responding.' : 'The natural voice keeps failing: ' + err.message);
       return false;
     }
     this.host.notify('Natural voice skipped a passage: ' + err.message, 3000);

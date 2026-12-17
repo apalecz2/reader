@@ -301,9 +301,10 @@ def handler(voice: Voice, origins: set[str]):
                     "Access-Control-Expose-Headers": "X-Starts, X-Speech-S, X-Audio-S, X-Synth-Ms, X-Cached, X-Rtf, X-Timing",
                 })
             except NotReady:
-                self._json({"error": f"voice is {voice.status}", "detail": voice.error}, 503)
+                # status "error": the model failed to load (clients stop waiting); else loading
+                self._json({"status": voice.status, "error": f"voice is {voice.status}", "detail": voice.error}, 503)
             except Busy:
-                self._json({"error": "the voice server is busy"}, 503)
+                self._json({"status": "busy", "error": "the voice server is busy"}, 503)
             except Stale:
                 self._json({"error": "stale"}, 409)
             except (BrokenPipeError, ConnectionResetError):
