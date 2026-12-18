@@ -60,7 +60,7 @@ python3 tools/voice-assets/export.py     # optional: browser voice model files (
 npm test                                 # unit + golden tests (Vitest)
 npm run typecheck
 npm run build                            # apps/web/dist (npm run server then serves it)
-node apps/web/e2e/run.mjs                # e2e checks in installed Chrome (after build)
+npm run e2e -w @reader/web               # e2e journeys (Playwright) in installed Chrome (after build)
 ```
 
 Set `CLAUDE_RUNNER_URL` / `CLAUDE_RUNNER_KEY` for AI clean-up; without them the free rules still work.

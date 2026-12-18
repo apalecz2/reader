@@ -23,8 +23,13 @@ The same as CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):
 ```sh
 npm run typecheck
 npm test
-npm run build && node apps/web/e2e/run.mjs
+npm run build && npm run e2e -w @reader/web
 ```
+
+The end-to-end checks are Playwright journeys in [apps/web/e2e/specs](apps/web/e2e/specs), one file per user path,
+each against its own server and empty library. Run one with `npx playwright test -c apps/web/e2e reading`; a
+failure leaves a trace in `apps/web/test-results/` (`npx playwright show-trace <file>`). The natural-voice
+journey needs WebGPU and the model files: add `E2E_GPU=1`.
 
 ## How the code is laid out
 

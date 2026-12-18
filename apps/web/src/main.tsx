@@ -15,6 +15,7 @@ import { navigate, useRoute } from './app/route';
 import { useSavedSpeech } from './voice/savedSpeech';
 import { initAuth } from './auth/auth';
 import { installSettingsSync } from './auth/settingsSync';
+import { notify, useNotices } from './state/notify';
 
 // the cloud build signs in first (auth.ts); a self-hosted build has no accounts and skips this
 installSettingsSync();
@@ -26,5 +27,5 @@ createRoot(document.getElementById('root')!).render(<App />);
 (window as any).__reader = {
   reader: useReader, settings: useSettings, workspace: useWorkspace, clean: useClean, lab: useLab, passages: PASSAGES,
   session: useSession, library: useLibrary, route: useRoute, navigate, saved: useSavedSpeech,
-  engine: player.currentEngine, pickEngine: player.pickEngine, go: player.go,
+  engine: player.currentEngine, pickEngine: player.pickEngine, go: player.go, notices: useNotices, notify,
 };

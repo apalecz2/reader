@@ -11,7 +11,7 @@
     "dev": "npm run dev -w @reader/web",
     "build": "npm run build -w @reader/web",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/core && tsc -p packages/voice && tsc -p packages/shared && tsc -p packages/ai && tsc -p apps/server && tsc -p apps/web",
+    "typecheck": "tsc -p packages/core && tsc -p packages/voice && tsc -p packages/shared && tsc -p packages/ai && tsc -p apps/server && tsc -p apps/web && tsc -p apps/web/e2e",
     "server": "npm run start -w @reader/server"
   },
   "devDependencies": {

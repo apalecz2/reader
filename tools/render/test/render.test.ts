@@ -8,7 +8,7 @@ import { loadFile } from '@reader/core';
 import { voiceSegments } from '@reader/voice/src/kokoro/segments';
 import { keySegments } from '@reader/voice/src/saved/savedSynth';
 import { HTML_FILE, makeEpub, PLAIN_TEXT } from '../../../packages/core/test/fixtures';
-import { epubBytes } from '../../../apps/web/e2e/fixtures.mjs';
+import { epubBytes } from '../../../apps/web/e2e/books';
 import { ChromeHost } from '../src/chrome/host';
 import { todoList } from '../src/pipeline';
 

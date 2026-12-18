@@ -1,5 +1,5 @@
 # Every pull request and push to main: typecheck, unit and golden tests, the build, and the
-# end-to-end run in Chrome against a self-hosted server (embedded Postgres, blobs in a folder).
+# end-to-end journeys in Chrome against the server, self-hosted and in cloud mode (embedded Postgres, blobs in a folder).
 name: CI
 on:
   pull_request:
@@ -18,5 +18,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      # GitHub's Ubuntu runners have Google Chrome installed, which the e2e run drives
-      - run: node apps/web/e2e/run.mjs
+      # GitHub's Ubuntu runners have Google Chrome installed, which the e2e journeys drive
+      - run: npm run e2e -w @reader/web
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
