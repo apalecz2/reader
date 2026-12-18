@@ -1,15 +1,16 @@
-/* The library API through app.inject: upload with a hash check, reading state, clean-ups
- * with revisions, recordings and their segments, cascading deletes, and the web routes. */
+/* The library API through app.inject, self-hosted (one owner, embedded Postgres, blobs in a
+ * folder): upload with a hash check, reading state, clean-ups with revisions, recordings and
+ * their segments, cascading deletes (the sweeper removes the blobs), and the web routes. */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { ID_RE } from '@reader/shared';
 import { buildApp } from '../src/app';
 import { newId } from '../src/library';
-import { loadConfig } from '../src/config';
+import { loadConfig, SELF_OWNER } from '../src/config';
 
 let app: FastifyInstance;
 let dataDir = '';
@@ -34,18 +35,32 @@ const json = (method: string, url: string, body?: unknown, headers: Record<strin
   app.inject({ method: method as 'GET', url: '/api/v1' + url, payload: body as object, headers });
 const raw = (url: string, data: Buffer) =>
   app.inject({ method: 'PUT', url: '/api/v1' + url, payload: data, headers: { 'content-type': 'application/octet-stream' } });
+/** Upload a file as the app does: ask where, send it, commit. Returns the upload's status. */
+async function upload(sha: string, data: Buffer): Promise<number> {
+  const t = await json('POST', `/files/${sha}/upload`, { size: data.length });
+  if (t.statusCode !== 200) return t.statusCode;
+  if (t.json()) {
+    const put = await app.inject({ method: 'PUT', url: t.json().url, payload: data, headers: t.json().headers });
+    if (put.statusCode !== 204) return put.statusCode;
+  }
+  return (await json('POST', `/files/${sha}/commit`)).statusCode;
+}
+const blobDir = (...p: string[]) => join(dataDir, 'blobs', SELF_OWNER, ...p);
 
 describe('documents', () => {
   it('needs the file first, and checks its hash', async () => {
     expect((await json('POST', '/documents', META)).statusCode).toBe(409);
-    expect((await raw(`/files/${'0'.repeat(64)}`, FILE)).statusCode).toBe(400);
-    expect((await raw(`/files/${SHA}`, FILE)).statusCode).toBe(204);
+    expect(await upload('0'.repeat(64), FILE)).toBe(400); // the bytes don't hash to that
+    expect((await json('POST', `/files/${'0'.repeat(64)}/commit`)).statusCode).toBe(409);
+    expect((await app.inject({ method: 'PUT', url: '/api/v1/blobs/forged.token', payload: FILE })).statusCode).toBe(403);
+    expect(await upload(SHA, FILE)).toBe(204);
+    expect((await json('POST', `/files/${SHA}/upload`, { size: FILE.length })).json()).toBeNull(); // stored already
     expect((await app.inject({ method: 'HEAD', url: `/api/v1/files/${SHA}` })).statusCode).toBe(200);
     const r = await json('POST', '/documents', META);
     expect(r.statusCode).toBe(201);
     ID = r.json().id;
     expect(ID).toMatch(ID_RE);
-    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', position: null, cleanups: [], recordings: [], companions: [] });
+    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', fileStored: true, position: null, cleanups: [], recordings: [], companions: [] });
     const f = await app.inject({ method: 'GET', url: `/api/v1/documents/${ID}/file` });
     expect(f.rawPayload.equals(FILE)).toBe(true);
   });
@@ -137,10 +152,10 @@ describe('clean-ups', () => {
 
     it('deleting a clean-up deletes its recordings', async () => {
       await json('PATCH', `/documents/${ID}`, { lastRecordingId: rid });
-      const dir = join(dataDir, 'docs', ID, 'rec', rid);
+      const dir = blobDir('rec', rid);
       expect(existsSync(dir)).toBe(true);
       expect((await json('DELETE', `/cleanups/${cid}`)).statusCode).toBe(204);
-      expect(existsSync(dir)).toBe(false);
+      await vi.waitFor(() => expect(existsSync(dir)).toBe(false));
       const doc = (await json('GET', `/documents/${ID}`)).json();
       expect(doc.recordings.map((r: any) => r.cleanupId)).toEqual([null]);
       expect(doc).toMatchObject({ lastCleanupId: null, lastRecordingId: null });
@@ -170,13 +185,14 @@ describe('clean-ups', () => {
     const guide = (await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'Guide', sha256: SHA, fileKind: 'text' })).json();
     expect((await app.inject({ method: 'GET', url: `/api/v1/companions/${guide.id}/file` })).rawPayload.equals(FILE)).toBe(true);
     expect((await json('DELETE', `/companions/${guide.id}`)).statusCode).toBe(204);
-    expect(existsSync(join(dataDir, 'files', SHA))).toBe(true);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(existsSync(blobDir('files', SHA))).toBe(true);
 
     // an extra file attached: listed with the document, gone with it (checked below)
     const extra = Buffer.from('A study guide.');
     const xsha = createHash('sha256').update(extra).digest('hex');
     expect((await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'G', sha256: xsha, fileKind: 'text' })).statusCode).toBe(409);
-    await raw(`/files/${xsha}`, extra);
+    expect(await upload(xsha, extra)).toBe(204);
     await json('POST', `/documents/${ID}/companions`, { kind: 'file', title: 'Study guide', sha256: xsha, fileKind: 'text' });
     const doc = (await json('GET', `/documents/${ID}`)).json();
     expect(doc.companions.map((c: any) => c.title)).toEqual(['Mine', 'Ch 1', 'Study guide']);
@@ -186,8 +202,12 @@ describe('clean-ups', () => {
   it('deleting a document deletes everything', async () => {
     expect((await json('DELETE', `/documents/${ID}`)).statusCode).toBe(204);
     expect((await json('GET', '/documents')).json().documents).toEqual([]);
-    expect(readdirSync(join(dataDir, 'docs'))).toEqual([]);
-    expect(readdirSync(join(dataDir, 'files'))).toEqual([]);
+    await vi.waitFor(() => {
+      expect(readdirSync(blobDir('rec'))).toEqual([]);
+      expect(readdirSync(blobDir('files'))).toEqual([]);
+    });
+    const me = (await json('GET', '/me')).json();
+    expect(me).toMatchObject({ id: SELF_OWNER, mode: 'self', storeFiles: true, storage: { used: 0, quota: null } });
   });
 });
 
@@ -202,7 +222,7 @@ describe('web', () => {
     expect(a.headers['cache-control']).toContain('immutable');
   });
 
-  it('refuses other hosts (DNS rebinding), accepts IPs, localhost and Tailscale names', async () => {
+  it('refuses other hosts (DNS rebinding), accepts IPs, localhost, Tailscale names and READER_ALLOWED_HOSTS', async () => {
     const health = (host: string) => app.inject({ method: 'GET', url: '/api/v1/health', headers: { host } });
     expect((await health('evil.example.com')).statusCode).toBe(403);
     for (const h of ['localhost:8787', '127.0.0.1:8787', '[::1]:8787', '100.64.0.1', 'box.tail1234.ts.net']) expect((await health(h)).statusCode).toBe(200);

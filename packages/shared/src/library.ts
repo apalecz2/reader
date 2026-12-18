@@ -149,6 +149,8 @@ export type CompanionCreate = z.input<typeof CompanionCreate>;
 export const DocumentInfo = DocumentUpload.extend({
   id: z.string(),
   sha256: z.string(),
+  /** The file is on the server. In the cloud it may be kept only on the owner's devices. */
+  fileStored: z.boolean(),
   addedAt: z.number(),
   lastOpened: z.number(),
   finishedAt: z.number().nullable(),
@@ -174,3 +176,21 @@ export type DocumentPatch = z.infer<typeof DocumentPatch>;
 
 /** Segment keys are content hashes (packages/voice segmentKey): safe as file names. */
 export const SEGMENT_KEY = /^[A-Za-z0-9_-]{1,80}$/;
+
+/** Ask where to upload a file of this size (its SHA-256 is in the path). */
+export const FileUploadRequest = z.object({ size: z.number().int().min(0) });
+/** null: the server already has it. Otherwise send the bytes there, then commit. */
+export const FileUploadTarget = z.object({ url: z.string(), method: z.literal('PUT'), headers: z.record(z.string(), z.string()) }).nullable();
+export type FileUploadTarget = z.infer<typeof FileUploadTarget>;
+
+/** The signed-in account: what it may do and how much it holds. Self-hosted: one owner, no limits. */
+export const Me = z.object({
+  id: z.string(),
+  /** 'self' (no login) or 'cloud' (accounts). */
+  mode: z.enum(['self', 'cloud']),
+  /** May book and attached files be stored on the server? (Otherwise they stay on the devices.) */
+  storeFiles: z.boolean(),
+  storage: z.object({ used: z.number(), quota: z.number().nullable() }),
+  entitlements: z.array(z.object({ feature: z.string(), quota: z.number().nullable(), expiresAt: z.number().nullable() })),
+});
+export type Me = z.infer<typeof Me>;

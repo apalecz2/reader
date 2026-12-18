@@ -5,7 +5,7 @@ import { Doc, ServerTransport } from '@reader/ai';
 import type { CompanionInfo, SummarizeInput, SummarizeResult, WordRange } from '@reader/shared';
 import type { DockviewGroupPanel } from 'dockview-react';
 import { create } from 'zustand';
-import { api, API } from '../library/api';
+import { api, API, apiFetch } from '../library/api';
 import { attachFile, createCompanion } from '../library/library';
 import { ACCEPT } from '../library/pick';
 import { companionPanelId, showPanel } from '../app/workspace';
@@ -99,7 +99,7 @@ async function runSummary(key: string, label: string, title: string, range: Word
   notify({ id: `summary:${key}`, text: `Summarising ${label}`, progress: null, ms: 0 });
   try {
     const input: SummarizeInput = { title, text, profile: p.id };
-    const r = await new ServerTransport({ base: API }).runTask<SummarizeResult>('summarize', input, {});
+    const r = await new ServerTransport({ base: API, fetch: apiFetch }).runTask<SummarizeResult>('summarize', input, {});
     return r.text;
   } catch (e) {
     toastError(`Summary failed: ${(e as Error).message || e}`, 6000);

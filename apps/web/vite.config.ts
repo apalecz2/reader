@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { createReadStream, readdirSync, statSync, copyFileSync, mkdirSync } from 'node:fs';
+import { createReadStream, readdirSync, statSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, normalize, resolve } from 'node:path';
 import { defineConfig, type Plugin, type Connect } from 'vite';
@@ -68,6 +68,25 @@ function voiceAssets(): Plugin {
   };
 }
 
+/** The cloud build (VITE_SUPABASE_URL set) is served by a static host, not the reader server: write
+ * the headers it should send (Cloudflare Pages reads dist/_headers). Cross-origin isolation is
+ * required (the voice's WASM threads); the rest is cheap hardening. */
+function staticHostHeaders(): Plugin {
+  return {
+    name: 'reader-static-headers',
+    apply: 'build',
+    writeBundle(opts) {
+      if (!process.env.VITE_SUPABASE_URL) return;
+      const all = { ...isolation,
+        // shortcut: no script-src/connect-src allow-list yet (workers, WASM and frames need one written and tested); add it before handling anything sensitive
+        'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+        'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' };
+      const lines = ['/*', ...Object.entries(all).map(([k, v]) => `  ${k}: ${v}`), '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', ''];
+      writeFileSync(join(opts.dir || 'dist', '_headers'), lines.join('\n'));
+    },
+  };
+}
+
 // A stopped server answers 502 like any gateway would, so the app reads it as offline. (Vite's own
 // handler answers an empty 500, which looks like the server failing: an error toast per request.)
 // The body says which (the app shows it): the same shape the reader server's voice proxy answers with.
@@ -82,7 +101,7 @@ const proxy = {
 };
 
 export default defineConfig({
-  plugins: [react(), voiceAssets()],
+  plugins: [react(), voiceAssets(), staticHostHeaders()],
   server: { port: 5173, headers: isolation, proxy },
   preview: { headers: isolation, proxy },
   // the browsers the CSS needs anyway (color-mix, :has(), container queries; index.html warns older ones)

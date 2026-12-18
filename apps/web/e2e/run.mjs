@@ -129,7 +129,8 @@ try {
   check('adding a book uploads it without running the rules', docs.length === 1 && docs[0].cleanups.length === 0 && !docs[0].lastCleanupId,
     JSON.stringify(docs.map((d) => ({ title: d.title, cleanups: d.cleanups.map((c) => c.name) }))));
   await page.locator('.lib-book .lib-toggle').first().click();
-  check('a book expands into its original file, with a download link', (await page.locator('.lib-book a[download]').first().getAttribute('href')) === `/api/v1/documents/${docId}/file`);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.lib-book .lib-item .btn', { hasText: 'Download' }).first().click()]);
+  check('a book expands into its original file, which downloads', dl.suggestedFilename() === 'e2e-book.epub' && docs[0].fileStored === true, dl.suggestedFilename());
   await page.locator('.lib-book .lib-go').first().click();
   await page.waitForFunction(() => window.__reader.reader.getState().book?.title === 'E2E Test Book');
   await page.waitForSelector('.dv-tab');

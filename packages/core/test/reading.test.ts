@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as core from '../src';
 
-const app = readFileSync(resolve(__dirname, '../../../prototypes/focal_reader/js/app.js'), 'utf8');
+// line endings normalized: a Windows checkout may give the prototype CRLF
+const app = readFileSync(resolve(__dirname, '../../../prototypes/focal_reader/js/app.js'), 'utf8').replace(/\r\n/g, '\n');
 /** Source of `function name(...) {...}` from the prototype (top-level functions are indented 2 spaces). */
 function lift(name: string): string {
   const start = app.indexOf(`  function ${name}(`);

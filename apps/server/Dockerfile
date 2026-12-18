@@ -1,6 +1,6 @@
 # The reader: the built web app and the reader server (library, AI jobs) on one port.
 # Build from the repository root:  docker build -f apps/server/Dockerfile -t reader .
-# Node 24: the library database uses node:sqlite (built in, no native module).
+# One image for both modes: READER_MODE=self (the default) or cloud. See docs/self-hosting/.
 
 FROM node:24-slim AS build
 WORKDIR /app

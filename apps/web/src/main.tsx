@@ -13,6 +13,12 @@ import { useSession } from './state/session';
 import { useLibrary } from './library/library';
 import { navigate, useRoute } from './app/route';
 import { useSavedSpeech } from './voice/savedSpeech';
+import { initAuth } from './auth/auth';
+import { installSettingsSync } from './auth/settingsSync';
+
+// the cloud build signs in first (auth.ts); a self-hosted build has no accounts and skips this
+installSettingsSync();
+void initAuth();
 
 createRoot(document.getElementById('root')!).render(<App />);
 

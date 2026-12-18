@@ -4,18 +4,28 @@ A web reader built to maximize comprehension at speed: RSVP, the real page, read
 all configurable. The experiments in [prototypes/](prototypes/README.md) are the reference implementation.
 Plan status and what's left: [docs/roadmap.md](docs/roadmap.md).
 
+It runs two ways from the same code:
+
+- **Self-hosted** (open source, GPL-3.0): one library on your own server, no accounts. Setup:
+  [docs/self-hosting](docs/self-hosting/README.md).
+- **Managed cloud**: accounts (Supabase), the app on a static host, the API on Cloud Run, files in R2.
+  Runbook: [docs/deploy/cloud.md](docs/deploy/cloud.md); design: [docs/managed-cloud.md](docs/managed-cloud.md)
+  and [docs/cloud-plan.md](docs/cloud-plan.md).
+
 ## Layout
 
 | Path | What it is |
 |---|---|
 | [apps/web](apps/web) | The app (React + Vite): a Library page, and a dockview workspace on one book with a VS Code–style side bar, controls bar, presets, themes, a Settings overlay (⌘/Ctrl+,), a command palette (⌘/Ctrl+K) and remappable keys |
-| [apps/server](apps/server) | The reader server (Fastify): serves the app, keeps the library (SQLite + files), runs AI jobs through claude-runner with progress over SSE, proxies the voice server |
+| [apps/server](apps/server) | The reader server (Fastify): serves the app, keeps the library (Postgres, embedded or not, + files on disk or S3), accounts in cloud mode, runs AI jobs through claude-runner with progress over SSE, proxies the voice server |
 | [packages/core](packages/core) | Framework-free TS: EPUB/PDF/TXT/HTML loaders, the word stream, timing and navigation, chunks, the pacing curve, comprehension scoring. Golden-tested against the prototypes |
 | [packages/voice](packages/voice) | The `VoiceEngine` interface, browser voices, Kokoro (scheduler, exact word timings, espeak-ng phonemizer, WebGPU/WASM worker, voice server, fallback chain, pace correction) and recordings |
 | [packages/ai](packages/ai) | The skip-clean pipeline (rules, prompts, validation, processors), the claude-runner provider (`@reader/ai/server`), the chat import, tasks, the eval CLI |
 | [packages/shared](packages/shared) | zod schemas shared by web and server: settings, the library API, AI profiles and jobs, the speed profile |
 | [workers/voice](workers/voice/server.py) | The voice server (Python): Kokoro on the CPU for devices without WebGPU |
-| [deploy](deploy/compose.yml) | Docker Compose for the home server |
+| [deploy](deploy/compose.yml) | Docker Compose for self-hosting (the reader, Postgres, the voice server) |
+| [docs/self-hosting](docs/self-hosting/README.md), [docs/deploy](docs/deploy/cloud.md) | Running your own; running the managed cloud |
+| [tools/load](tools/load/README.md) | k6 load tests |
 | [tools/voice-assets](tools/voice-assets/export.py) | Exports the files the browser voice downloads |
 | [tools/render](tools/render) | Renders recordings on an NVIDIA GPU, identical to the browser's |
 | [tools/voice-spike](tools/voice-spike) | Phase 1 measurement of Kokoro in the browser ([results](tools/voice-spike/results/summary.md)) |
@@ -29,39 +39,21 @@ The desktop's GPU does voice work in its browser (WebGPU); other devices play it
 server's CPU voice.
 
 ```sh
-cd deploy
-mkdir -p secrets && printf '%s' '<reader key>' > secrets/claude_runner_key   # see AI clean-up below
-docker compose up -d --build
-# once: the server's voice model, then the files the browser voice downloads
-docker compose run --rm reader-voice python -m focal_voice.download_models
-docker compose run --rm -v reader_web-models:/web-models reader-voice python tools/voice-assets/export.py --out /web-models --copy
-# HTTPS on the tailnet (WebGPU, the device cache and recording need a secure origin)
+cd deploy && cp example.env .env      # set POSTGRES_PASSWORD
+docker compose up -d
 tailscale serve --bg --https=443 http://127.0.0.1:8787
 ```
 
-Open `https://<server>.<tailnet>.ts.net`. There is no login: the port is bound to 127.0.0.1 and Tailscale
-decides who reaches it. Back up the `reader_data` volume (`reader.db` and `docs/`).
-
-| Service | What it does | Limits |
-|---|---|---|
-| `reader` | The app, `/api/v1`, AI jobs, `/models/`, `/voice-api` → voice server | Joins the external `services` network to reach `claude-runner:8000` |
-| `reader-voice` | Kokoro on the CPU. Loads on first request, exits after 2 idle minutes | `cpus: 2`, `mem_limit: 3g`, 2 threads, low priority; not published |
-
-Reader server environment ([config.ts](apps/server/src/config.ts)): `READER_HOST` (127.0.0.1), `READER_PORT`
-(8787), `READER_DATA_DIR` (`data`), `READER_WEB_DIR` (`apps/web/dist`), `READER_MODELS_DIR`,
-`READER_VOICE_URL`, `CLAUDE_RUNNER_URL`, `CLAUDE_RUNNER_KEY` or `CLAUDE_RUNNER_KEY_FILE`, `READER_PROFILES`
-(JSON replacing the default AI profiles), `READER_JOB_CONCURRENCY` (1).
-
-Voice server options (`workers/voice/server.py --help`): `--unload-after` (120 s), `--threads` (2),
-`--queue` (8), `--nice` (10), `--provider`, `--preload`.
+The voice model, access without Tailscale, AI clean-up, backups, upgrades (a library from before Postgres
+is imported on first start) and every setting: [docs/self-hosting](docs/self-hosting/README.md).
 
 ### Development
 
-Node 24+ (for `node:sqlite`). From the repo root:
+Node 24+. From the repo root:
 
 ```sh
 npm install
-READER_DATA_DIR=./.data npm run server   # reader server at http://127.0.0.1:8787
+READER_DATA_DIR=./.data npm run server   # reader server at http://127.0.0.1:8787 (embedded Postgres in .data/pg)
 npm run dev                              # app at http://localhost:5173 (proxies /api and /voice-api)
 python3 workers/voice/server.py          # optional: voice server (needs prototypes/focal_voice requirements)
 python3 tools/voice-assets/export.py     # optional: browser voice model files (served at /models/)
@@ -72,6 +64,7 @@ node apps/web/e2e/run.mjs                # e2e checks in installed Chrome (after
 ```
 
 Set `CLAUDE_RUNNER_URL` / `CLAUDE_RUNNER_KEY` for AI clean-up; without them the free rules still work.
+`DATABASE_URL` uses a real Postgres instead of the embedded one. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 `READER_SERVER` / `READER_VOICE_SERVER` point Vite's proxies elsewhere.
 
 ## Using it
@@ -121,7 +114,12 @@ The reader server sends every model call to claude-runner (`POST /v1/run`, `X-Ru
 Claude sign-in; the reader holds no API key. On the claude-runner side:
 
 - Add a profile `reader-clean` with no tools (`tools: ""`).
-- `python add_client.py reader --profiles reader-clean`, and put the key in `deploy/secrets/claude_runner_key`.
+- `python add_client.py reader --profiles reader-clean`, and put the key in `deploy/secrets/claude_runner_key`;
+  start with `compose.claude-runner.yml` too ([docs/self-hosting/ai.md](docs/self-hosting/ai.md)).
+
+The managed cloud runs no AI jobs: clean-up there is the paste-in flow. A hosted provider (a Gemini demo
+key, say) plugs in where [plugins/ai.ts](apps/server/src/plugins/ai.ts) says, and the app's existing
+profile status shows whether it's available.
 
 Profiles: **Claude Haiku** (`runner-haiku`) and **Claude Sonnet** (`runner-sonnet`). A 429 is retried if
 the wait is under 5 minutes.
@@ -228,3 +226,7 @@ rendered. `dml` is no faster than CPU and drifts up to 32 ms. The model download
 - Everything crossing client/server is a zod schema in `packages/shared`.
 - AI work is a task (`registerTask`) run through a transport; providers register with `registerProvider`.
 - New capabilities register an implementation (voice engine, panel, command) rather than changing callers.
+
+## License
+
+[GPL-3.0](LICENSE). espeak-ng, which the browser voice uses, is GPL-3 as well.

@@ -13,7 +13,8 @@ import { Doc, estimateCost, importChatReply, rules, ServerTransport, type ChatIm
 import { buildBlocks, buildPlan, SkipMap, type BlocksFile, type Book, type ReadingPlan, type SkipMapJSON } from '@reader/core';
 import type { AIProfile, CleanupInfo, CleanupOrigin, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
 import { create } from 'zustand';
-import { api, API, ApiError, useServer } from '../library/api';
+import { api, API, apiFetch, ApiError, useServer } from '../library/api';
+import { CLOUD, onUserChange } from '../auth/auth';
 import { cache } from '../library/db';
 import { refreshDoc } from '../library/library';
 import { chooseCleanup, isSample, useSession } from './session';
@@ -62,7 +63,7 @@ export const useClean = create<CleanState>(() => ({
 export const getPlan = (): ReadingPlan | null => useClean.getState().plan;
 
 /* ------------------------------------------------------------ profiles */
-const server = () => new ServerTransport({ base: API });
+const server = () => new ServerTransport({ base: API, fetch: apiFetch });
 
 export const profileById = (id: string) => useClean.getState().profiles.find((p) => p.id === id);
 
@@ -442,6 +443,12 @@ export function installClean() {
     if (new TextEncoder().encode(body).length < 60_000) api.saveCleanupBeacon(cleanup.id, cleanup.rev, body);
     else void flushSave();
   });
+  // hidden (tab switched, phone locked) is the last moment a normal save surely runs: phones often never send pagehide
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && useClean.getState().save === 'unsaved') void flushSave();
+  });
   check();
-  void refreshProfiles();
+  // the cloud build asks once signed in, and again for each account (what it may use can differ)
+  if (CLOUD) onUserChange((id) => { if (id) void refreshProfiles(); });
+  else void refreshProfiles();
 }

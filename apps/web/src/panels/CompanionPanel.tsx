@@ -107,10 +107,7 @@ function NoteEditor({ c }: { c: Companion }) {
   useEffect(() => {
     const flush = () => {
       if (pending.current == null || blocked.current) return;
-      void fetch(`/api/v1/companions/${encodeURIComponent(c.id)}`, {
-        method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json', 'If-Match': String(rev.current) },
-        body: JSON.stringify({ body: pending.current }),
-      }).catch(() => {});
+      api.saveCompanionBeacon(c.id, rev.current, pending.current);
     };
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); clearTimeout(timer.current); flush(); };
