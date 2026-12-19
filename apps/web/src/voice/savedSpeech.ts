@@ -15,7 +15,7 @@ import {
   voiceSegments, type KeyedSegment, type RenderProgress, type SavedFormat, type SavedSynth, type SegmentRemote, type Synthesizer, type VoiceSource,
 } from '@reader/voice';
 import type { RecordingInfo } from '@reader/shared';
-import { api, ApiError } from '../library/api';
+import { api, ApiError, why } from '../library/api';
 import { refreshDoc } from '../library/library';
 import { useClean } from '../state/clean';
 import { useReader } from '../state/reader';
@@ -121,7 +121,7 @@ async function sync(): Promise<void> {
   } catch (e) {
     if (t !== token) return;
     console.warn('Could not open the recording:', e);
-    useSavedSpeech.setState({ store: null, segments: [], progress: null, error: String((e as Error)?.message || e) });
+    useSavedSpeech.setState({ store: null, segments: [], progress: null, error: why(e, 'It may be damaged. Try making a new recording.') });
     deps.savedSynth.attach(null);
     return;
   }
@@ -148,7 +148,7 @@ function cannotRecord(): string | null {
   if (store.readOnly) return 'The server can’t be reached, so nothing can be recorded right now.';
   const clean = useClean.getState();
   if (rec.cleanupId && (clean.cleanup?.id !== rec.cleanupId || !clean.map)) return 'This recording’s clean-up is still loading.';
-  if (rec.cleanupId && !getSettings().clean.apply) return 'Turn on “Skip accepted marks while reading” (Clean-up panel) to record with this clean-up.';
+  if (rec.cleanupId && !getSettings().clean.apply) return 'Turn on “Use accepted changes while reading” in Clean-up to record with this clean-up.';
   return null;
 }
 
@@ -217,7 +217,7 @@ export async function newRecording(choice: Partial<RecordingProfile> = {}): Prom
     for (let i = 0; i < 100 && opened !== rec.id; i++) await new Promise((r) => setTimeout(r, 50));
     return startSaving();
   } catch (e) {
-    return e instanceof ApiError && e.offline ? 'Making a recording needs the server, which can’t be reached.' : `Couldn’t make a recording: ${(e as Error).message}`;
+    return e instanceof ApiError && e.offline ? 'Making a recording needs the server, which can’t be reached.' : `Couldn’t make a recording: ${why(e)}`;
   }
 }
 

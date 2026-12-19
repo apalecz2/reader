@@ -33,20 +33,20 @@ test('lab: reading and listening calibrations', async ({ page, app }) => {
     await app.choose(page.locator('.lab-row .select').nth(1), 'recall');
     await page.locator('.lab-row input[type=number]').nth(0).fill('800');
     await page.locator('.lab-row input[type=number]').nth(1).fill('100');
-    await page.locator('.lab .btn', { hasText: 'Start calibration' }).click();
+    await page.locator('.lab .btn', { hasText: 'Start the test' }).click();
     expect([await answer(true), await answer(false), await answer(false)]).toEqual([1, 0, 0]);
     await expect(page.locator('.lab-body h4')).toContainText('830 wpm');
-    await page.locator('.lab-tabs .chip', { hasText: 'Profile' }).click();
+    await page.locator('.lab-tabs .chip', { hasText: 'Results' }).click();
     await expect(page.locator('.lab-rec').first()).toContainText('830 wpm');
   });
 
   await test.step('a listening passage is spoken by the Lab, not the reader', async () => {
-    await page.locator('.lab-tabs .chip', { hasText: 'Calibrate' }).click();
+    await page.locator('.lab-tabs .chip', { hasText: 'Speed test' }).click();
     await app.choose(page.locator('.lab-row .select').nth(1), 'recall');
     await app.choose(page.locator('.lab-config .select').first(), 'browser');
     await page.locator('.lab-row input[type=number]').nth(0).fill('300');
     await page.evaluate(() => { (speechSynthesis as any).spoken.length = 0; });
-    await page.locator('.lab .btn', { hasText: 'Start calibration' }).click();
+    await page.locator('.lab .btn', { hasText: 'Start the test' }).click();
     await page.locator('.lab .btn', { hasText: 'Play passage' }).click();
     await page.locator('.lab-check legend').waitFor({ timeout: 15000 });
     const heard = (await page.evaluate(() => (speechSynthesis as any).spoken as string[])).join(' ');

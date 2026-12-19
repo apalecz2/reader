@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CHAT_OPTIONS, CHAT_PRESETS, chatLabel, chatPrompt, type ChatAction, type ChatImport, type ChatPreset, type ChatPrefs,
 } from '@reader/ai';
-import { api } from '../library/api';
+import { api, why } from '../library/api';
 import { showPanel } from '../app/workspace';
 import { importChatMarks, previewChatReply, useClean } from '../state/clean';
 import { toast, toastError, useReader } from '../state/reader';
@@ -87,7 +87,7 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
 
   const getFile = async () => {
     if (!docId) return;
-    try { download(await api.file(docId), fileName || 'book'); } catch (e) { toastError(`Couldn’t download the file: ${(e as Error).message}`, 4000); }
+    try { download(await api.file(docId), fileName || 'book'); } catch (e) { toastError(`Couldn’t download the file: ${why(e)}`, 4000); }
   };
 
   const doImport = async () => {
@@ -162,7 +162,7 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
                   If your AI has a place for custom or system instructions (a project or a custom GPT), you can paste the prompt there instead.</li>
                 <li>If a reply ends with <code>CONTINUE</code>, answer “continue” until it says <code>"done": true</code>. For a long book,
                   fill in “Only this part” and do one part per chat.</li>
-                <li>Copy every JSON block it gave you and go to <button className="btn link" onClick={() => setTab('import')}>2 · Import the reply</button>.</li>
+                <li>Copy its whole reply and go to <button className="btn link" onClick={() => setTab('import')}>2 · Import the reply</button>.</li>
               </ol>
               <div className="chat-prompt-head">
                 <span>The prompt · {prompt.length.toLocaleString()} characters</span>
@@ -177,11 +177,11 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
           <div className="chat-import">
             {noBook && <div className="review-note warn">Open a book from your library first: imported marks are kept with its clean-ups.</div>}
             <ol className="chat-steps">
-              <li>Paste your AI’s reply below: the whole reply is fine, or every JSON block if it took several. You can also open a saved file.</li>
+              <li>Paste your AI’s reply below. The whole reply is fine, even if it came in several parts. You can also open a saved file.</li>
               <li>Check what was found. Marks that couldn’t be found in this book are listed, with the reason.</li>
               <li>Import, then review the marks in Clean-up review: accept what you want read that way.</li>
             </ol>
-            <textarea className="chat-reply" rows={10} spellCheck={false} placeholder={'```json\n{"format": "reader-cleanup", "marks": [ … ]}\n```'}
+            <textarea className="chat-reply" rows={10} spellCheck={false} placeholder="Paste your AI’s reply here"
               value={reply} onChange={(e) => setReply(e.target.value)} aria-label="Your AI's reply" />
             <div className="review-line">
               <button className="btn" onClick={() => fileRef.current?.click()}>Open a file…</button>
@@ -192,12 +192,12 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
             {reply.trim() && preview && (
               <div className="chat-preview">
                 {!preview.blocks
-                  ? <div className="review-note warn">No marks found. Paste the JSON block(s) from the reply, the part in <code>{'{"marks": […]}'}</code>.</div>
+                  ? <div className="review-note warn">No marks found. Make sure you pasted your AI’s whole reply.</div>
                   : <div className="review-note">
-                      Found <b>{preview.total}</b> mark{preview.total === 1 ? '' : 's'} in {preview.blocks} block{preview.blocks === 1 ? '' : 's'}:
+                      Found <b>{preview.total}</b> mark{preview.total === 1 ? '' : 's'} in {preview.blocks} part{preview.blocks === 1 ? '' : 's'}:
                       {' '}<b>{placed}</b> placed in the book{preview.unplaced.length ? <>, <b>{preview.unplaced.length}</b> couldn’t be placed</> : null}.
                     </div>}
-                {preview.incomplete && <div className="review-note warn">The last block says it isn’t done. Ask your AI to “continue” and paste the rest here too.</div>}
+                {preview.incomplete && <div className="review-note warn">The reply says it isn’t finished. Ask your AI to “continue” and paste the rest here too.</div>}
                 {!!preview.unplaced.length && (
                   <details className="chat-unplaced">
                     <summary>Couldn’t place {preview.unplaced.length}</summary>

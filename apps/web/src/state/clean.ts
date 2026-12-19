@@ -13,7 +13,7 @@ import { Doc, estimateCost, importChatReply, rules, ServerTransport, type ChatIm
 import { buildBlocks, buildPlan, SkipMap, type BlocksFile, type Book, type ReadingPlan, type SkipMapJSON } from '@reader/core';
 import type { AIProfile, CleanupInfo, CleanupOrigin, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
 import { create } from 'zustand';
-import { api, API, apiFetch, ApiError, useServer } from '../library/api';
+import { api, API, apiFetch, ApiError, useServer, why } from '../library/api';
 import { CLOUD, onUserChange } from '../auth/auth';
 import { cache } from '../library/db';
 import { refreshDoc } from '../library/library';
@@ -76,7 +76,7 @@ export async function refreshProfiles(): Promise<void> {
     const list = await server().profiles(ctl.signal);
     if (ctl !== profilesCtl) return;
     const ready = list.filter((p) => p.ready).length;
-    useClean.setState({ profiles: list, profilesStatus: ready ? '' : list[0]?.status || 'No AI profiles on the server.' });
+    useClean.setState({ profiles: list, profilesStatus: ready ? '' : list[0]?.status || 'No AI is set up for clean-up.' });
   } catch {
     if (ctl !== profilesCtl) return;
     useClean.setState({ profiles: [], profilesStatus: 'The server can’t be reached, so AI clean-up is unavailable.' });
@@ -140,7 +140,7 @@ async function saveNow(map: SkipMap): Promise<void> {
       return;
     }
     useClean.setState({ save: 'unsaved' });
-    toastError(`Couldn’t save the clean-up: ${(e as Error).message}`, 5000);
+    toastError(`Couldn’t save the clean-up: ${why(e)}`, 5000);
   }
 }
 
@@ -154,7 +154,7 @@ async function keepAsCopy(c: CleanupInfo, json: SkipMapJSON) {
     void refreshDoc(c.documentId);
     toastError(`This clean-up was changed on another device: loaded its latest version. Your changes are kept as “${name}”.`, 7000);
   } catch (e) {
-    toastError(`This clean-up was changed on another device, and your changes couldn’t be kept: ${(e as Error).message}`, 7000);
+    toastError(`This clean-up was changed on another device, and your changes couldn’t be kept: ${why(e)}`, 7000);
   }
 }
 
@@ -190,7 +190,7 @@ async function load(book: Book | null, docId: string | null, cleanupId: string |
     void cache.putCleanup(c);
   } catch (e) {
     c = (e instanceof ApiError && e.offline) ? await cache.cleanup(cleanupId) ?? null : null;
-    if (!c) { toastError(`Couldn’t load the clean-up: ${(e as Error).message}`, 5000); return; }
+    if (!c) { toastError(`Couldn’t load the clean-up: ${why(e)}`, 5000); return; }
   }
   if (seq !== loadSeq || useReader.getState().book !== book) return;
   const map = new SkipMap(book, docId);
@@ -237,7 +237,7 @@ async function createAndLoad(name: string, origin: CleanupOrigin): Promise<SkipM
     return null;
   } catch (e) {
     if (e instanceof ApiError && e.offline) toast('Making a clean-up needs the server, which can’t be reached.', 5000);
-    else toastError(`Couldn’t make a clean-up: ${(e as Error).message}`, 5000);
+    else toastError(`Couldn’t make a clean-up: ${why(e)}`, 5000);
     return null;
   }
 }
@@ -268,11 +268,11 @@ const shortDate = () => new Date().toLocaleDateString(undefined, { day: 'numeric
 export async function runClean(o: { rulesOnly?: boolean; quiet?: boolean; into?: 'new' | 'current' } = {}): Promise<boolean> {
   const blocksP = bookBlocks();
   if (!blocksP) return false;
-  if (useClean.getState().run.running) { toast('A clean-up run is already going'); return false; }
+  if (useClean.getState().run.running) { toast('A clean-up is already running'); return false; }
   const s = getSettings().clean;
   const profile = o.rulesOnly || !s.profile ? null : profileById(s.profile);
-  if (!o.rulesOnly && s.profile && !profile) { toast('That AI profile isn’t offered by the server', 3000); return false; }
-  if (profile && profile.ready === false) { toast(`${profile.label}: ${profile.status}`, 4000); return false; }
+  if (!o.rulesOnly && s.profile && !profile) { toast('That AI isn’t available right now', 3000); return false; }
+  if (profile && profile.ready === false) { toast(`${profile.label} isn’t available right now`, 4000); return false; }
   const reviewer = !o.rulesOnly && s.reviewer ? profileById(s.reviewer) : undefined;
   const label = profile ? profile.label : 'Rules';
   const into = o.into ?? (useClean.getState().map ? 'current' : 'new');
@@ -302,9 +302,9 @@ export async function runClean(o: { rulesOnly?: boolean; quiet?: boolean; into?:
       const onEvent = (e: JobEvent) => {
         if (useClean.getState().map !== map) return;
         if (e.type === 'proposals' && Array.isArray(e.marks)) map.addProposals(e.marks as never, runId);
-        else if (e.type === 'progress') set({ done: Number(e.done) || 0, total: Number(e.total) || 0, msg: String(e.msg ?? '') });
+        else if (e.type === 'progress') { const done = Number(e.done) || 0, total = Number(e.total) || 0; set({ done, total, msg: total > 1 && done < total ? `Working on part ${done + 1} of ${total}…` : 'Working…' }); }
         else if (e.type === 'usage') set({ usage: e as unknown as RunState['usage'] });
-        else if (e.type === 'log') set({ log: [...useClean.getState().run.log.slice(-40), String(e.msg)], msg: String(e.msg) });
+        else if (e.type === 'log') set({ log: [...useClean.getState().run.log.slice(-40), String(e.msg)] });
         else if (e.type === 'state' && e.state === 'queued') set({ msg: 'Waiting for the server…' });
       };
       marks = (await server().runTask<SkipCleanResult>('skip-clean', input, { onEvent, signal: ctl.signal })).marks;
@@ -317,10 +317,9 @@ export async function runClean(o: { rulesOnly?: boolean; quiet?: boolean; into?:
     return true;
   } catch (e) {
     if (ctl.signal.aborted) { set({ running: false, msg: 'Cancelled.' }); return false; }
-    console.error(e);
-    const msg = (e as Error).message || String(e);
+    const msg = why(e, 'The AI couldn’t finish. Try again in a moment.');
     set({ running: false, error: msg, msg: '' });
-    if (!o.quiet) toastError(`Clean-up failed: ${msg}`, 6000);
+    if (!o.quiet) toastError(`The clean-up didn’t finish: ${msg}`, 6000);
     return false;
   } finally {
     if (runCtl === ctl) runCtl = null;
@@ -368,12 +367,12 @@ export async function importSkipMap(file: File) {
   if (!map) return;
   try {
     const r = map.load(JSON.parse(await file.text()));
-    toast(`Loaded ${r.total} marks${r.moved ? `, ${r.moved} re-anchored` : ''}${r.lost ? `, ${r.lost} not found` : ''}`, 3000);
+    toast(`Opened ${r.total} marks${r.moved ? `, ${r.moved} moved to match the text` : ''}${r.lost ? `, ${r.lost} not found` : ''}`, 3000);
     scheduleSave(map, 0);
     useClean.setState({ rev: useClean.getState().rev + 1 });
     recomputePlan();
   } catch (e) {
-    toastError('Could not load: ' + (e as Error).message, 4000);
+    toastError(`Couldn’t open that file: ${why(e, 'It isn’t a clean-up saved from Reader.')}`, 4000);
   }
 }
 

@@ -11,7 +11,7 @@ import { AccountMenu } from '../auth/SignIn';
 import { Icon } from '../panels/icons';
 import { toastError } from '../state/reader';
 import { useSettings } from '../state/settings';
-import { api, useServer } from './api';
+import { api, useServer, why } from './api';
 import { positions } from './db';
 import {
   chooseLocalFile, copyCleanup, needsLocalFile, refreshLibrary, removeCleanup, removeCompanion, removeDocument, removeRecording, renameCleanup,
@@ -76,7 +76,7 @@ const Download = ({ get, name }: { get: () => Promise<Blob>; name: string }) => 
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-  }, (e) => toastError(`Couldn’t download it: ${(e as Error).message}`, 4000))}>Download</button>
+  }, (e) => toastError(`Couldn’t download it: ${why(e)}`, 4000))}>Download</button>
 );
 
 /** Open a book's route; first, if its file is on the account's other devices only, ask for it here. */

@@ -9,7 +9,7 @@ import { OpfsSegmentCache } from '@reader/voice';
 import { create } from 'zustand';
 import { onUserChange } from '../auth/auth';
 import { toast, toastError, useReader } from '../state/reader';
-import { api, ApiError, useServer } from './api';
+import { api, ApiError, UserError, useServer, why } from './api';
 import { makeCover } from './covers';
 import { cache, clearUserCache, positions, setCacheUser } from './db';
 import { ACCEPT } from './pick';
@@ -94,7 +94,7 @@ export async function refreshLibrary(): Promise<void> {
     void cache.setDocs(docs);
     void OpfsSegmentCache.prune(docs.flatMap((d) => d.recordings.map((r) => r.id)));
   } catch (e) {
-    if (!(e instanceof ApiError) || !e.offline) toastError(`Couldn’t load the library: ${(e as Error).message}`, 5000);
+    if (!(e instanceof ApiError) || !e.offline) toastError(`Couldn’t load the library: ${why(e)}`, 5000);
     useLibrary.setState({ docs: await cache.docs(), cached: true, local: new Set(await cache.fileIds()) });
   }
 }
@@ -160,15 +160,14 @@ export async function addFile(file: File): Promise<string | null> {
       loadFile(file, (f) => useLibrary.setState({ adding: { name: file.name, fraction: f * 0.8 } })),
       sha256Hex(file),
     ]);
-    if (!book.words.length) throw new Error('No readable text was found in this file. (Scanned PDFs without a text layer are not supported.)');
+    if (!book.words.length) throw new UserError('No readable text was found in it. Scanned PDFs (pictures of pages) can’t be read.');
     useLibrary.setState({ adding: { name: file.name, fraction: 0.85 } });
     const { id } = await upload(file, book, sha);
     if (book.kind === 'pdf') { try { book.pdf.destroy(); } catch { /* ignore */ } }
     cache.persist();
     return id;
   } catch (err) {
-    console.error(err);
-    toastError(`Couldn’t add “${file.name}”: ${(err as Error)?.message || err}`, 6000);
+    toastError(`Couldn’t add “${file.name}”: ${why(err, 'This file couldn’t be read. It may be damaged, or in a format Reader doesn’t support.')}`, 6000);
     return null;
   } finally {
     useLibrary.setState({ adding: null });
@@ -182,7 +181,7 @@ async function guarded<T>(what: string, fn: () => Promise<T>): Promise<T | undef
     return await fn();
   } catch (e) {
     if (e instanceof ApiError && e.offline) toast(`${what} needs the server, which can’t be reached right now.`, 5000);
-    else toastError(`${what} failed: ${(e as Error).message}`, 5000);
+    else toastError(`${what} failed: ${why(e)}`, 5000);
     return undefined;
   }
 }

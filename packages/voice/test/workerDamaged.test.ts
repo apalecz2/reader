@@ -56,7 +56,7 @@ describe('loading a damaged model', () => {
     const stored = setUp();
     create.mockRejectedValue(new Error('out of memory'));
     const m = await load();
-    expect(m).toMatchObject({ type: 'failed', error: 'out of memory' });
+    expect(m).toMatchObject({ type: 'failed', error: 'The natural voice couldn’t start on this device.' }); // the cause goes to the console
     expect(stored.has(MODEL)).toBe(true);
   });
 });

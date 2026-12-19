@@ -1,7 +1,7 @@
 /* Signing in (the cloud build only): an email link, or an OAuth provider. And the account menu on
  * the library page: storage, export, sign out, delete the account. */
 import { useState } from 'react';
-import { api } from '../library/api';
+import { api, why } from '../library/api';
 import { useLibrary } from '../library/library';
 import { toast, toastError } from '../state/reader';
 import { OAUTH, signInWithEmail, signInWithProvider, signOut, useAuth } from './auth';
@@ -17,7 +17,7 @@ export function SignInPage() {
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setState('sending'); setError('');
-    try { await signInWithEmail(email.trim()); setState('sent'); } catch (err) { setError((err as Error).message); setState('idle'); }
+    try { await signInWithEmail(email.trim()); setState('sent'); } catch (err) { console.error(err); setError('Couldn’t send the sign-in link. Check the address, then try again.'); setState('idle'); }
   };
 
   return (
@@ -41,7 +41,7 @@ export function SignInPage() {
             {OAUTH.length > 0 && (
               <div className="signin-oauth">
                 {OAUTH.map((p) => (
-                  <button key={p} className="btn" onClick={() => void signInWithProvider(p).catch((err) => setError((err as Error).message))}>
+                  <button key={p} className="btn" onClick={() => void signInWithProvider(p).catch((err) => { console.error(err); setError('Couldn’t sign in with that account. Try again.'); })}>
                     Continue with {LABEL[p] ?? p}
                   </button>
                 ))}
@@ -71,11 +71,11 @@ export function AccountMenu() {
       a.download = 'reader-export.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-    } catch (e) { toastError(`Couldn’t export: ${(e as Error).message}`, 4000); }
+    } catch (e) { toastError(`Couldn’t export your data: ${why(e)}`, 4000); }
   };
   const remove = async () => {
     if (!confirm('Delete your account?\n\nYour library, clean-ups, notes, recordings and settings are deleted from the server. This can’t be undone.')) return;
-    try { await api.removeAccount(); toast('Account deleted', 2500); await signOut(); } catch (e) { toastError(`Couldn’t delete the account: ${(e as Error).message}`, 5000); }
+    try { await api.removeAccount(); toast('Account deleted', 2500); await signOut(); } catch (e) { toastError(`Couldn’t delete the account: ${why(e)}`, 5000); }
   };
 
   return (

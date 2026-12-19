@@ -28,7 +28,7 @@ test('listen: read aloud with a browser voice, and a voice server that isn’t r
     expect(r.body.error).toContain('http://127.0.0.1:9');
   });
 
-  await test.step('the Voice view says why the natural voice is unavailable, and offers to look again', async () => {
+  await test.step('the Voice view shows the voice in use, and offers to look for a natural voice', async () => {
     await app.setVoice({ engine: 'browser', enabled: true });
     await page.locator('.activity[aria-label="Voice"]').click();
     const view = page.locator('.sidebar.open [data-view="voice"]:not([hidden])');

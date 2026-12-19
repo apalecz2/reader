@@ -23,7 +23,7 @@ const PICKABLE = Object.keys(CATEGORIES).filter((c) => c !== 'reword');
 
 function fmtCost(c: CostEstimate | null): string {
   if (!c) return '';
-  return `${c.calls} call${c.calls === 1 ? '' : 's'}, ~${Math.round(c.inputTokens / 1000)}k tokens in · counts toward your Claude plan’s limits`;
+  return 'Counts toward your Claude plan’s usage limits.';
 }
 
 function MarkRow({ m, text, selected }: { m: Mark; text: string; selected: boolean }) {
@@ -79,6 +79,7 @@ export function ReviewPanel() {
   const set = useSettings((s) => s.set);
   const [showOpts, setShowOpts] = useState(false);
   const details = useDetails();
+  const advanced = useSettings((s) => s.settings.reader.advanced);
   const [cost, setCost] = useState<CostEstimate | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -154,94 +155,116 @@ export function ReviewPanel() {
   const target = map ? into : 'new';
   const pct = run.total ? Math.round((run.done / run.total) * 100) : null;
 
+  const saveState = save === 'saving' ? 'Saving…' : save === 'unsaved' ? 'Not saved yet' : save === 'readonly' ? 'Read-only: your library can’t be reached' : 'Saved';
+
   return (
     <div className="review" ref={rootRef} tabIndex={-1} onKeyDown={onKey}>
-      <div className="review-run">
+      <section className="review-run">
+        <h3 className="sec-title">Clean up this book</h3>
         <div className="review-note">
           {cleanup
-            ? <>Clean-up: <b>{cleanup.name}</b> · {save === 'saving' ? 'saving…' : save === 'unsaved' ? 'not saved yet' : save === 'readonly' ? 'read-only: can’t reach your library' : 'saved'}</>
-            : 'No clean-up yet: the book reads as printed.'}
+            ? <>Using <b>{cleanup.name}</b> · {saveState}</>
+            : 'Nothing cleaned up yet: the book reads as printed.'}
         </div>
-        <div className="review-filter" role="radiogroup" aria-label="Clean up for">
-          {(Object.keys(CLEAN_PRESETS) as CleanPresetId[]).map((id) => (
-            <button key={id} role="radio" aria-checked={preset === id} className={'chip' + (preset === id ? ' on' : '')}
-              title={CLEAN_PRESETS[id].note} onClick={() => usePreset(id)}>{CLEAN_PRESETS[id].label}</button>
-          ))}
-          {!preset && <button role="radio" aria-checked className="chip on" title="Your own choice of categories" onClick={() => setShowOpts(true)}>Custom</button>}
-        </div>
-        <Details><div className="review-note">{preset ? CLEAN_PRESETS[preset].note : 'Your own choice of what to skip and reword (⋯).'}</div></Details>
-        <div className="review-line">
-          <Select value={clean.profile} aria-label="AI profile" onChange={(e) => set('clean', { profile: e.target.value })}>
-            <option value="">Without AI</option>
-            {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — not ready' : ''}</option>)}
-          </Select>
-          {map && (
-            <Select value={target} aria-label="Where the marks go" title="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
-              <option value="new">into a new clean-up</option>
-              <option value="current">into “{cleanup?.name}”</option>
-            </Select>
-          )}
-          {run.running
-            ? <button className="btn" onClick={cancelClean}>Cancel</button>
-            : <button className="btn primary" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile, into: target })}>{clean.profile ? 'Clean up with AI' : 'Clean up'}</button>}
-          <button className={'icon-btn' + (showOpts ? ' active' : '')} title="What to clean" aria-label="What to clean" aria-pressed={showOpts} onClick={() => setShowOpts(!showOpts)}><Icon name="more" /></button>
-        </div>
-        <div className="review-note"><button className="btn link" onClick={() => ui.openChatClean()}>Use your own AI chat instead…</button></div>
-        {profilesStatus && !(profile && profile.ready === false) && (
-          <div className="review-note warn">AI clean-up: {profilesStatus} <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button></div>
-        )}
-        {profile && profile.ready === false && <div className="review-note warn">{profile.status} <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button></div>}
-        {profile && profile.ready !== false && !run.running && <Details><div className="review-note">{profile.note ? profile.note + ' · ' : ''}{fmtCost(cost)}</div></Details>}
-        {run.running && (
-          <div className="review-note">
-            {run.label}: {run.msg || 'Working…'}
-            {pct != null && <div className="bar"><i style={{ width: pct + '%' }} /></div>}
+
+        <div className="review-field">
+          <div className="review-field-head">
+            <span className="field-label">What to clean</span>
+            <button className="btn link" aria-expanded={showOpts} onClick={() => setShowOpts(!showOpts)}>{showOpts ? 'Hide choices' : 'Choose…'}</button>
           </div>
-        )}
-        {!run.running && run.msg && <div className="review-note">{run.msg}{details && run.usage && run.usage.calls ? ` ${run.usage.calls} calls, ${run.usage.input_tokens + run.usage.output_tokens} tokens${run.usage.cost_usd ? `, $${run.usage.cost_usd.toFixed(4)}` : ''}.` : ''}</div>}
-        {run.error && <div className="review-note warn">{run.error}</div>}
-        {showOpts && (
-          <div className="review-opts">
-            <div className="cat-grid">
-              {PICKABLE.map((c) => (
-                <label key={c} title={CATEGORIES[c][1]}>
-                  <input type="checkbox" checked={clean.categories.includes(c)}
-                    onChange={(e) => set('clean', { categories: e.target.checked ? [...clean.categories, c] : clean.categories.filter((x) => x !== c) })} />
-                  {catLabel(c)}{REPLACE.has(c) ? ' (reword)' : ''}
-                </label>
-              ))}
-            </div>
-            <textarea key={clean.instructions} rows={3} placeholder="Your own instructions, e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
-              onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
-            <div className="review-line">
-              <label className="field" title="A second AI checks the first one’s marks"><span>Second opinion</span>
+          <div className="review-filter" role="radiogroup" aria-label="What to clean">
+            {(Object.keys(CLEAN_PRESETS) as CleanPresetId[]).map((id) => (
+              <button key={id} role="radio" aria-checked={preset === id} className={'chip' + (preset === id ? ' on' : '')}
+                title={CLEAN_PRESETS[id].note} onClick={() => usePreset(id)}>{CLEAN_PRESETS[id].label}</button>
+            ))}
+            {!preset && <button role="radio" aria-checked className="chip on" title="Your own choice of what to clean" onClick={() => setShowOpts(true)}>Custom</button>}
+          </div>
+          <Details><div className="review-note">{preset ? CLEAN_PRESETS[preset].note : 'Your own choice of what to skip and reword.'}</div></Details>
+          {showOpts && (
+            <div className="review-opts">
+              <div className="cat-grid">
+                {PICKABLE.map((c) => (
+                  <label key={c} title={CATEGORIES[c][1]}>
+                    <input type="checkbox" checked={clean.categories.includes(c)}
+                      onChange={(e) => set('clean', { categories: e.target.checked ? [...clean.categories, c] : clean.categories.filter((x) => x !== c) })} />
+                    {catLabel(c)}{REPLACE.has(c) ? ' (reword)' : ''}
+                  </label>
+                ))}
+              </div>
+              <label className="field"><span>Your own instructions</span>
+                <textarea key={clean.instructions} rows={3} placeholder="e.g. “skip the Greek quotations”" defaultValue={clean.instructions}
+                  onBlur={(e) => { if (e.target.value !== clean.instructions) set('clean', { instructions: e.target.value }); }} />
+              </label>
+              <label className="field inline" title="A second AI checks the first one’s marks"><span>Second opinion</span>
                 <Select value={clean.reviewer} onChange={(e) => set('clean', { reviewer: e.target.value })}>
                   <option value="">None</option>
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </Select>
               </label>
             </div>
+          )}
+        </div>
+
+        <div className="review-line">
+          <label className="field inline"><span>Using</span>
+            <Select value={clean.profile} aria-label="AI to use" onChange={(e) => set('clean', { profile: e.target.value })}>
+              <option value="">Built-in rules (no AI)</option>
+              {profiles.map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready === false ? ' — not available' : ''}</option>)}
+            </Select>
+          </label>
+        </div>
+        {map && (
+          <div className="review-line">
+            <label className="field inline"><span>Save to</span>
+              <Select value={target} aria-label="Where the marks go" title="Where the marks go" onChange={(e) => setInto(e.target.value as 'new' | 'current')}>
+                <option value="new">A new clean-up</option>
+                <option value="current">“{cleanup?.name}”</option>
+              </Select>
+            </label>
           </div>
         )}
-      </div>
+        <div className="review-line">
+          {run.running
+            ? <button className="btn wide" onClick={cancelClean}>Cancel</button>
+            : <button className="btn primary wide" disabled={!!profile && profile.ready === false} onClick={() => void runClean({ rulesOnly: !clean.profile, into: target })}>{clean.profile ? 'Clean up with AI' : 'Clean up'}</button>}
+        </div>
 
-      <div className="review-filter">
-        {(['pending', 'accepted', 'rejected', 'all'] as StatusFilter[]).map((s) => (
-          <button key={s} className={'chip' + (filter.status === s ? ' on' : '')} onClick={() => setFilter({ status: s })}>
-            {s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)}{counts && s !== 'all' ? ` ${counts[s]}` : counts ? ` ${counts.total - counts.orphan}` : ''}
-          </button>
-        ))}
-        <Select value={filter.category} aria-label="Category" onChange={(e) => setFilter({ category: e.target.value })}>
+        {(profilesStatus || (profile && profile.ready === false)) && (
+          <div className="review-note warn">
+            AI clean-up isn’t available right now. <button className="btn link" onClick={() => void refreshProfiles()}>Check again</button>
+          </div>
+        )}
+        {profile && profile.ready !== false && !run.running && <Details><div className="review-note">{profile.note ? profile.note + ' ' : ''}{fmtCost(cost)}</div></Details>}
+        {run.running && (
+          <div className="review-note">
+            {run.msg || 'Working…'}
+            {pct != null && <div className="bar"><i style={{ width: pct + '%' }} /></div>}
+          </div>
+        )}
+        {!run.running && run.msg && <div className="review-note">{run.msg}{details && run.usage?.cost_usd ? ` Cost about $${run.usage.cost_usd.toFixed(2)}.` : ''}</div>}
+        {run.error && <div className="review-note warn">The clean-up didn’t finish: {run.error}</div>}
+        <div className="review-note"><button className="btn link" onClick={() => ui.openChatClean()}>Use your own AI chat instead…</button></div>
+      </section>
+
+      <section className="review-head">
+        <h3 className="sec-title">Review</h3>
+        <div className="review-filter" role="radiogroup" aria-label="Show">
+          {(['pending', 'accepted', 'rejected', 'all'] as StatusFilter[]).map((s) => (
+            <button key={s} role="radio" aria-checked={filter.status === s} className={'chip' + (filter.status === s ? ' on' : '')} onClick={() => setFilter({ status: s })}>
+              {s === 'pending' ? 'To review' : s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)}{counts && s !== 'all' ? ` ${counts[s]}` : counts ? ` ${counts.total - counts.orphan}` : ''}
+            </button>
+          ))}
+        </div>
+        <Select value={filter.category} aria-label="Kind" onChange={(e) => setFilter({ category: e.target.value })}>
           <option value="">All kinds</option>
           {cats.map(([c, n]) => <option key={c} value={c}>{catLabel(c)} ({n})</option>)}
         </Select>
-      </div>
-
-      <div className="review-bulk">
-        <button className="btn" disabled={!ids.length} onClick={() => decide(ids, 'accepted')}>Accept {filter.category || filter.status !== 'all' ? 'shown' : 'all'}</button>
-        <button className="btn" disabled={!marks.length} onClick={() => decide(marks.filter((m) => m.status !== 'rejected').map((m) => m.id), 'rejected')}>Reject shown</button>
-        <button className="btn" disabled={!map?.canUndo()} onClick={undoClean} title="Undo (u)">Undo</button>
-      </div>
+        <div className="review-bulk">
+          <button className="btn small" disabled={!ids.length} onClick={() => decide(ids, 'accepted')}>Accept {filter.category || filter.status !== 'all' ? 'shown' : 'all'}</button>
+          <button className="btn small" disabled={!marks.length} onClick={() => decide(marks.filter((m) => m.status !== 'rejected').map((m) => m.id), 'rejected')}>Reject shown</button>
+          <button className="btn small" disabled={!map?.canUndo()} onClick={undoClean} title="Undo (u)">Undo</button>
+        </div>
+      </section>
 
       <div className="mark-list">
         {marks.map((m) => <MarkRow key={m.id} m={m} text={textOf(m)} selected={m.id === selected} />)}
@@ -251,11 +274,13 @@ export function ReviewPanel() {
       <div className="review-foot">
         <label className="apply-toggle" title={clean.apply ? 'Reading skips accepted marks and speaks rewordings' : 'Reading everything as printed'}>
           <input type="checkbox" checked={clean.apply} onChange={(e) => set('clean', { apply: e.target.checked })} />
-          Skip accepted marks while reading
+          Use accepted changes while reading
         </label>
-        <button className="btn link" disabled={!map} title="Save this clean-up as a file" onClick={() => void exportFiles('skipmap')}>Export</button>
-        <button className="btn link" title="Load a clean-up from a file" onClick={() => fileRef.current?.click()}>Import</button>
-        <Details><button className="btn link" onClick={() => void exportFiles('blocks')} title="The book’s text split into blocks, for testing clean-ups outside the app">Export text blocks</button></Details>
+        <div className="review-files">
+          <button className="btn link" disabled={!map} title="Save this clean-up as a file" onClick={() => void exportFiles('skipmap')}>Save to file</button>
+          <button className="btn link" title="Open a clean-up from a file" onClick={() => fileRef.current?.click()}>Open file…</button>
+          {advanced && <button className="btn link" onClick={() => void exportFiles('blocks')} title="The book’s text split into blocks, for testing clean-ups outside the app">Export text blocks</button>}
+        </div>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void importSkipMap(f); e.target.value = ''; }} />
       </div>

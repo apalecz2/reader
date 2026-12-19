@@ -85,7 +85,7 @@ test('clean-up: rules, review, reading with the marks, AI and chat clean-ups', a
   await test.step('an AI clean runs on the server through claude-runner, into a new clean-up the picker follows', async () => {
     const calls0 = runner.calls.length;
     await page.waitForFunction(() => window.__reader.clean.getState().profiles.some((p: any) => p.id === 'runner-haiku' && p.ready), null, { timeout: 10000 });
-    await app.choose(page.locator('.review-line .select[aria-label="AI profile"]'), 'runner-haiku');
+    await app.choose(page.locator('.review-line .select[aria-label="AI to use"]'), 'runner-haiku');
     await app.choose(page.locator('.review-line .select[aria-label="Where the marks go"]'), 'new');
     await page.locator('.review-line .btn', { hasText: 'Clean up with AI' }).click();
     // the Rules run left a "Done" too: wait for this run's, in a clean-up other than the Rules one

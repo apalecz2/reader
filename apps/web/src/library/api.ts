@@ -35,10 +35,36 @@ async function jsonBody(body: string): Promise<{ body: BodyInit; headers: Record
   return { body: gz, headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' } };
 }
 
+/** A failed call to the server. Its message is worded for people (see friendly), so it can follow
+ *  “Couldn’t …: ”; what the server said is in `body`, and in the console. */
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly body?: unknown) { super(message); this.name = 'ApiError'; }
   /** The server couldn't be reached (as opposed to refusing). */
   get offline() { return this.status === 0; }
+}
+
+/** A failure the app explains in words people can act on: shown as it is (see why). */
+export class UserError extends Error {}
+
+/** What a refused call means, for people. The server's own words are for developers ("expected the
+ *  marks (SkipMapJSON)"), except a full storage quota (413), which it words for people. */
+function friendly(status: number, said: string | undefined): string {
+  if (status === 413 && said) return said;
+  if (status === 401) return 'You’ve been signed out. Sign in again to continue.';
+  if (status === 403) return 'You don’t have access to that.';
+  if (status === 404) return 'It wasn’t found. It may have been deleted on another device.';
+  if (status === 409) return 'It was changed on another device.';
+  if (status >= 500) return 'Something went wrong on the server. Try again in a moment.';
+  return 'The server couldn’t accept that. Try again, or reload the page.';
+}
+
+/** Why something failed, worded for people, to follow “Couldn’t …: ”. The server's and the app's own
+ *  explanations show as they are; anything else (a bug, the browser's or a library's message) is
+ *  logged and shown as `fallback`. */
+export function why(e: unknown, fallback = 'Something went wrong. Try again, or reload the page.'): string {
+  if (e instanceof ApiError || e instanceof UserError) return e.message;
+  console.error(e);
+  return fallback;
 }
 
 /** Is the server reachable? Updated by every call. */
@@ -63,7 +89,8 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   if (!r.ok) {
     let body: { error?: string } | undefined;
     try { body = await r.json(); } catch { /* not JSON */ }
-    throw new ApiError(body?.error || `HTTP ${r.status}`, r.status, body);
+    console.warn(`${init.method || 'GET'} ${path}: HTTP ${r.status}${body?.error ? ` · ${body.error}` : ''}`);
+    throw new ApiError(friendly(r.status, body?.error), r.status, body);
   }
   return r;
 }
@@ -90,7 +117,7 @@ export const api = {
     try { r = await fetch(new URL(t.url, new URL(V1, location.href)).toString(), { method: t.method, headers: t.headers, body: file }); } catch {
       throw new ApiError('The upload couldn’t reach the storage.', 0);
     }
-    if (!r.ok) throw new ApiError(`The upload failed (HTTP ${r.status}).`, r.status);
+    if (!r.ok) { console.warn(`Upload: HTTP ${r.status}`); throw new ApiError('The upload didn’t finish. Check your connection, then try again.', r.status); }
     await json<void>(`/files/${enc(sha)}/commit`, 'POST');
   },
   file: async (id: string) => (await call(`/documents/${enc(id)}/file`)).blob(),
