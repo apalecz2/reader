@@ -1,6 +1,6 @@
 /* The end-to-end fixtures: the reader server (a fresh one, with an empty library, for each spec
  * file), a fake claude-runner, a scripted fake speechSynthesis, and the helpers every journey uses.
- * Lifted from the old single-script run (run.mjs); see playwright.config.ts for how to run. */
+ * See playwright.config.ts for how to run. */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';

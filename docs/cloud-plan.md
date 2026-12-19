@@ -43,7 +43,7 @@ queues the deletion, `commitFile` cancels it), so a client can't leave unpaid ob
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | **Postgres in both modes.** Self-hosting gets a Postgres container in compose. Development and tests use PGlite (Postgres compiled to WASM, in-process, so there's nothing to install). A one-time script imports the existing SQLite data | Keeping SQLite next to Postgres would mean two SQL dialects, two sets of migrations and both sync and async code, tested twice forever. One dialect is less code |
+| D1 | **Postgres in both modes.** Self-hosting gets a Postgres container in compose. Development and tests use PGlite (Postgres compiled to WASM, in-process, so there's nothing to install). | Keeping SQLite next to Postgres would mean two SQL dialects, two sets of migrations and both sync and async code, tested twice forever. One dialect is less code |
 | D2 | **The API keeps no state between requests in cloud mode.** No local disk; nothing in memory that a second instance would need | Scaling means running more instances behind a load balancer, with no sticky sessions |
 | D3 | **Blobs never pass through the API in cloud mode.** Files, covers and segments go to and from R2 with presigned URLs, signed in batches | Bandwidth and memory on the API stay flat, whatever the files' size or number |
 | D4 | **One client path for blobs in both modes.** The client asks for upload and download targets. In cloud mode they are R2 URLs; when self-hosted, they are the server's own blob routes | The client doesn't branch on the mode |
@@ -62,6 +62,9 @@ queues the deletion, `commitFile` cancels it), so a client can't leave unpaid ob
 
 ## Audit: what breaks or doesn't scale today
 
+The findings below describe the code before this plan; the files they name have since been rewritten,
+so they link to the file, not the old lines.
+
 The audit covers the server, the client's network code and deployment. Severity is for multi-user cloud
 use; most items are fine for one person on a tailnet.
 
@@ -70,40 +73,40 @@ use; most items are fine for one person on a tailnet.
 | # | Where | Problem | Fix (phase) |
 |---|---|---|---|
 | A1 | [library.ts](../apps/server/src/library.ts) (every `*Row` and `list`), [plugins/library.ts](../apps/server/src/plugins/library.ts) | No ownership anywhere: any id works for anyone | Owner on every row and query, plus the IDOR test (P1, P2) |
-| A2 | [library.ts:144](../apps/server/src/library.ts#L144), [plugins/library.ts:72](../apps/server/src/plugins/library.ts#L72) | `HEAD /v1/files/:sha` tells anyone whether *anyone* holds a given file (a hash oracle: "does any user have this book?") | Blobs per owner (P1) |
-| A3 | [library.ts:165](../apps/server/src/library.ts#L165) | `createDocument` matches on the hash across the whole library, so a second user adding the same book would take over the first user's document | `unique (owner_id, sha256)` (P1) |
-| A4 | [plugins/ai.ts:86-126](../apps/server/src/plugins/ai.ts#L86-L126) | Jobs aren't scoped: anyone with a job id can read its result or cancel it | Owner on the job; jobs are off in cloud mode anyway (D8) (P2) |
-| A5 | [plugins/library.ts:45,65](../apps/server/src/plugins/library.ts#L45) | Uploads are held whole in memory (512 MB limit, `parseAs: 'buffer'`), so a few uploads at once can exhaust the instance's memory | Cloud: presigned uploads straight to R2. Self-hosted: stream to disk while hashing (P1) |
-| A6 | [plugins/library.ts:189](../apps/server/src/plugins/library.ts#L189) | A segment PUT accepts up to 512 MB (the octet-stream parser's limit) | Cap segments at about 1 MB per route (P1) |
-| A7 | [app.ts:20](../apps/server/src/app.ts#L20) | The default body limit is 64 MB for every JSON route | Default 1 MB; set larger limits per route (clean-up maps, companions) (P2) |
+| A2 | [library.ts](../apps/server/src/library.ts), [plugins/library.ts](../apps/server/src/plugins/library.ts) | `HEAD /v1/files/:sha` tells anyone whether *anyone* holds a given file (a hash oracle: "does any user have this book?") | Blobs per owner (P1) |
+| A3 | [library.ts](../apps/server/src/library.ts) | `createDocument` matches on the hash across the whole library, so a second user adding the same book would take over the first user's document | `unique (owner_id, sha256)` (P1) |
+| A4 | [plugins/ai.ts](../apps/server/src/plugins/ai.ts) | Jobs aren't scoped: anyone with a job id can read its result or cancel it | Owner on the job; jobs are off in cloud mode anyway (D8) (P2) |
+| A5 | [plugins/library.ts](../apps/server/src/plugins/library.ts) | Uploads are held whole in memory (512 MB limit, `parseAs: 'buffer'`), so a few uploads at once can exhaust the instance's memory | Cloud: presigned uploads straight to R2. Self-hosted: stream to disk while hashing (P1) |
+| A6 | [plugins/library.ts](../apps/server/src/plugins/library.ts) | A segment PUT accepts up to 512 MB (the octet-stream parser's limit) | Cap segments at about 1 MB per route (P1) |
+| A7 | [app.ts](../apps/server/src/app.ts) | The default body limit is 64 MB for every JSON route | Default 1 MB; set larger limits per route (clean-up maps, companions) (P2) |
 | A8 | none | No rate limiting, quotas or storage accounting | `@fastify/rate-limit` per user and per IP, plus storage quotas (P2) |
 
 ### High (cost or latency that grows with use)
 
 | # | Where | Problem | Fix (phase) |
 |---|---|---|---|
-| B1 | [library.ts:104-109](../apps/server/src/library.ts#L104-L109), [:347](../apps/server/src/library.ts#L347) | `recordingRow` runs `COUNT`/`SUM` over every segment, and `putSegment` calls it on each write. A novel is about 3,000 segments, so writing one recording visits about 4.5M rows | Store `stored` and `bytes` counters on `recordings`, updated in the same transaction as the segment (P1) |
-| B2 | [library.ts:113-121](../apps/server/src/library.ts#L113-L121) | `list()` reads every clean-up, recording and companion, then filters per document (O(docs × rows)), with base64 covers inline | Scope to the owner, group into a Map, send covers as URLs (P1) |
+| B1 | [library.ts](../apps/server/src/library.ts) | `recordingRow` runs `COUNT`/`SUM` over every segment, and `putSegment` calls it on each write. A novel is about 3,000 segments, so writing one recording visits about 4.5M rows | Store `stored` and `bytes` counters on `recordings`, updated in the same transaction as the segment (P1) |
+| B2 | [library.ts](../apps/server/src/library.ts) | `list()` reads every clean-up, recording and companion, then filters per document (O(docs × rows)), with base64 covers inline | Scope to the owner, group into a Map, send covers as URLs (P1) |
 | B3 | Recording upload and playback | One API round-trip per segment, about 3,000 per novel each way | Batch endpoints: sign or commit 100 keys per call (P1, P3) |
-| B4 | [library.ts:198-211](../apps/server/src/library.ts#L198-L211), [:373-383](../apps/server/src/library.ts#L373-L383) | Deletes remove the rows, then the files, one by one, with no recovery if the process dies in between | A `blob_deletions` outbox drained by a sweeper, using batched `DeleteObjects` (P1) |
+| B4 | [library.ts](../apps/server/src/library.ts) | Deletes remove the rows, then the files, one by one, with no recovery if the process dies in between | A `blob_deletions` outbox drained by a sweeper, using batched `DeleteObjects` (P1) |
 | B5 | [jobs.ts](../apps/server/src/jobs.ts) | Jobs and their events live in memory, which ties a job to one instance | Not used in cloud mode (D8) (P4) |
-| B6 | [clean.ts:121](../apps/web/src/state/clean.ts#L121) | Every clean-up save sends the whole map (up to a few MB) and rewrites the whole jsonb value, which churns Postgres's write-ahead log | Gzip the request body now. Later, keep maps in R2 under `rev` keys, or save changes only (P3) |
+| B6 | [clean.ts](../apps/web/src/state/clean.ts) | Every clean-up save sends the whole map (up to a few MB) and rewrites the whole jsonb value, which churns Postgres's write-ahead log | Gzip the request body now. Later, keep maps in R2 under `rev` keys, or save changes only (P3) |
 | B7 | [db.ts](../apps/server/src/db.ts) | `node:sqlite` is synchronous and blocks the event loop on every query | Postgres, async (P1) |
 
 ### Medium (correctness or operations)
 
 | # | Where | Problem | Fix (phase) |
 |---|---|---|---|
-| C1 | [api.ts:84-87](../apps/web/src/library/api.ts#L84-L87) | **Wrong, see Status:** the unload save sends the whole clean-up map with `keepalive`. Browsers cap all `keepalive` bodies in flight at 64 KB in total, so a large map is silently dropped when the tab closes | Send small maps with keepalive; for large ones, save while the page is still open (on `visibilitychange`) (P3) |
-| C2 | [api.ts:73-76](../apps/web/src/library/api.ts#L73-L76) | A cross-origin `keepalive` with an `Authorization` header needs a CORS preflight, which may not run during unload | Acceptable: positions are also in localStorage and pushed on next open ([open.ts:57](../apps/web/src/library/open.ts#L57)). Test it, and move on if it fails (P3) |
-| C3 | [app.ts:25](../apps/server/src/app.ts#L25) | The Host check allows only IP addresses, localhost and `*.ts.net`. Self-hosters behind their own domain are refused | `READER_ALLOWED_HOSTS`; in cloud mode, CORS replaces the check (P2) |
-| C4 | [db.ts:55-71](../apps/server/src/db.ts#L55-L71) | Migrations run at startup in each process; two instances starting at once would race | Postgres advisory lock, run as a release step before deploy (P1) |
+| C1 | [api.ts](../apps/web/src/library/api.ts) | **Wrong, see Status:** the unload save sends the whole clean-up map with `keepalive`. Browsers cap all `keepalive` bodies in flight at 64 KB in total, so a large map is silently dropped when the tab closes | Send small maps with keepalive; for large ones, save while the page is still open (on `visibilitychange`) (P3) |
+| C2 | [api.ts](../apps/web/src/library/api.ts) | A cross-origin `keepalive` with an `Authorization` header needs a CORS preflight, which may not run during unload | Acceptable: positions are also in localStorage and pushed on next open ([open.ts](../apps/web/src/library/open.ts)). Test it, and move on if it fails (P3) |
+| C3 | [app.ts](../apps/server/src/app.ts) | The Host check allows only IP addresses, localhost and `*.ts.net`. Self-hosters behind their own domain are refused | `READER_ALLOWED_HOSTS`; in cloud mode, CORS replaces the check (P2) |
+| C4 | [db.ts](../apps/server/src/db.ts) | Migrations run at startup in each process; two instances starting at once would race | Postgres advisory lock, run as a release step before deploy (P1) |
 | C5 | Repository | No CI, no LICENSE, no published images | P0, P6 |
 | C6 | Logs | Fastify's default logger: no user id and no error tracking | Request id plus a hashed user id; Sentry (P5) |
 | C7 | [library/db.ts](../apps/web/src/library/db.ts), [settings.ts](../apps/web/src/state/settings.ts) | Device cache and settings are shared by everyone using the browser | One Dexie database and one settings key per user; clear on sign-out (P3) |
 
 **Already fine for scale:**
-- Position saves are debounced (5 s after the last move, [library.ts:209-229](../apps/web/src/library/library.ts#L209-L229)).
+- Position saves are debounced (5 s after the last move, [library.ts:277-283](../apps/web/src/library/library.ts#L277-L283)).
 - Clean-up and companion saves use optimistic `rev` checks.
 - Files are content-addressed and immutable.
 - The server never parses books.
@@ -144,7 +147,7 @@ because you use it daily.
 
 ### P1. Data layer: Postgres, owners, blob store (A1–A3, A5, A6, B1–B4, B7, C4)
 
-- **`apps/server/src/db/`:** a small `Db` interface (`query`, `tx`) with two drivers: postgres.js for
+- **[db.ts](../apps/server/src/db.ts):** a small `Db` interface (`query`, `tx`) with two drivers: postgres.js for
   real servers (with `prepare: false` for Supabase's transaction pooler), PGlite for development and tests.
 - **Migrations in `apps/server/migrations/*.sql`:** the schema in
   [managed-cloud.md](managed-cloud.md#database-schema-supabase-postgres), plus `recordings.stored` and
@@ -164,17 +167,14 @@ because you use it daily.
   - `POST /v1/recordings/:rid/segments`, which commits a batch of keys and sizes.
   - Size limits per route.
   - The disk store also serves `PUT/GET /v1/blobs/:token` for self-hosting.
-- **`tools/migrate-sqlite.ts`:** copies an existing `reader.db` and its files into the new store under the
-  fixed self-hosted owner.
 
 **Done when:**
 - Every existing server test passes against PGlite.
 - A new `owners.test.ts` checks every route against a second owner (all 404).
-- Your library has been migrated and compared: same documents, clean-ups and recordings.
 
 ### P2. Modes, auth and limits (A4, A7, A8, C3)
 
-- **[config.ts](../apps/server/src/config.ts):** `READER_MODE`, `READER_AUTH=none|supabase`,
+- **[config.ts](../apps/server/src/config.ts):** `READER_MODE` (cloud means Supabase sign-in),
   `SUPABASE_URL`, `DATABASE_URL`, the S3 settings, `READER_APP_ORIGIN`, `READER_ALLOWED_HOSTS`, and the
   demo caps (P4).
 - **Auth plugin:**
@@ -252,7 +252,7 @@ because you use it daily.
   - "Not available in your region"
   - "Not configured"
 
-  [ReviewPanel.tsx:176-193](../apps/web/src/panels/ReviewPanel.tsx#L176-L193) already shows `status` when
+  [ReviewPanel.tsx:193](../apps/web/src/panels/ReviewPanel.tsx#L193) already shows `status` when
   `ready === false`. Add a line for the available case.
 - **Terms of the free tier**, from archived Gemini API terms (October 2025; check the current version):
   - Google may use prompts and responses from unpaid quota to improve its products, and human

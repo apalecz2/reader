@@ -21,7 +21,7 @@ describe('settings', () => {
   it('defaults saved speech on, stored as Opus 24 kbps', () => {
     expect(defaultSettings().voice).toMatchObject({ savedFormat: 'opus24' });
     expect(parseSettings({ voice: { savedFormat: 'wav' } }).voice).toMatchObject({ savedFormat: 'opus24' });
-    // fields from before the home-server setup are dropped
+    // unknown fields are dropped
     expect(parseSettings({ voice: { serverUrl: 'x', useSaved: false }, clean: { serverUrl: 'y' } })).not.toHaveProperty('voice.serverUrl');
   });
 
