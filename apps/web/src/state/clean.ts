@@ -415,7 +415,6 @@ let installed = false;
 export function installClean() {
   if (installed) return;
   installed = true;
-  try { localStorage.removeItem('reader:ai-secrets'); } catch { /* keys are never kept in the browser now */ }
   let lastBook: Book | null = null, lastDoc: string | null = null, lastCleanup: string | null = null, lastDocInfo: unknown = null;
   const check = () => {
     const { book } = useReader.getState();

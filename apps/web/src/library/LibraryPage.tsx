@@ -14,7 +14,7 @@ import { useSettings } from '../state/settings';
 import { api, useServer } from './api';
 import { positions } from './db';
 import {
-  chooseLocalFile, copyCleanup, moveLegacyLibrary, needsLocalFile, refreshLibrary, removeCleanup, removeCompanion, removeDocument, removeRecording, renameCleanup,
+  chooseLocalFile, copyCleanup, needsLocalFile, refreshLibrary, removeCleanup, removeCompanion, removeDocument, removeRecording, renameCleanup,
   renameCompanion, useLibrary,
 } from './library';
 import { SAMPLE_ID } from './open';
@@ -171,7 +171,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
 }
 
 export function LibraryPage() {
-  const { docs, cached, adding, legacy, me } = useLibrary();
+  const { docs, cached, adding, me } = useLibrary();
   const online = useServer((s) => s.online);
   const { wpm, smart } = useSettings((s) => s.settings.reader);
   const voice = useSettings((s) => s.settings.voice.enabled);
@@ -212,10 +212,6 @@ export function LibraryPage() {
       )}
       {adding && (
         <div className="library-banner">Adding “{adding.name}”…<div className="bar"><i style={{ width: Math.round(adding.fraction * 100) + '%' }} /></div></div>
-      )}
-      {legacy > 0 && online && !adding && (
-        <div className="library-banner">This browser still has {legacy} book{legacy === 1 ? '' : 's'} from before the server library.
-          <button className="btn small" onClick={() => void moveLegacyLibrary()}>Move {legacy === 1 ? 'it' : 'them'} to the server</button></div>
       )}
       {docs && docs.length === 0 && (
         <div className="empty-card">

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { stubSupabase } from './cloud';
 
 declare global { interface Window { __reader: any } }
 
@@ -111,8 +112,9 @@ export const FAKE_SPEECH = () => {
   (window as any).SpeechSynthesisUtterance = U;
 };
 
-// expected misses: the optional voice server, a file not yet uploaded (HEAD before upload), absent model files
-const expectedError = (url: string) => /\/voice-api\/|\/api\/v1\/documents\/[A-Za-z0-9]+\/file$|\/api\/v1\/files\/[0-9a-f]{64}$|\/models\//.test(url);
+// expected misses: the optional voice server, a file not yet uploaded (HEAD before upload), absent model
+// files, and a new cloud account's settings (404: none saved yet)
+const expectedError = (url: string) => /\/voice-api\/|\/api\/v1\/documents\/[A-Za-z0-9]+\/file$|\/api\/v1\/files\/[0-9a-f]{64}$|\/models\/|\/api\/v1\/settings$/.test(url);
 
 /** Watch a page for errors: the test fails at its end if any came that weren't expected. */
 export function watchErrors(page: Page, extra: (url: string, text: string) => boolean = () => false): string[] {
@@ -198,10 +200,10 @@ interface WorkerFixtures {
 
 export const contextOptions = { viewport: { width: 1500, height: 900 } };
 
-export async function deviceIn(browser: Browser, baseURL: string, init?: () => void) {
+export async function deviceIn(browser: Browser, baseURL: string, cloud = false) {
   const context = await browser.newContext({ ...contextOptions, baseURL });
   await context.addInitScript(FAKE_SPEECH);
-  if (init) await context.addInitScript(init);
+  if (cloud) await stubSupabase(context);
   const page = await context.newPage();
   return { context, page, app: helpers(page) };
 }
@@ -233,8 +235,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(servers.srv!);
   },
   baseURL: async ({ server }, use) => use(server.url),
-  context: async ({ context }, use) => {
+  context: async ({ context }, use, info) => {
     await context.addInitScript(FAKE_SPEECH);
+    if (info.project.name === 'cloud') await stubSupabase(context);
     await use(context);
   },
   app: async ({ page, allowedErrors }, use) => {
@@ -242,9 +245,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(Object.assign(helpers(page), { errors }));
     expect(errors, 'errors in the page').toEqual([]);
   },
-  newDevice: async ({ browser, server }, use) => {
+  newDevice: async ({ browser, server }, use, info) => {
     const opened: BrowserContext[] = [];
-    await use(async () => { const d = await deviceIn(browser, server.url); opened.push(d.context); return d; });
+    await use(async () => { const d = await deviceIn(browser, server.url, info.project.name === 'cloud'); opened.push(d.context); return d; });
     for (const c of opened) await c.close();
   },
 });

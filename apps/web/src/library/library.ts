@@ -21,15 +21,13 @@ export interface LibraryState {
   cached: boolean;
   /** Adding files: what is happening. */
   adding: { name: string; fraction: number } | null;
-  /** Books in this browser's old local-only library, not on the server yet. */
-  legacy: number;
   /** Documents whose file this device keeps. */
   local: Set<string>;
   /** The account (null until loaded). */
   me: Me | null;
 }
 
-export const useLibrary = create<LibraryState>(() => ({ docs: null, cached: false, adding: null, legacy: 0, local: new Set(), me: null }));
+export const useLibrary = create<LibraryState>(() => ({ docs: null, cached: false, adding: null, local: new Set(), me: null }));
 
 /* the signed-in account changed (cloud): its own cache, nothing of the last one's left in view */
 let cacheUser: string | null = null;
@@ -99,7 +97,6 @@ export async function refreshLibrary(): Promise<void> {
     if (!(e instanceof ApiError) || !e.offline) toastError(`Couldn’t load the library: ${(e as Error).message}`, 5000);
     useLibrary.setState({ docs: await cache.docs(), cached: true, local: new Set(await cache.fileIds()) });
   }
-  void cache.legacyBooks().then((b) => useLibrary.setState({ legacy: b.filter((x) => x.stored !== false).length }));
 }
 
 /** Refresh one document from the server (after a change). */
@@ -288,36 +285,3 @@ export function syncPosition(id: string, index: number) {
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => flush(true));
 /** Send a waiting position now (leaving the document). */
 export const flushPosition = () => flush();
-
-/* ------------------------------------------------------------ the old local library */
-
-/** Move books from this browser's old local-only library to the server, with their marks. */
-export async function moveLegacyLibrary(): Promise<void> {
-  const books = (await cache.legacyBooks()).filter((b) => b.stored !== false);
-  let moved = 0;
-  for (const b of books) {
-    const blob = await cache.file(b.id);
-    if (!blob) { await cache.removeLegacy(b.id); continue; }
-    const file = blob instanceof File ? blob : new File([blob], b.name, { type: blob.type });
-    useLibrary.setState({ adding: { name: file.name, fraction: moved / books.length } });
-    try {
-      const book = await loadFile(file);
-      const d = await upload(file, book, await sha256Hex(file)); // the old local id was the hash; the server gives a new id
-      const map = await cache.legacySkipMap(b.id);
-      if (map?.marks?.length && !d.cleanups.length) {
-        const c = await api.createCleanup(d.id, { name: 'From this browser', origin: 'manual' });
-        await api.saveCleanup(c.id, c.rev, map);
-      }
-      const pos = positions.get(b.id);
-      if (pos) await api.patchDocument(d.id, { position: pos });
-      await cache.removeLegacy(b.id);
-      moved++;
-    } catch (e) {
-      toastError(`Couldn’t move “${b.title || b.name}”: ${(e as Error).message}`, 5000);
-      break;
-    }
-  }
-  useLibrary.setState({ adding: null });
-  await refreshLibrary();
-  if (moved) toast(`Moved ${moved} book${moved === 1 ? '' : 's'} to the server`, 2500);
-}

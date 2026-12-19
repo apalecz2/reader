@@ -41,34 +41,28 @@ describe('ServerSynth with the voice server missing or broken', () => {
     synth.dispose();
   });
 
-  it('reads an empty 502 (the dev proxy) and an older server’s 500 ECONNREFUSED as offline', async () => {
-    for (const r of [new Response(null, { status: 502 }), json(500, { statusCode: 500, error: 'Internal Server Error', message: 'connect ECONNREFUSED 127.0.0.1:8765' })]) {
-      const { synth } = server(r);
-      await expect(synth.synth(req, opts())).rejects.toBeInstanceOf(OfflineError);
-      synth.dispose();
-    }
+  it('reads an empty 502 (a gateway) as offline', async () => {
+    const { synth } = server(new Response(null, { status: 502 }));
+    await expect(synth.synth(req, opts())).rejects.toBeInstanceOf(OfflineError);
+    synth.dispose();
   });
 
-  it('does not wait forever when no voice server is set up (older servers answered 503)', async () => {
-    for (const status of [502, 503]) {
-      const { synth, calls } = server(json(status, { status: 'off', error: 'no voice server configured' }));
-      const e = await synth.synth(req, opts()).catch((x) => x);
-      expect(e).toBeInstanceOf(OfflineError);
-      expect(e.message).toMatch(/No voice server is set up/);
-      expect(calls).toHaveLength(1);
-      synth.dispose();
-    }
+  it('does not wait forever when no voice server is set up', async () => {
+    const { synth, calls } = server(json(502, { status: 'off', error: 'no voice server is set up' }));
+    const e = await synth.synth(req, opts()).catch((x) => x);
+    expect(e).toBeInstanceOf(OfflineError);
+    expect(e.message).toMatch(/No voice server is set up/);
+    expect(calls).toHaveLength(1);
+    synth.dispose();
   });
 
   it('stops waiting when the voice server’s model failed to load', async () => {
-    for (const body of [{ status: 'error', error: 'voice is error', detail: 'kokoro.onnx missing' }, { error: 'voice is error', detail: 'kokoro.onnx missing' }]) {
-      const { synth } = server(json(503, body));
-      const e = await synth.synth(req, opts()).catch((x) => x);
-      expect(e).toBeInstanceOf(OfflineError);
-      expect(e.message).toMatch(/couldn’t load its model: kokoro.onnx missing/);
-      expect(synth.info().status).toBe('error');
-      synth.dispose();
-    }
+    const { synth } = server(json(503, { status: 'error', error: 'voice is error', detail: 'kokoro.onnx missing' }));
+    const e = await synth.synth(req, opts()).catch((x) => x);
+    expect(e).toBeInstanceOf(OfflineError);
+    expect(e.message).toMatch(/couldn’t load its model: kokoro.onnx missing/);
+    expect(synth.info().status).toBe('error');
+    synth.dispose();
   });
 
   it('still waits through a loading model, then plays', async () => {

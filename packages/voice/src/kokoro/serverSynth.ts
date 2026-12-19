@@ -18,7 +18,7 @@ const OFFLINE = 'The voice server isn’t responding.';
 /** Longest a request waits through 503s (model loading, queue full) before giving up. */
 const MAX_WAIT_MS = 120000;
 
-interface ServerReply { status?: string; error?: string; detail?: string; message?: string }
+interface ServerReply { status?: string; error?: string; detail?: string }
 
 async function readReply(r: Response): Promise<ServerReply> {
   try { return await r.json() as ServerReply; } catch { return {}; }
@@ -29,12 +29,12 @@ async function readReply(r: Response): Promise<ServerReply> {
 function offlineReason(status: number, j: ServerReply): string | null {
   if (j.status === 'off') return 'No voice server is set up on the reader server (READER_VOICE_URL).';
   if (status === 503) {
-    // the voice server's own 503: loading, busy, or its model failed to load (older servers: "voice is error")
-    if (j.status === 'error' || /^voice is error/.test(j.error || '')) return `The voice server couldn’t load its model${j.detail ? `: ${j.detail}` : '.'}`;
+    // the voice server's own 503: loading, busy, or its model failed to load
+    if (j.status === 'error') return `The voice server couldn’t load its model${j.detail ? `: ${j.detail}` : '.'}`;
     return null;
   }
   // a gateway answer: the voice server isn't running behind the proxy
-  if (status === 502 || status === 504 || (status === 500 && /ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|socket/i.test(`${j.error} ${j.message}`))) {
+  if (status === 502 || status === 504) {
     // the proxy's own words when it gives them ("the voice server at http://… isn’t running (ECONNREFUSED)")
     const said = j.status === 'offline' && /^the voice server/i.test(j.error || '') ? j.error! : '';
     return said ? said[0].toUpperCase() + said.slice(1).replace(/\.?$/, '.') : 'The voice server isn’t running.';

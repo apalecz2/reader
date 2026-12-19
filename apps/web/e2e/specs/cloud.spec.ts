@@ -2,17 +2,15 @@
  * and signing out, which forgets this device's copy of the library. */
 import { randomUUID } from 'node:crypto';
 import { test, expect, EPUB, TITLE } from '../fixtures';
-import { signIn, stubSupabase, type Account } from '../cloud';
+import { signIn, type Account } from '../cloud';
 
 // another account's book is a 404 (by design: never 403), which the browser logs
-test.use({ allowedErrors: /\/api\/v1\/documents\/|status of 404|no such document/ });
+test.use({ allowedErrors: /\/api\/v1\/documents\/[A-Za-z0-9]+$|no such document/ });
 
 const A: Account = { id: randomUUID(), email: 'a@example.test' };
 const B: Account = { id: randomUUID(), email: 'b@example.test' };
 
-test('cloud: sign in, a library of your own, the account menu, sign out', async ({ page, context, app }) => {
-  await stubSupabase(context);
-
+test('cloud: sign in, a library of your own, the account menu, sign out', async ({ page, app }) => {
   await test.step('signed out, the app asks you to sign in, and sends the link', async () => {
     await page.goto('/');
     await expect(page.locator('.signin-card h2')).toHaveText('Sign in to your library');

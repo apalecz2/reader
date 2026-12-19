@@ -1,32 +1,19 @@
 /* This device's cache of the library (the reader server holds the real copy):
  * documents as last listed, their files (a document's file never changes, so a cached file
  * never goes stale) and clean-ups as last loaded. Positions also live in localStorage
- * (synchronous, safe to write on page unload) and go to the server from there.
- *
- * The old local-only library (books, files, skipmaps before the server) stays readable so
- * it can be moved to the server once (legacy*). */
+ * (synchronous, safe to write on page unload) and go to the server from there. */
 import Dexie, { type Table } from 'dexie';
-import type { SkipMapJSON } from '@reader/core';
 import { ReadingPosition, type Cleanup, type DocumentInfo } from '@reader/shared';
 
-/** A book record from the local-only library (before the server). */
-export interface LegacyBook { id: string; name: string; title: string; stored?: boolean }
-
 class LibraryDB extends Dexie {
-  /** Legacy: local-only library. */
-  books!: Table<LegacyBook, string>;
-  /** File blobs by document id (legacy books' files too). */
+  /** File blobs by document id. */
   files!: Table<Blob, string>;
-  /** Legacy: skip maps by book id. */
-  skipmaps!: Table<SkipMapJSON, string>;
   docs!: Table<DocumentInfo, string>;
   cleanups!: Table<Cleanup, string>;
 
   constructor(name: string) {
     super(name);
-    this.version(1).stores({ books: 'id, lastOpened, addedAt', files: '', summaries: 'key, bookId' });
-    this.version(2).stores({ skipmaps: '' });
-    this.version(3).stores({ summaries: null, docs: 'id', cleanups: 'id, documentId' });
+    this.version(1).stores({ files: '', docs: 'id', cleanups: 'id, documentId' });
   }
 }
 
@@ -58,14 +45,14 @@ const quiet = async <T>(p: Promise<T>, fallback: T): Promise<T> => { try { retur
 export const cache = {
   docs: () => quiet(getDb().docs.toArray(), [] as DocumentInfo[]),
   /** Replace the cached list; documents no longer listed (removed, maybe on another device)
-   * drop out with their files and clean-ups. Legacy books keep their files until moved. */
+   * drop out with their files and clean-ups. */
   async setDocs(list: DocumentInfo[]) {
     const d = getDb();
     const ids = list.map((x) => x.id);
-    await quiet(d.transaction('rw', [d.docs, d.files, d.cleanups, d.books], async () => {
+    await quiet(d.transaction('rw', [d.docs, d.files, d.cleanups], async () => {
       await d.docs.clear();
       await d.docs.bulkPut(list);
-      const keep = new Set([...ids, ...(await d.books.toCollection().primaryKeys())]);
+      const keep = new Set(ids);
       await d.files.bulkDelete((await d.files.toCollection().primaryKeys()).filter((k) => !keep.has(k)));
       await d.cleanups.where('documentId').noneOf(ids).delete();
     }), undefined);
@@ -87,15 +74,6 @@ export const cache = {
   },
   removeCleanup: (cid: string) => quiet(getDb().cleanups.delete(cid), undefined),
 
-  /* the local-only library, to move to the server */
-  legacyBooks: () => quiet(getDb().books.toArray(), [] as LegacyBook[]),
-  legacySkipMap: (id: string) => quiet(getDb().skipmaps.get(id), undefined),
-  async removeLegacy(id: string) {
-    await quiet(getDb().transaction('rw', getDb().books, getDb().skipmaps, async () => {
-      await getDb().books.delete(id);
-      await getDb().skipmaps.delete(id);
-    }), undefined);
-  },
 
   /** Ask the browser not to evict the cache under storage pressure. */
   persist(): void {

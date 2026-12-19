@@ -62,11 +62,6 @@ cd reader/deploy && git pull && docker compose pull && docker compose up -d
 Database migrations run on start. Pin a release with `READER_VERSION=1.2` in `.env` to upgrade on your
 own schedule. Back up first ([backup.md](backup.md)).
 
-**From a version before Postgres** (your `reader_data` volume has a `reader.db`): the first start imports
-it into Postgres, keeping every id, so links and bookmarks still work. The old file is renamed
-`reader.db.imported` and nothing else is removed: delete it once you're happy. The import runs only into
-an empty library.
-
 ## Without Docker
 
 Node 24+:

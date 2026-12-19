@@ -12,7 +12,6 @@ import { registerAuth } from './auth';
 import { blobRoot, DiskBlobStore, S3BlobStore, type BlobStore } from './blobs';
 import { SELF_OWNER, type ServerConfig } from './config';
 import { openDb, type Db } from './db';
-import { importLegacy } from './legacy';
 import { entitlementPolicy, Library, OPEN_POLICY } from './library';
 import { accountPlugin } from './plugins/account';
 import { aiPlugin, type AiPluginOptions } from './plugins/ai';
@@ -58,7 +57,6 @@ export async function buildApp(o: BuildOptions): Promise<FastifyInstance> {
 
   if (!cloud) {
     await library.ensureUser(SELF_OWNER);
-    await importLegacy(config.dataDir, db, blobs, SELF_OWNER, app.log);
     // no login, so refuse DNS rebinding: a page whose own domain was pointed at this server
     // sends that domain as Host. IP literals, localhost, Tailscale names and READER_ALLOWED_HOSTS are ours.
     app.addHook('onRequest', async (req, reply) => {

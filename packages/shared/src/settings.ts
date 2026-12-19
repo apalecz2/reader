@@ -146,16 +146,9 @@ export function defaultSettings(): Settings {
 /** Parse anything into valid settings, keeping every valid value. */
 export function parseSettings(raw: unknown): Settings {
   const obj = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
-  const reader = { ...(obj.reader as Record<string, unknown>) };
-  // before fixation styles: pivot on/off
-  if (reader.fixation === undefined && reader.pivot === false) reader.fixation = 'plain';
-  // before several custom themes: one, chosen as 'custom'
-  if (reader.customThemes === undefined && reader.customTheme && typeof reader.customTheme === 'object') {
-    reader.customThemes = [{ ...reader.customTheme, id: 'custom', name: 'My theme' }];
-  }
   const s = Settings.parse({
     version: SETTINGS_VERSION,
-    reader,
+    reader: { ...(obj.reader as object) },
     voice: { ...(obj.voice as object) },
     page: { ...(obj.page as object) },
     clean: { ...(obj.clean as object) },

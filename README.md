@@ -44,8 +44,7 @@ docker compose up -d
 tailscale serve --bg --https=443 http://127.0.0.1:8787
 ```
 
-The voice model, access without Tailscale, AI clean-up, backups, upgrades (a library from before Postgres
-is imported on first start) and every setting: [docs/self-hosting](docs/self-hosting/README.md).
+The voice model, access without Tailscale, AI clean-up, backups, upgrades and every setting: [docs/self-hosting](docs/self-hosting/README.md).
 
 ### Development
 

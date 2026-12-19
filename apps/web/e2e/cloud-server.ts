@@ -1,7 +1,9 @@
 /* The reader server in cloud mode, for the end-to-end run: accounts whose tokens are signed with a
  * test secret (as server/test/owners.test.ts does), embedded Postgres, blobs in a folder, and the
  * cloud build (dist-cloud) served on the same origin, which a CDN does in production.
- *   tsx apps/web/e2e/cloud-server.ts   (READER_DATA_DIR, READER_WEB_DIR=…/dist-cloud) */
+ *   tsx apps/web/e2e/cloud-server.ts   (READER_DATA_DIR, READER_WEB_DIR=…/dist-cloud)
+ * E2E_GRANTS: entitlements to give before start, as granted by hand in production:
+ *   [{ "user": "<uuid>", "feature": "cloud_files" | "storage", "quota": bytes? }] */
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { buildApp } from '../../server/src/app';
@@ -19,7 +21,12 @@ const config = {
   ...base, mode: 'cloud' as const, port, supabase: { url: SUPABASE_URL, jwtSecret: JWT_SECRET }, appOrigin: origin,
   webDir: resolve(process.env.READER_WEB_DIR!), rateLimit: 100_000,
 };
-const app = await buildApp({ config, logger: true, db: await openDb({ pgliteDir: null }), blobs: new DiskBlobStore(join(config.dataDir, 'blobs'), '/api') });
+const db = await openDb({ pgliteDir: null });
+for (const g of JSON.parse(process.env.E2E_GRANTS || '[]') as { user: string; feature: string; quota?: number }[]) {
+  await db.query('INSERT INTO reader.users (id, created_at) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [g.user, Date.now()]);
+  await db.query('INSERT INTO reader.entitlements (user_id, feature, quota) VALUES ($1, $2, $3)', [g.user, g.feature, g.quota ?? null]);
+}
+const app = await buildApp({ config, logger: true, db, blobs: new DiskBlobStore(join(config.dataDir, 'blobs'), '/api') });
 // cloud mode serves only the API; serve the app as the static host would
 await app.register(webPlugin, { config });
 await app.listen({ host: '127.0.0.1', port });

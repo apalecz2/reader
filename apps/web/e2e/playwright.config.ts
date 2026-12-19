@@ -24,9 +24,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'self', testIgnore: /cloud\.spec/ },
+    { name: 'self', testIgnore: /cloud[\w-]*\.spec/ },
     // the cloud build, with accounts, against the server in cloud mode (cloud-server.ts)
     { name: 'cloud-build', testDir: '.', testMatch: /cloud\.setup\.ts/ },
-    { name: 'cloud', testMatch: /cloud\.spec/, dependencies: ['cloud-build'] },
+    { name: 'cloud', testMatch: /cloud[\w-]*\.spec/, dependencies: ['cloud-build'] },
   ],
 });
