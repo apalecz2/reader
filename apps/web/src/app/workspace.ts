@@ -123,10 +123,6 @@ export const TALL_FROM = 540;
 const MAX_SHARE = 0.4;
 
 const LAYOUT_KEY = 'reader:layout';
-/** Bumped when a stored layout needs fixing up (3: the controls moved out of the layout into the bar;
- *  4: the side bar, which the presets now use for Chapters and Clean-up). */
-const LAYOUT_VERSION_KEY = 'reader:layout-version';
-const LAYOUT_VERSION = '4';
 const CONTROLS_BAR_KEY = 'reader:controls-bar';
 const CHANGED_KEY = 'reader:layout-changed';
 const PRESETS_KEY = 'reader:presets';
@@ -397,7 +393,6 @@ function leaveCompact(api: DockviewApi) {
   wideLayout = null;
   quietly(() => {
     if (!loadLayout(api, back)) buildPreset(api, useWorkspace.getState().activePreset);
-    if (!back) setLayoutVersion();
     // panels opened or closed while compact
     for (const p of [...api.panels]) if (!open.includes(p.id as PanelId)) p.api.close();
     for (const id of open) if (!api.getPanel(id)) showPanel(id);
@@ -510,11 +505,7 @@ export function restoreLayout(api: DockviewApi) {
     if (saved) console.warn('Saved layout invalid; using the preset');
     applyPreset(useWorkspace.getState().activePreset || 'Read');
     if (!api.panels.length) build(api, BUILT_IN_PRESETS[0].spec!);
-  } else if (localStorage.getItem(LAYOUT_VERSION_KEY) !== LAYOUT_VERSION) {
-    // a layout from before the side bar: start from the preset, which puts Chapters / Clean-up there
-    applyPreset(useWorkspace.getState().activePreset || 'Read');
   } else syncHomes(api);
-  setLayoutVersion();
   // the panel and the bar are never both shown
   if (api.getPanel('controls')) useWorkspace.setState({ controlsBar: false });
   api.onDidAddPanel((p) => { if (p.id === 'controls') useWorkspace.setState({ controlsBar: false }); });
@@ -568,10 +559,6 @@ export function animateLayout() {
   el.classList.add('motion');
   clearTimeout(motionTimer);
   motionTimer = setTimeout(() => el.classList.remove('motion'), 260);
-}
-
-function setLayoutVersion() {
-  try { localStorage.setItem(LAYOUT_VERSION_KEY, LAYOUT_VERSION); } catch { /* storage full */ }
 }
 
 export function persistLayout() {

@@ -1,0 +1,52 @@
+# The managed cloud's API (docs/deploy/cloud.md): build the server image, migrate the database,
+# deploy to Cloud Run, check its health. Runs on push to main once the repository variables
+# below are set (Settings → Secrets and variables → Actions); until then it skips itself.
+# The app itself deploys through Cloudflare Pages' own Git integration.
+#
+#   variables  GCP_PROJECT, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT,
+#              API_URL (https://api.example.com), APP_ORIGIN (https://app.example.com),
+#              SUPABASE_URL, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID
+#   secrets    DATABASE_URL_DIRECT (session connection, for migrations); the running service reads its
+#              own secrets from Secret Manager: reader-database-url, reader-s3-secret,
+#              reader-supabase-service-role
+name: Deploy cloud
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: { group: deploy-cloud, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: vars.GCP_PROJECT != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/reader/reader:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+      - run: docker build -f apps/server/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Migrate the database
+        run: npm run migrate -w @reader/server
+        env: { DATABASE_URL: '${{ secrets.DATABASE_URL_DIRECT }}' }
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy reader-api --image "$IMAGE" --region ${{ vars.GCP_REGION }} --quiet \
+            --allow-unauthenticated --port 8787 --cpu 1 --memory 512Mi \
+            --min-instances 0 --max-instances 10 --concurrency 80 --timeout 900 \
+            --set-env-vars "READER_MODE=cloud,READER_HOST=0.0.0.0,READER_APP_ORIGIN=${{ vars.APP_ORIGIN }},SUPABASE_URL=${{ vars.SUPABASE_URL }},S3_ENDPOINT=${{ vars.S3_ENDPOINT }},S3_BUCKET=${{ vars.S3_BUCKET }},S3_ACCESS_KEY_ID=${{ vars.S3_ACCESS_KEY_ID }}" \
+            --set-secrets "DATABASE_URL=reader-database-url:latest,S3_SECRET_ACCESS_KEY=reader-s3-secret:latest,SUPABASE_SERVICE_ROLE_KEY=reader-supabase-service-role:latest"
+      - name: Health
+        run: curl -fsS --retry 5 --retry-delay 5 "${{ vars.API_URL }}/api/v1/health"

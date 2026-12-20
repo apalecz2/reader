@@ -79,7 +79,7 @@ function PaceReadout() {
     note = pace.status === 'loading' ? 'loading' : 'buffering';
   } else if (pace?.issue) {
     note = 'stalled';
-    tip = `The voice stopped responding (${pace.issue}); retrying. ${tip}`;
+    tip = `The voice stopped responding, so it’s trying again. ${tip}`;
   } else if (pace?.atCeiling) {
     note = 'voice max';
     tip = `This voice can’t go as fast as the set pace — try another voice or a lower pace. ${tip}`;

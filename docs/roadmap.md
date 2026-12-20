@@ -1,6 +1,6 @@
 # Reader: plan status and roadmap
 
-Status as of 2026-12-11. What exists is described in the [README](../README.md); this page holds the
+Status as of 2026-12-17. What exists is described in the [README](../README.md); this page holds the
 decisions that changed the original plan and the work still to do.
 
 | Phase | Scope | Status |
@@ -12,6 +12,7 @@ decisions that changed the original plan and the work still to do.
 | 5 | Caching and offline use | Partly: recordings, read-only device cache |
 | 6 | ~~Accounts, sync, managed AI~~ Replaced by one home server (library, AI through claude-runner) | Done |
 | 7 | Summaries, quizzes, later features | Started: companions (summaries, notes, files) |
+| 8 | Self-hosting for others and a managed cloud ([cloud-plan.md](cloud-plan.md)) | Built and tested locally; not yet deployed |
 
 ## Decisions that changed the plan
 
@@ -26,8 +27,7 @@ decisions that changed the original plan and the work still to do.
 | Accounts, BYOK keys, `claude -p`, SDK providers | One home server on Tailscale, AI only via claude-runner, plus a copy-paste flow for any AI chat | One user; no keys in the app |
 | `kokoro-cached` engine (OPFS cache keyed by plan version) | Recordings on the server, segments keyed by spoken words, cached per device | A clean-up edit only invalidates the segments it touches |
 
-**Open question:** espeak-ng is GPL-3 and ships in the browser. Before any closed-source distribution:
-open source, server-side phonemes, or a permissive G2P.
+**Settled:** espeak-ng is GPL-3 and ships in the browser, so the project is GPL-3.0 ([LICENSE](../LICENSE)).
 
 ## Remaining work
 
@@ -37,13 +37,13 @@ open source, server-side phonemes, or a permissive G2P.
 - [ ] A voice-sync check: median word offset ≤ 2 ms, no skipped or reordered words, per Kokoro engine.
 - [ ] Re-run the clarity WER table through the shipped engine (needs Whisper scoring).
 - [ ] Run the eval through claude-runner (`--profile runner-haiku`) and record the result.
-- [ ] The espeak-ng GPL-3 decision.
 - [ ] Optional: Whisper scoring in the Voice Lab.
 
 **Home server**
 - [ ] Run the images on the home server; record on the desktop, play on a phone.
 - [ ] A recording check in the e2e run (needs the exported model files).
-- [ ] Settings are per device (localStorage); sync them if it matters.
+- [ ] Settings are per device when self-hosted (the cloud syncs them through `/v1/settings`); turn the
+  same sync on for self-hosting if it matters.
 - [ ] A render queue drained by the desktop renderer, optionally a serverless GPU fallback
   ([cloud-rendering.md](cloud-rendering.md)). First: bench T4/L4, check libopus against Chrome's encoder.
 
@@ -51,7 +51,14 @@ open source, server-side phonemes, or a permissive G2P.
 - [ ] A storage budget and eviction for recordings.
 - [ ] Opus clarity under stretch (Whisper WER at 450/600/750 wpm) to settle the bitrate.
 - [ ] PWA: service worker, manifest, offline reload.
-- [ ] Backup and restore as a zip.
+- [ ] Backup and restore as a zip (today: `pg_dump` plus the files, [self-hosting/backup.md](self-hosting/backup.md); JSON export).
+
+**Cloud (Phase 8)**
+- [ ] Create Supabase, R2, Cloud Run and Pages per [deploy/cloud.md](deploy/cloud.md); a staging copy first.
+- [ ] Run [tools/load](../tools/load/README.md) on staging and record baselines.
+- [ ] The Gemini demo with its availability label (cloud-plan P4).
+- [ ] A stricter CSP; an error tracker.
+- [ ] Cloud rendering for entitled accounts (cloud-plan P8).
 
 **Later (Phase 7)**
 - [x] Companions: summaries (the `summarize` task), notes and attached files per book, opened as tabs from any group's "+" menu.
@@ -69,4 +76,5 @@ open source, server-side phonemes, or a permissive G2P.
 - Everything crossing client/server is a versioned zod schema in `packages/shared`.
 - Long-running work is a job: `POST /v1/jobs`, progress over SSE, cancellable.
 - Server modules are Fastify plugins.
-- No AI keys in the app: the reader server calls claude-runner.
+- No AI keys in the app: the reader server calls claude-runner (self-hosted) or nothing (cloud, for now).
+- Every query is scoped by owner; nothing on the server is kept in memory that another instance needs.

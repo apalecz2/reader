@@ -26,7 +26,7 @@ const BASE_CSS = `
 // App chrome inside the frame; loaded after the book's CSS so it wins.
 const UI_CSS = `
   :root { --hl: rgba(255, 196, 0, .42); --hover: rgba(0, 0, 0, .06); --rule: rgba(0, 0, 0, .13); --flash: rgba(255, 196, 0, .3); }
-  html { background: #fff; color-scheme: light; scroll-padding: 12vh 0; }
+  html { background: #fff; color-scheme: light; scroll-padding: 12vh 0; scrollbar-gutter: stable; }
   #focal-book { max-width: 38em; margin: 0 auto !important; padding: 32px 36px 40vh !important; box-sizing: border-box; }
   .focal-sec { display: flow-root; }
   .focal-sec + .focal-sec { margin-top: 2.5em; padding-top: 2.5em; border-top: 1px solid var(--rule); }
@@ -553,8 +553,10 @@ export class BookView {
 
   /* ------------------------------------------------ look */
   setLook(next: Partial<Look>) {
+    const zoomed = next.zoom !== undefined && next.zoom !== this.look.zoom;
     this.look = { ...this.look, ...next };
     if (!this.doc) return;
+    if (!zoomed) { this.applyLook(); return; } // colours don't reflow: leave the scroll alone
     const anchorIdx = this.follow ? null : this.visibleIndex();
     this.applyLook();
     if (this.follow && this.cur[0]) this.scrollToEl(this.cur[0], 'center', false);

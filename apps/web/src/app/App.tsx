@@ -6,6 +6,8 @@ import { kokoroVoiceLabel } from '@reader/voice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleKey } from '../commands/commands';
 import { useServer } from '../library/api';
+import { useAuth } from '../auth/auth';
+import { SignInPage } from '../auth/SignIn';
 import { LibraryPage } from '../library/LibraryPage';
 import { installPlayerLifecycle, unloadVoice } from '../player/player';
 import { installClean, useClean } from '../state/clean';
@@ -137,7 +139,10 @@ export function App() {
   const route = useRoute((s) => s.route);
   const dark = useTheme();
   const font = useSettings((s) => s.settings.reader.font);
+  const auth = useAuth((s) => s.status);
   useEffect(() => { document.documentElement.dataset.font = font; }, [font]);
+  // the cloud build: nothing of the library until signed in
+  if (auth === 'loading' || auth === 'signedOut') return <><SignInPage /><GlobalPopups /></>;
   return <>{route.page === 'library' ? <LibraryPage /> : <Workspace dark={dark} />}<GlobalPopups /></>;
 }
 

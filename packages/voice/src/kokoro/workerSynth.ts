@@ -53,7 +53,7 @@ export class WorkerSynth implements Synthesizer {
 
   constructor(private opts: WorkerSynthOptions) {
     this.id = opts.prefer === 'webgpu' ? 'kokoro-web' : 'kokoro-wasm';
-    this.label = opts.prefer === 'webgpu' ? 'Kokoro (this device, WebGPU)' : 'Kokoro (this device, CPU)';
+    this.label = opts.prefer === 'webgpu' ? 'Natural voice (this device’s graphics)' : 'Natural voice (this device’s processor)';
     this.idleMs = opts.idleUnloadMs ?? 0;
     void this.recheck();
   }
@@ -84,7 +84,8 @@ export class WorkerSynth implements Synthesizer {
       const t = setTimeout(() => ctl.abort(), 5000);
       const r = await fetch(this.modelHref(), { method: 'HEAD', cache: 'no-store', signal: ctl.signal }).finally(() => clearTimeout(t));
       if (r.status === 404 || (r.ok && notModel(r))) {
-        return { ok: false, error: 'The server has no voice model for this device to download (tools/voice-assets/export.py exports it; README, “Natural voice”).' };
+        console.warn('Voice files: the server has no voice model to download (tools/voice-assets/export.py exports it; README, “Natural voice”)');
+        return { ok: false, error: 'The natural voice isn’t installed on the server yet.' };
       }
       return r.ok ? { ok: true } : null;
     } catch { return null; }
@@ -176,7 +177,8 @@ export class WorkerSynth implements Synthesizer {
       try {
         w = this.opts.createWorker();
       } catch (e) {
-        this.set({ status: 'unavailable', error: String((e as Error).message || e) });
+        console.error('Voice: couldn’t start its worker:', e);
+        this.set({ status: 'unavailable', error: 'The natural voice can’t run in this browser.' });
         resolve();
         return;
       }
@@ -230,7 +232,8 @@ export class WorkerSynth implements Synthesizer {
         }
       };
       w.onerror = (e) => {
-        this.loadFailed(w, e.message || 'the voice worker crashed');
+        console.error('Voice: the worker crashed:', e.message);
+        this.loadFailed(w, 'The natural voice stopped unexpectedly. It tries again the next time you press play.');
         for (const p of this.pending.values()) p.reject(new Error(this.state.error));
         this.pending.clear();
         resolve();

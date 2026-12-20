@@ -8,6 +8,7 @@
 import type { DocumentInfo, RecordingInfo } from '@reader/shared';
 import { create } from 'zustand';
 import { navigate, readRoute, useRoute, type Route } from '../app/route';
+import { useAuth } from '../auth/auth';
 import { api } from '../library/api';
 import { docById, refreshLibrary, updateDoc, useLibrary } from '../library/library';
 import { closeDocument, openDocument, SAMPLE_ID } from '../library/open';
@@ -116,8 +117,12 @@ let installed = false;
 export function installSession() {
   if (installed) return;
   installed = true;
-  const run = (r: Route) => { opening = opening.then(() => follow(r)).catch((e) => console.error(e)); };
+  // the cloud build: nothing to open until signed in (the session is restored after start), then the
+  // route is followed for whoever signed in; self-hosted ('off') never waits
+  const ready = () => { const a = useAuth.getState().status; return a === 'off' || a === 'signedIn'; };
+  const run = (r: Route) => { if (ready()) opening = opening.then(() => follow(r)).catch((e) => console.error(e)); };
   useRoute.subscribe((s, p) => { if (s.route !== p.route) run(s.route); });
+  useAuth.subscribe((s, p) => { if (s.userId !== p.userId) run(useRoute.getState().route); });
   useLibrary.subscribe((s, p) => { if (s.docs !== p.docs) docChanged(); });
   run(useRoute.getState().route);
 }

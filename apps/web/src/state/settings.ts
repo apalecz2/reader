@@ -24,3 +24,10 @@ export const useSettings = create<SettingsState>((set, get) => ({
 }));
 
 export const getSettings = () => useSettings.getState().settings;
+
+/** Replace every setting (the account's, from another device), validated like the rest. */
+export function replaceSettings(raw: unknown): void {
+  const next = parseSettings(raw);
+  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  useSettings.setState({ settings: next });
+}

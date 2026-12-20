@@ -4,7 +4,7 @@ import { FLAG_PARA_END, loadFile } from '@reader/core';
 import type { Companion, CompanionInfo } from '@reader/shared';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../library/api';
+import { api, ApiError, why } from '../library/api';
 import { removeCompanion, renameCompanion } from '../library/library';
 import { regenerate, useSummaries } from '../state/companions';
 import { toast, toastError } from '../state/reader';
@@ -23,7 +23,7 @@ export function CompanionPanel({ api: panel }: IDockviewPanelProps) {
   useEffect(() => {
     let live = true;
     api.companion(id).then((m) => { if (live) { setC(m); setTitle(m.title); } })
-      .catch((e) => { if (live) setError(e instanceof ApiError && e.offline ? 'The server can’t be reached.' : (e as Error).message); });
+      .catch((e) => { if (live) setError(why(e, 'This file couldn’t be shown.')); });
     return () => { live = false; };
   }, [id]);
 
@@ -98,7 +98,7 @@ function NoteEditor({ c }: { c: Companion }) {
       if (e instanceof ApiError && e.status === 409) { setConflict(await api.companion(c.id).catch(() => null)); setState('unsaved'); return; }
       setState('error');
       if (e instanceof ApiError && e.offline) toast('The note will save when the server is back.', 4000);
-      else toastError(`Couldn’t save the note: ${(e as Error).message}`, 4000);
+      else toastError(`Couldn’t save the note: ${why(e)}`, 4000);
       timer.current = setTimeout(save, 5000);
     }
   };
@@ -107,10 +107,7 @@ function NoteEditor({ c }: { c: Companion }) {
   useEffect(() => {
     const flush = () => {
       if (pending.current == null || blocked.current) return;
-      void fetch(`/api/v1/companions/${encodeURIComponent(c.id)}`, {
-        method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json', 'If-Match': String(rev.current) },
-        body: JSON.stringify({ body: pending.current }),
-      }).catch(() => {});
+      api.saveCompanionBeacon(c.id, rev.current, pending.current);
     };
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); clearTimeout(timer.current); flush(); };
@@ -164,7 +161,7 @@ function AttachedFile({ c }: { c: Companion }) {
       book.words.forEach((w, i) => { cur.push(w); if (book.flags[i] & FLAG_PARA_END) { out.push(cur.join(' ')); cur = []; } });
       if (cur.length) out.push(cur.join(' '));
       if (live) setParas(out);
-    })().catch((e) => { if (live) setError((e as Error).message || String(e)); });
+    })().catch((e) => { if (live) setError(why(e, 'This file couldn’t be shown.')); });
     return () => { live = false; if (made) URL.revokeObjectURL(made); };
   }, [c.id, c.fileKind]);
 

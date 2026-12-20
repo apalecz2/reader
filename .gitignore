@@ -22,6 +22,10 @@ Thumbs.db
 # Node / build
 node_modules/
 dist/
+dist-cloud/
+# Playwright output
+playwright-report/
+test-results/
 *.tsbuildinfo
 # Voice spike: model copies and results
 tools/voice-spike/public/models/

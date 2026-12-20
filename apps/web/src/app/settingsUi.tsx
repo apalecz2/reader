@@ -45,15 +45,18 @@ export function Find({ text, children }: { text: string; children: React.ReactNo
   return useMatch(text) ? <>{children}</> : null;
 }
 
-/** A labelled control. `note` explains it (shown with explanations on); `status` reports something
- *  the user needs to know now (always shown). */
+/** A labelled control, the label beside it (or above it, `col`, for sliders). `note` explains it (shown
+ *  with explanations on) and `status` reports something the user needs to know now (always shown):
+ *  both go under the label and control, so the label stays short enough to share their line. */
 export function Row({ label, note, status, children, col, keywords = '' }: { label: string; note?: React.ReactNode; status?: React.ReactNode; children: React.ReactNode; col?: boolean; keywords?: string }) {
   const details = useDetails();
   if (!useMatch(`${label} ${typeof note === 'string' ? note : ''} ${keywords}`)) return null;
   return (
     <label className={'row' + (col ? ' col' : '')}>
-      <span>{label}{status && <small>{status}</small>}{details && note && <small>{note}</small>}</span>
+      <span>{label}</span>
       {children}
+      {status && <small className="row-note">{status}</small>}
+      {details && note && <small className="row-note">{note}</small>}
     </label>
   );
 }

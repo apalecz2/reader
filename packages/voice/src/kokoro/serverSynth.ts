@@ -15,10 +15,12 @@ import { isEnglishKokoroVoice } from './timing';
 import { Listeners, OfflineError, StaleError, type SynthAudio, type SynthInfo, type SynthOptions, type SynthRequest, type Synthesizer } from './synth';
 
 const OFFLINE = 'The voice server isn’t responding.';
+const NOT_SET_UP = 'No voice server is set up.';
+const NOT_A_VOICE_SERVER = 'The voice server can’t be reached. Its address may be wrong.';
 /** Longest a request waits through 503s (model loading, queue full) before giving up. */
 const MAX_WAIT_MS = 120000;
 
-interface ServerReply { status?: string; error?: string; detail?: string; message?: string }
+interface ServerReply { status?: string; error?: string; detail?: string }
 
 async function readReply(r: Response): Promise<ServerReply> {
   try { return await r.json() as ServerReply; } catch { return {}; }
@@ -27,24 +29,24 @@ async function readReply(r: Response): Promise<ServerReply> {
 /** What an error response from {base} means: a reason the voice server can't be used, or null
  *  (loading or busy: try again shortly). */
 function offlineReason(status: number, j: ServerReply): string | null {
-  if (j.status === 'off') return 'No voice server is set up on the reader server (READER_VOICE_URL).';
+  if (j.status === 'off') { console.warn('Voice server:', j.error || 'none set up (READER_VOICE_URL)'); return NOT_SET_UP; }
   if (status === 503) {
-    // the voice server's own 503: loading, busy, or its model failed to load (older servers: "voice is error")
-    if (j.status === 'error' || /^voice is error/.test(j.error || '')) return `The voice server couldn’t load its model${j.detail ? `: ${j.detail}` : '.'}`;
+    // the voice server's own 503: loading, busy, or its model failed to load
+    if (j.status === 'error') { console.warn('Voice server: its model failed to load:', j.detail || j.error); return 'The voice server couldn’t start its voice.'; }
     return null;
   }
   // a gateway answer: the voice server isn't running behind the proxy
-  if (status === 502 || status === 504 || (status === 500 && /ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|socket/i.test(`${j.error} ${j.message}`))) {
-    // the proxy's own words when it gives them ("the voice server at http://… isn’t running (ECONNREFUSED)")
-    const said = j.status === 'offline' && /^the voice server/i.test(j.error || '') ? j.error! : '';
-    return said ? said[0].toUpperCase() + said.slice(1).replace(/\.?$/, '.') : 'The voice server isn’t running.';
+  if (status === 502 || status === 504) {
+    // the proxy's own words when it gives them ("the voice server at http://… isn’t running (ECONNREFUSED)"): for the console
+    if (j.error) console.warn('Voice server:', j.error);
+    return 'The voice server isn’t running.';
   }
   return null;
 }
 
 export class ServerSynth implements Synthesizer {
   readonly id = 'kokoro-server';
-  readonly label = 'Kokoro (voice server)';
+  readonly label = 'Natural voice (voice server)';
   private state: SynthInfo = { status: 'idle', voices: [], defaultVoice: DEFAULT_KOKORO_VOICE, device: '', rtf: 0 };
   private listeners = new Listeners();
   private poll: ReturnType<typeof setTimeout> | undefined;
@@ -82,14 +84,15 @@ export class ServerSynth implements Synthesizer {
         const r = await this.fetchImpl(this.url('/api/status'), { signal: ctl.signal, cache: 'no-store' });
         if (!r.ok) throw new Error(offlineReason(r.status, await readReply(r)) || OFFLINE);
         let j: { status: string; voices?: string[]; default?: string; device?: string; rtf?: number; error?: string };
-        try { j = await r.json(); } catch { throw new Error('Something other than a voice server answers at ' + this.url('/api/status') + '.'); }
-        if (!j || typeof j.status !== 'string') throw new Error('Something other than a voice server answers at ' + this.url('/api/status') + '.');
+        const stranger = () => { console.warn('Voice server: something other than a voice server answers at', this.url('/api/status')); return new Error(NOT_A_VOICE_SERVER); };
+        try { j = await r.json(); } catch { throw stranger(); }
+        if (!j || typeof j.status !== 'string') throw stranger();
         const voices = (j.voices || []).filter(isEnglishKokoroVoice);
         const asleep = j.status === 'idle';
         this.set({
           status: j.status === 'ready' ? 'ready' : j.status === 'loading' ? 'loading' : asleep ? 'idle' : 'error', asleep,
           voices, defaultVoice: j.default && voices.includes(j.default) ? j.default : voices[0] || DEFAULT_KOKORO_VOICE,
-          device: j.device ? `server · ${j.device}` : 'server', rtf: j.rtf || this.state.rtf, error: j.error || undefined,
+          device: j.device ? `server · ${j.device}` : 'server', rtf: j.rtf || this.state.rtf, error: j.error ? 'The voice server has a problem with its voice.' : undefined,
         });
       } catch (e) {
         const msg = (e as Error).name === 'AbortError' || e instanceof TypeError ? OFFLINE : (e as Error).message || OFFLINE;
@@ -146,13 +149,15 @@ export class ServerSynth implements Synthesizer {
           await new Promise((res) => setTimeout(res, 800));
           continue;
         }
-        throw new Error(j.error || 'HTTP ' + r.status);
+        console.warn('Voice server: a passage failed:', j.error || `HTTP ${r.status}`);
+        throw new Error('The voice server couldn’t read this passage.');
       }
       if (/text\/html|json/i.test(r.headers.get('Content-Type') || '')) {
-        throw new OfflineError('Something other than a voice server answers at ' + this.url('/api/synth') + '.');
+        console.warn('Voice server: something other than a voice server answers at', this.url('/api/synth'));
+        throw new OfflineError(NOT_A_VOICE_SERVER);
       }
       let starts: number[];
-      try { starts = JSON.parse(r.headers.get('X-Starts') || '[]') as number[]; } catch { throw new Error('The voice server sent bad word timings.'); }
+      try { starts = JSON.parse(r.headers.get('X-Starts') || '[]') as number[]; } catch { throw new Error('The voice server couldn’t read this passage.'); }
       const blob = await r.blob();
       if (opts.signal.aborted) throw new StaleError();
       const rtf = +(r.headers.get('X-Rtf') || 0);

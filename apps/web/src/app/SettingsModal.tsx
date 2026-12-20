@@ -21,11 +21,11 @@ import { Select } from './Select';
 function SpanRow() {
   const span = useWorkspace((s) => s.fullSpan);
   return (
-    <Row label="Full-height side bar or full-width controls" col keywords="layout side bar controls bar bottom height width span"
+    <Row label="Which bar spans the window" keywords="layout side bar controls bar bottom height width span"
       note={span === 'side' ? 'The side bar runs the full height of the window; the controls bar sits under the layout only.' : 'The controls bar runs the full width of the window, under the side bar too.'}>
       <Select value={span} aria-label="Which bar spans the window" onChange={(e) => setFullSpan(e.target.value as FullSpan)}>
-        <option value="side">Side bar takes the full height</option>
-        <option value="controls">Controls bar takes the full width</option>
+        <option value="side">Side bar (full height)</option>
+        <option value="controls">Controls bar (full width)</option>
       </Select>
     </Row>
   );
@@ -37,8 +37,20 @@ function DetailsRow() {
   const set = useSettings((s) => s.set);
   return (
     <Row label="Show explanations" keywords="help hints notes details tips diagnostics advanced info"
-      note="Adds notes under settings and detailed voice and recording statistics. Also the ⓘ button at the top of the side bar.">
+      note="Short tips under settings. Also the ⓘ button at the top of the side bar.">
       <input type="checkbox" checked={on} onChange={(e) => set('reader', { showDetails: e.target.checked })} />
+    </Row>
+  );
+}
+
+/** Technical options across the app: the Voice view's Advanced section, and developer exports in Clean-up. */
+function AdvancedRow() {
+  const on = useSettings((s) => s.settings.reader.advanced);
+  const set = useSettings((s) => s.set);
+  return (
+    <Row label="Show advanced options" keywords="advanced technical engine diagnostics device troubleshooting log developer export text blocks"
+      note="Technical voice settings, device details and troubleshooting tools, in the Voice view.">
+      <input type="checkbox" checked={on} onChange={(e) => set('reader', { advanced: e.target.checked })} />
     </Row>
   );
 }
@@ -83,7 +95,7 @@ function ThemeRows() {
 
   return (
     <>
-      <Row label="Theme" col keywords="colours colors appearance light dark sepia contrast dusk black oled custom palette my themes">
+      <Row label="Theme" keywords="colours colors appearance light dark sepia contrast dusk black oled custom palette my themes">
         <Select value={r.theme} onChange={(e) => (e.target.value === NEW ? create() : set('reader', { theme: e.target.value }))}>
           <optgroup label="Premade">
             {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -143,7 +155,7 @@ function ThemeRows() {
 const NEW = '\u0000new';
 
 const SECTIONS = [
-  ['appearance', 'Appearance'], ['reading', 'Reading'], ['voice', 'Read aloud'], ['workspace', 'Workspace'],
+  ['appearance', 'Appearance'], ['reading', 'Reading'], ['voice', 'Read aloud'], ['workspace', 'Workspace'], ['advanced', 'Advanced'],
 ] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -216,6 +228,10 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={resetLayout}>Reset layout</button>
         </div>
         </Find>
+      </Section>
+
+      <Section id="advanced" title="Advanced">
+        <AdvancedRow />
       </Section>
     </>
   );

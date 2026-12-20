@@ -12,13 +12,13 @@ export function FocalOptions() {
   const set = useSettings((s) => s.set);
   return (
     <>
-      <Row label="View" col note={r.view === 'scroll' ? 'The text scrolls past a reading line, with the current words highlighted.' : 'One word (or chunk) at a time on the focus line.'}>
+      <Row label="View" note={r.view === 'scroll' ? 'The text scrolls past a reading line, with the current words highlighted.' : 'One word (or chunk) at a time on the focus line.'}>
         <Select value={r.view} onChange={(e) => set('reader', { view: e.target.value as typeof r.view })}>
           <option value="rsvp">Focal (one at a time)</option>
           <option value="scroll">Guided scroll</option>
         </Select>
       </Row>
-      <Row label="Word style" col>
+      <Row label="Word style">
         <Select value={r.fixation} onChange={(e) => set('reader', { fixation: e.target.value as typeof r.fixation })}>
           <option value="pivot">Focus letter in colour</option>
           <option value="bold">Bold word starts</option>
@@ -37,7 +37,7 @@ export function FocalOptions() {
       <Row label={`Word size ${r.size}px`} col>
         <input type="range" min={28} max={120} step={2} value={r.size} onChange={(e) => set('reader', { size: +e.target.value })} />
       </Row>
-      <Row label="Typeface" col note="For the reading text: the focal word, guided scroll and clean-up marks.">
+      <Row label="Typeface" note="For the reading text: the focal word, guided scroll and clean-up marks.">
         <Select value={r.font} onChange={(e) => set('reader', { font: e.target.value as typeof r.font })}>
           <option value="serif">Serif</option>
           <option value="sans">Sans-serif</option>

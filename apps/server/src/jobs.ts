@@ -42,7 +42,7 @@ export class Job {
   readonly events: StoredEvent[] = [];
   private listeners = new Set<(e: StoredEvent) => void>();
 
-  constructor(readonly task: TaskId) {}
+  constructor(readonly task: TaskId, readonly owner: string) {}
 
   /** Clients following its events right now. */
   get watchers() { return this.listeners.size; }
@@ -82,10 +82,14 @@ export class JobManager {
     this.sweeper.unref?.();
   }
 
-  get(id: string): Job | undefined { return this.jobs.get(id); }
+  /** A job, if it is `owner`'s. */
+  get(id: string, owner: string): Job | undefined {
+    const j = this.jobs.get(id);
+    return j?.owner === owner ? j : undefined;
+  }
 
-  start(task: TaskId, spec: RunJob): Job {
-    const job = new Job(task);
+  start(task: TaskId, owner: string, spec: RunJob): Job {
+    const job = new Job(task, owner);
     this.jobs.set(job.id, job);
     job.emit({ type: 'state', state: 'queued' });
     void this.execute(job, spec);

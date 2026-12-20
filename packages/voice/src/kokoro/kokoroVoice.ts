@@ -574,10 +574,10 @@ export class KokoroVoice implements VoiceEngine {
     if (err.offline || this.errors.length >= MAX_ERRORS) {
       this.halt();
       if (!err.offline) this.disabled = true;
-      this.host.onFailed(err.offline ? err.message || 'The voice server stopped responding.' : 'The natural voice keeps failing: ' + err.message);
+      this.host.onFailed(err.offline ? err.message || 'The voice server stopped responding.' : 'The natural voice keeps failing on this book, so it stopped.');
       return false;
     }
-    this.host.notify('Natural voice skipped a passage: ' + err.message, 3000);
+    this.host.notify('The natural voice skipped a passage it couldn’t read.', 3000);
     p.silent = true;
     return true;
   }
@@ -702,7 +702,7 @@ export class KokoroVoice implements VoiceEngine {
       if (gen !== this.gen || err.name === 'AbortError') return;
       this.halt();
       if (err.name === 'NotAllowedError') this.host.onBlocked();
-      else this.host.onFailed('Audio playback failed: ' + err.message);
+      else { console.error('Voice: audio playback failed:', err); this.host.onFailed('The sound couldn’t play. Check your speakers or headphones, then press play.'); }
     });
     this.startTracking();
     this.preloadNext();

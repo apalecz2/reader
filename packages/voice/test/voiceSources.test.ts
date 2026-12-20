@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChainSynth } from '../src/kokoro/chainSynth';
 import { ServerSynth } from '../src/kokoro/serverSynth';
 import { OfflineError, StaleError, type SynthInfo, type Synthesizer } from '../src/kokoro/synth';
-import { badAsset, stale } from '../src/kokoro/worker';
+import { badAsset, NOT_INSTALLED, stale } from '../src/kokoro/worker';
 import { WorkerSynth } from '../src/kokoro/workerSynth';
 
 const req = { words: ['Hello', 'there'], voice: 'am_eric', speed: 1.3, gapMs: 100 };
@@ -36,39 +36,33 @@ describe('ServerSynth with the voice server missing or broken', () => {
     const { synth } = server(json(502, { status: 'offline', error: 'the voice server at http://127.0.0.1:8765 isn’t running (ECONNREFUSED)' }));
     const e = await synth.synth(req, opts()).catch((x) => x);
     expect(e).toBeInstanceOf(OfflineError);
-    expect(e.message).toBe('The voice server at http://127.0.0.1:8765 isn’t running (ECONNREFUSED).');
+    expect(e.message).toBe('The voice server isn’t running.'); // the proxy's address and error go to the console
     expect(synth.info().status).toBe('offline');
     synth.dispose();
   });
 
-  it('reads an empty 502 (the dev proxy) and an older server’s 500 ECONNREFUSED as offline', async () => {
-    for (const r of [new Response(null, { status: 502 }), json(500, { statusCode: 500, error: 'Internal Server Error', message: 'connect ECONNREFUSED 127.0.0.1:8765' })]) {
-      const { synth } = server(r);
-      await expect(synth.synth(req, opts())).rejects.toBeInstanceOf(OfflineError);
-      synth.dispose();
-    }
+  it('reads an empty 502 (a gateway) as offline', async () => {
+    const { synth } = server(new Response(null, { status: 502 }));
+    await expect(synth.synth(req, opts())).rejects.toBeInstanceOf(OfflineError);
+    synth.dispose();
   });
 
-  it('does not wait forever when no voice server is set up (older servers answered 503)', async () => {
-    for (const status of [502, 503]) {
-      const { synth, calls } = server(json(status, { status: 'off', error: 'no voice server configured' }));
-      const e = await synth.synth(req, opts()).catch((x) => x);
-      expect(e).toBeInstanceOf(OfflineError);
-      expect(e.message).toMatch(/No voice server is set up/);
-      expect(calls).toHaveLength(1);
-      synth.dispose();
-    }
+  it('does not wait forever when no voice server is set up', async () => {
+    const { synth, calls } = server(json(502, { status: 'off', error: 'no voice server is set up' }));
+    const e = await synth.synth(req, opts()).catch((x) => x);
+    expect(e).toBeInstanceOf(OfflineError);
+    expect(e.message).toMatch(/No voice server is set up/);
+    expect(calls).toHaveLength(1);
+    synth.dispose();
   });
 
   it('stops waiting when the voice server’s model failed to load', async () => {
-    for (const body of [{ status: 'error', error: 'voice is error', detail: 'kokoro.onnx missing' }, { error: 'voice is error', detail: 'kokoro.onnx missing' }]) {
-      const { synth } = server(json(503, body));
-      const e = await synth.synth(req, opts()).catch((x) => x);
-      expect(e).toBeInstanceOf(OfflineError);
-      expect(e.message).toMatch(/couldn’t load its model: kokoro.onnx missing/);
-      expect(synth.info().status).toBe('error');
-      synth.dispose();
-    }
+    const { synth } = server(json(503, { status: 'error', error: 'voice is error', detail: 'kokoro.onnx missing' }));
+    const e = await synth.synth(req, opts()).catch((x) => x);
+    expect(e).toBeInstanceOf(OfflineError);
+    expect(e.message).toBe('The voice server couldn’t start its voice.');
+    expect(synth.info().status).toBe('error');
+    synth.dispose();
   });
 
   it('still waits through a loading model, then plays', async () => {
@@ -97,7 +91,7 @@ describe('ServerSynth with the voice server missing or broken', () => {
     await expect(synth.synth(req, opts())).rejects.toBeInstanceOf(OfflineError);
     await synth.refresh();
     expect(synth.info()).toMatchObject({ status: 'offline' });
-    expect(synth.info().error).toMatch(/Something other than a voice server/);
+    expect(synth.info().error).toMatch(/can’t be reached. Its address may be wrong/);
     synth.dispose();
   });
 
@@ -112,9 +106,11 @@ describe('ServerSynth with the voice server missing or broken', () => {
 
 describe('voice files from the server', () => {
   it('never takes an app page, a 404 or a tiny file for the model', () => {
-    expect(badAsset(page(), '/models/kokoro-timed-fp32.onnx', 1e6)).toMatch(/web page instead of the voice file kokoro-timed-fp32.onnx/);
-    expect(badAsset(json(404, { error: 'not found' }), '/models/voices/voices.json')).toMatch(/aren’t on the server \(voices.json not found\)/);
-    expect(badAsset(new Response('x', { headers: { 'Content-Length': '2000' } }), '/m.onnx', 1e6)).toMatch(/only 2000 bytes/);
+    // the person reads one plain reason; which file and why goes to the console
+    expect(badAsset(page(), '/models/kokoro-timed-fp32.onnx', 1e6)).toBe(NOT_INSTALLED);
+    expect(badAsset(json(404, { error: 'not found' }), '/models/voices/voices.json')).toBe(NOT_INSTALLED);
+    expect(badAsset(new Response('x', { headers: { 'Content-Length': '2000' } }), '/m.onnx', 1e6)).toBe(NOT_INSTALLED);
+    expect(badAsset(json(500, {}), '/m.onnx', 1e6)).toMatch(/Couldn’t download the natural voice/);
     expect(badAsset(new Response('x', { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': '325000000' } }), '/m.onnx', 1e6)).toBeNull();
   });
 
@@ -169,7 +165,7 @@ describe('WorkerSynth when the model can’t load', () => {
     const p = synth.prepare();
     workers[0].onerror?.({ message: 'out of memory' } as ErrorEvent);
     await p;
-    expect(synth.info()).toMatchObject({ status: 'error', error: 'out of memory' });
+    expect(synth.info()).toMatchObject({ status: 'error', error: expect.stringMatching(/stopped unexpectedly/) });
     await synth.recheck();
     void synth.prepare();
     expect(workers).toHaveLength(2);
@@ -182,7 +178,7 @@ describe('WorkerSynth when the model can’t load', () => {
       const { synth, workers } = worker(true);
       await synth.recheck();
       expect(synth.info().status).toBe('unavailable');
-      expect(synth.info().error).toMatch(/no voice model/);
+      expect(synth.info().error).toBe(NOT_INSTALLED);
       await expect(synth.synth(req, opts())).rejects.toBeInstanceOf(OfflineError);
       expect(workers).toHaveLength(0); // nothing downloaded
       synth.dispose();

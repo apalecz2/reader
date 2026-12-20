@@ -17,6 +17,9 @@ import { getSettings, useSettings } from '../state/settings';
 
 /** Where the browser engine downloads the model and voices (tools/voice-assets/export.py). */
 const MODELS_URL = (import.meta.env.VITE_VOICE_MODELS_URL as string | undefined) || '/models/';
+/** The voice server's address ('off': none, as in the cloud build). */
+const VOICE_SERVER = (import.meta.env.VITE_VOICE_SERVER as string | undefined) || '/voice-api';
+const noVoiceServer: typeof fetch = async () => new Response(JSON.stringify({ status: 'off', error: 'there is no voice server in this version of Reader' }), { status: 502 });
 /** Fastest pace the WASM engine is picked for automatically. */
 export const WASM_AUTO_MAX_WPM = 250;
 
@@ -98,8 +101,9 @@ function sharedSynths() {
   });
   const webSynth: WorkerSynth = worker('webgpu', () => wasmSynth);
   const wasmSynth: WorkerSynth = worker('wasm', () => webSynth);
-  // the voice server is proxied on the app's own origin (the reader server, or Vite in development)
-  shared = { serverSynth: new ServerSynth('/voice-api'), webSynth, wasmSynth };
+  // the voice server is proxied on the app's own origin (the reader server, or Vite in development);
+  // the cloud build has none (VITE_VOICE_SERVER=off) and reads as a server with no voice server set up
+  shared = { serverSynth: VOICE_SERVER === 'off' ? new ServerSynth('/voice-api', noVoiceServer) : new ServerSynth(VOICE_SERVER), webSynth, wasmSynth };
   useSettings.subscribe((st, prev) => {
     const now = st.settings.voice, before = prev.settings.voice;
     if (now.unloadAfterMin !== before.unloadAfterMin) {

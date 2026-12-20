@@ -1,14 +1,18 @@
 /* The library as the app sees it: documents on the reader server, each with its clean-ups
  * and recordings, cached on this device for when the server can't be reached. Adding a
- * document reads it here (title, chapters, cover) and uploads the file. */
+ * document reads it here (title, chapters, cover) and uploads the file, if the account keeps
+ * files on the server (self-hosted always; in the cloud only with that entitlement). Otherwise
+ * the file stays on the devices: one that hasn't got it asks for it once (chooseLocalFile). */
 import { loadFile, sha256Hex, type Book } from '@reader/core';
-import type { BookKind, Companion, CompanionCreate, DocumentInfo, DocumentUpload, ReadingPosition } from '@reader/shared';
+import type { BookKind, Companion, CompanionCreate, DocumentInfo, DocumentUpload, Me, ReadingPosition } from '@reader/shared';
 import { OpfsSegmentCache } from '@reader/voice';
 import { create } from 'zustand';
+import { onUserChange } from '../auth/auth';
 import { toast, toastError, useReader } from '../state/reader';
-import { api, ApiError, useServer } from './api';
+import { api, ApiError, UserError, useServer, why } from './api';
 import { makeCover } from './covers';
-import { cache, positions } from './db';
+import { cache, clearUserCache, positions, setCacheUser } from './db';
+import { ACCEPT } from './pick';
 
 export interface LibraryState {
   /** null until first loaded. */
@@ -17,11 +21,60 @@ export interface LibraryState {
   cached: boolean;
   /** Adding files: what is happening. */
   adding: { name: string; fraction: number } | null;
-  /** Books in this browser's old local-only library, not on the server yet. */
-  legacy: number;
+  /** Documents whose file this device keeps. */
+  local: Set<string>;
+  /** The account (null until loaded). */
+  me: Me | null;
 }
 
-export const useLibrary = create<LibraryState>(() => ({ docs: null, cached: false, adding: null, legacy: 0 }));
+export const useLibrary = create<LibraryState>(() => ({ docs: null, cached: false, adding: null, local: new Set(), me: null }));
+
+/* the signed-in account changed (cloud): its own cache, nothing of the last one's left in view */
+let cacheUser: string | null = null;
+onUserChange((id) => {
+  const was = cacheUser;
+  cacheUser = id;
+  setCacheUser(id);
+  if (was && !id) void clearUserCache(was);
+  useLibrary.setState({ docs: null, cached: false, local: new Set(), me: null });
+});
+
+/** The account (cached for the session). */
+async function account(): Promise<Me> {
+  const me = useLibrary.getState().me ?? await api.me();
+  useLibrary.setState({ me });
+  return me;
+}
+
+/** The document's file isn't on the server, nor on this device: chooseLocalFile first. */
+export const needsLocalFile = (d: DocumentInfo): boolean => d.fileStored === false && !useLibrary.getState().local.has(d.id);
+
+export class NeedsLocalFile extends Error {
+  constructor(readonly doc: DocumentInfo | undefined) { super('This book’s file is kept on your devices: open it from the library to choose it on this one.'); }
+}
+
+/** Ask for a document's file on this device (call it straight from a click: it opens the file
+ *  picker). Checks it is the same file, by its hash, and keeps it here. */
+export function chooseLocalFile(d: DocumentInfo): Promise<boolean> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = ACCEPT;
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return resolve(false);
+      if ((await sha256Hex(f)) !== d.sha256) {
+        toastError(`That isn’t the file “${d.title || d.name}” was added from (${d.name}, ${(d.size / 1e6).toFixed(1)} MB).`, 6000);
+        return resolve(false);
+      }
+      await cache.putFile(d.id, f);
+      useLibrary.setState((s) => ({ local: new Set(s.local).add(d.id) }));
+      resolve(true);
+    };
+    input.oncancel = () => resolve(false);
+    input.click();
+  });
+}
 
 export const docById = (id: string | null | undefined): DocumentInfo | undefined =>
   id ? useLibrary.getState().docs?.find((d) => d.id === id) : undefined;
@@ -36,15 +89,14 @@ export function updateDoc(d: DocumentInfo) {
 
 export async function refreshLibrary(): Promise<void> {
   try {
-    const docs = await api.documents();
-    useLibrary.setState({ docs, cached: false });
+    const [docs, me] = await Promise.all([api.documents(), account()]);
+    useLibrary.setState({ docs, cached: false, me, local: new Set(await cache.fileIds()) });
     void cache.setDocs(docs);
     void OpfsSegmentCache.prune(docs.flatMap((d) => d.recordings.map((r) => r.id)));
   } catch (e) {
-    if (!(e instanceof ApiError) || !e.offline) toastError(`Couldn’t load the library: ${(e as Error).message}`, 5000);
-    useLibrary.setState({ docs: await cache.docs(), cached: true });
+    if (!(e instanceof ApiError) || !e.offline) toastError(`Couldn’t load the library: ${why(e)}`, 5000);
+    useLibrary.setState({ docs: await cache.docs(), cached: true, local: new Set(await cache.fileIds()) });
   }
-  void cache.legacyBooks().then((b) => useLibrary.setState({ legacy: b.filter((x) => x.stored !== false).length }));
 }
 
 /** Refresh one document from the server (after a change). */
@@ -62,6 +114,8 @@ export async function refreshDoc(id: string): Promise<DocumentInfo | undefined> 
 export async function documentFile(id: string): Promise<Blob> {
   const hit = await cache.file(id);
   if (hit) return hit;
+  const d = docById(id);
+  if (d && d.fileStored === false) throw new NeedsLocalFile(d);
   const blob = await api.file(id);
   void cache.putFile(id, blob);
   return blob;
@@ -86,9 +140,10 @@ export async function describe(file: File, book: Book): Promise<DocumentUpload> 
 
 /** Upload a file (by its SHA-256) and its details. Returns the document. */
 async function upload(file: File, book: Book, sha256: string): Promise<DocumentInfo> {
-  if (!(await api.hasFile(sha256))) await api.putFile(sha256, file);
+  if ((await account()).storeFiles) await api.putFile(sha256, file);
   const d = await api.createDocument({ ...(await describe(file, book)), sha256 });
-  void cache.putFile(d.id, file);
+  await cache.putFile(d.id, file);
+  useLibrary.setState((s) => ({ local: new Set(s.local).add(d.id) }));
   updateDoc(d);
   return d;
 }
@@ -105,15 +160,14 @@ export async function addFile(file: File): Promise<string | null> {
       loadFile(file, (f) => useLibrary.setState({ adding: { name: file.name, fraction: f * 0.8 } })),
       sha256Hex(file),
     ]);
-    if (!book.words.length) throw new Error('No readable text was found in this file. (Scanned PDFs without a text layer are not supported.)');
+    if (!book.words.length) throw new UserError('No readable text was found in it. Scanned PDFs (pictures of pages) can’t be read.');
     useLibrary.setState({ adding: { name: file.name, fraction: 0.85 } });
     const { id } = await upload(file, book, sha);
     if (book.kind === 'pdf') { try { book.pdf.destroy(); } catch { /* ignore */ } }
     cache.persist();
     return id;
   } catch (err) {
-    console.error(err);
-    toastError(`Couldn’t add “${file.name}”: ${(err as Error)?.message || err}`, 6000);
+    toastError(`Couldn’t add “${file.name}”: ${why(err, 'This file couldn’t be read. It may be damaged, or in a format Reader doesn’t support.')}`, 6000);
     return null;
   } finally {
     useLibrary.setState({ adding: null });
@@ -127,7 +181,7 @@ async function guarded<T>(what: string, fn: () => Promise<T>): Promise<T | undef
     return await fn();
   } catch (e) {
     if (e instanceof ApiError && e.offline) toast(`${what} needs the server, which can’t be reached right now.`, 5000);
-    else toastError(`${what} failed: ${(e as Error).message}`, 5000);
+    else toastError(`${what} failed: ${why(e)}`, 5000);
     return undefined;
   }
 }
@@ -187,7 +241,7 @@ export async function createCompanion(docId: string, c: CompanionCreate): Promis
 export async function attachFile(docId: string, file: File): Promise<Companion | undefined> {
   return guarded(`Attaching “${file.name}”`, async () => {
     const sha = await sha256Hex(file);
-    if (!(await api.hasFile(sha))) await api.putFile(sha, file);
+    await api.putFile(sha, file); // nothing to send if it is stored already
     const fileKind: BookKind = /\.pdf$/i.test(file.name) || file.type === 'application/pdf' ? 'pdf'
       : /\.epub$/i.test(file.name) ? 'epub' : /\.(x?html?)$/i.test(file.name) ? 'html' : 'text';
     const m = await api.createCompanion(docId, { kind: 'file', title: file.name.replace(/\.[^.]+$/, '').slice(0, 200) || file.name, sha256: sha, fileKind });
@@ -230,36 +284,3 @@ export function syncPosition(id: string, index: number) {
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => flush(true));
 /** Send a waiting position now (leaving the document). */
 export const flushPosition = () => flush();
-
-/* ------------------------------------------------------------ the old local library */
-
-/** Move books from this browser's old local-only library to the server, with their marks. */
-export async function moveLegacyLibrary(): Promise<void> {
-  const books = (await cache.legacyBooks()).filter((b) => b.stored !== false);
-  let moved = 0;
-  for (const b of books) {
-    const blob = await cache.file(b.id);
-    if (!blob) { await cache.removeLegacy(b.id); continue; }
-    const file = blob instanceof File ? blob : new File([blob], b.name, { type: blob.type });
-    useLibrary.setState({ adding: { name: file.name, fraction: moved / books.length } });
-    try {
-      const book = await loadFile(file);
-      const d = await upload(file, book, await sha256Hex(file)); // the old local id was the hash; the server gives a new id
-      const map = await cache.legacySkipMap(b.id);
-      if (map?.marks?.length && !d.cleanups.length) {
-        const c = await api.createCleanup(d.id, { name: 'From this browser', origin: 'manual' });
-        await api.saveCleanup(c.id, c.rev, map);
-      }
-      const pos = positions.get(b.id);
-      if (pos) await api.patchDocument(d.id, { position: pos });
-      await cache.removeLegacy(b.id);
-      moved++;
-    } catch (e) {
-      toastError(`Couldn’t move “${b.title || b.name}”: ${(e as Error).message}`, 5000);
-      break;
-    }
-  }
-  useLibrary.setState({ adding: null });
-  await refreshLibrary();
-  if (moved) toast(`Moved ${moved} book${moved === 1 ? '' : 's'} to the server`, 2500);
-}

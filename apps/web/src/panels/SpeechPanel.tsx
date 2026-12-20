@@ -13,8 +13,9 @@ import {
 } from '../voice/savedSpeech';
 import { RENDER_LOAD_OPTIONS, useCpuPressure } from '../voice/systemLoad';
 import { LoadBar } from '../voice/voiceStatus';
-import { Details } from '../app/settingsUi';
+import { Details, Row } from '../app/settingsUi';
 import { Select } from '../app/Select';
+import { why } from '../library/api';
 
 export function fmtBytes(b: number): string {
   if (b >= 1e9) return (b / 1e9).toFixed(2) + ' GB';
@@ -119,8 +120,9 @@ function NoRecording() {
   const format = defaults.format; // remembered between recordings
   const voices = useKokoroVoices();
   const clear = new Set(rankVoices(Math.max(450, wpm), voices.map((o) => o.id)).slice(0, 4).map((x) => x.id));
-  const speeds = SPLITS.map((x) => ({ ks: normalizeKs(x.split.kokoroCap), note: x.note }));
-  if (!speeds.some((x) => x.ks === ks)) speeds.push({ ks, note: 'Your current voice speed' });
+  const speeds = SPLITS.map((x) => ({ ks: normalizeKs(x.split.kokoroCap), label: x.label, note: x.note }));
+  if (!speeds.some((x) => x.ks === ks)) speeds.push({ ks, label: 'Your current speed', note: '' });
+  const speedNote = speeds.find((x) => x.ks === ks)?.note;
   const mine = doc?.recordings.filter((r) => r.cleanupId === cleanupId) ?? [];
   const make = async () => {
     setBusy(true);
@@ -130,6 +132,7 @@ function NoRecording() {
   };
   return (
     <>
+      <h3>New recording</h3>
       <p className="speech-note">
         Record this book once, then listen at any pace on any of your devices.
         {' '}It reads {cleanupId ? <>the clean-up <b>{cleanupName ?? '…'}</b></> : 'the book as printed'}.
@@ -137,34 +140,31 @@ function NoRecording() {
       <Details>
         <p className="speech-note">It’s made on this device and kept in your library. One recording stays clear up to about 600 wpm.</p>
       </Details>
-      <label className="row col">
-        <span>Voice</span>
+      <Row label="Voice">
         <Select value={voice} onChange={(e) => setVoice(e.target.value)}>
           {!voices.some((o) => o.id === voice) && <option value={voice}>{kokoroVoiceLabel(voice)}</option>}
           {voices.map((o) => <option key={o.id} value={o.id}>{o.label}{clear.has(o.id) ? ' · clear at speed' : ''}</option>)}
         </Select>
-      </label>
-      <label className="row col">
-        <span>Voice speed<Details><small>How fast the voice speaks before it’s matched to your pace. Pause settings don’t need a new recording.</small></Details></span>
+      </Row>
+      <Row label="Voice speed" status={speedNote} note="How fast the voice speaks before it’s matched to your pace.">
         <Select value={String(ks)} onChange={(e) => setKs(+e.target.value)}>
-          {speeds.map((x) => <option key={x.ks} value={x.ks}>{x.ks.toFixed(2)}× · {x.note}</option>)}
+          {speeds.map((x) => <option key={x.ks} value={x.ks}>{x.label}</option>)}
         </Select>
-      </label>
-      <label className="row col">
-        <span>Quality<Details><small>Sizes are for a typical novel (90,000 words).</small></Details></span>
+      </Row>
+      <Row label="Quality" note="Sizes are for a typical novel (90,000 words).">
         <Select value={format} onChange={(e) => set('voice', { savedFormat: e.target.value as ReturnType<typeof getSettings>['voice']['savedFormat'] })}>
-          {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · about {novel(f.bytesPerWord)}</option>)}
+          {SAVED_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label} · {novel(f.bytesPerWord)}</option>)}
         </Select>
-      </label>
+      </Row>
       <div className="row-btns"><button className="btn primary" disabled={busy} onClick={() => void make()}>Record this book</button></div>
       {mine.length > 0 && (
         <>
-          <h3>Recordings of this clean-up</h3>
+          <h3>Saved recordings</h3>
           <div className="speech-list">
             {mine.map((r) => (
               <div key={r.id} className="speech-item">
                 <span>{kokoroVoiceLabel(r.voice)}<small>{r.ks.toFixed(2)}× · {formatLabel(r.format)} · {fmtBytes(r.bytes)}{r.segments ? ` · ${Math.min(100, Math.round((r.stored / r.segments) * 100))}%` : ''}</small></span>
-                <button className="btn" onClick={() => chooseRecording(r.id)}>Load</button>
+                <button className="btn small" onClick={() => chooseRecording(r.id)}>Use</button>
               </div>
             ))}
           </div>
@@ -204,11 +204,12 @@ function ThisBook() {
 
   const save = () => { const why = startSaving(); if (why) toast(why, 5000); };
   const prune = async () => {
-    try { toast(`Removed ${await pruneRecording()} unused parts`, 2000); } catch (e) { toastError(`Couldn’t remove them: ${(e as Error).message}`, 4000); }
+    try { toast(`Removed ${await pruneRecording()} unused parts`, 2000); } catch (e) { toastError(`Couldn’t remove them: ${why(e)}`, 4000); }
   };
 
   return (
     <>
+      <h3>This recording</h3>
       <div className="row col stack">
         <span>{kokoroVoiceLabel(recording.voice)}<small>{recording.ks.toFixed(2)}× · {formatLabel(recording.format)}{store.readOnly ? ' · read-only: can’t reach your library' : ''}</small></span>
         <Coverage />
@@ -217,6 +218,7 @@ function ThisBook() {
           {' · '}{fmtBytes(bytes)}{!done && ` · about ${fmtBytes(perWord * progress.wordsTotal)} for the whole book`}
         </small>
       </div>
+      <h3>Progress</h3>
       <div className="row col stack">
         {running && info?.status === 'loading' && (
           <><small>Loading the voice{info.progress != null ? ` · ${Math.round(info.progress * 100)}%` : '…'}</small><LoadBar value={info.progress ?? null} /></>
@@ -233,7 +235,7 @@ function ThisBook() {
           <small className="warn">Your computer is busy right now. Closing other apps first keeps things smooth while recording.</small>
         )}
         {state === 'paused' && <small>Paused. Everything recorded so far is kept.</small>}
-        {state === 'error' && <small className="warn">Recording stopped: {renderer!.error}</small>}
+        {state === 'error' && <small className="warn">Recording stopped because of a problem. Try again, or reload the page.</small>}
         {state !== 'error' && !running && !done && progress.done === 0 && (
           <Details>
             <small>
@@ -242,21 +244,20 @@ function ThisBook() {
             </small>
           </Details>
         )}
-        {unused > 0 && <small>{unused} recorded part{unused === 1 ? ' is' : 's are'} out of date (the clean-up has changed).</small>}
+        {unused > 0 && <small>{unused} recorded part{unused === 1 ? ' is' : 's are'} out of date because the clean-up changed.</small>}
         {!done && !store.readOnly && (
-          <label className="row col">
-            <span>Recording pace<Details><small>{RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.note}</small></Details></span>
+          <Row label="Recording pace" note={RENDER_LOAD_OPTIONS.find((o) => o.id === load)?.note}>
             <Select value={load} onChange={(e) => set('voice', { renderLoad: e.target.value as typeof load })}>
               {RENDER_LOAD_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </Select>
-          </label>
+          </Row>
         )}
         <div className="row-btns">
           {running
             ? <button className="btn" onClick={pauseSaving}>Pause recording</button>
             : !done && !store.readOnly && <button className="btn primary" onClick={save}>{progress.done ? 'Resume recording' : 'Start recording'}</button>}
           {unused > 0 && !running && !store.readOnly && <button className="btn" onClick={() => void prune()}>Remove unused parts</button>}
-          <button className="btn" onClick={() => chooseRecording(null)}>Unload</button>
+          <button className="btn" onClick={() => chooseRecording(null)}>Close recording</button>
         </div>
       </div>
     </>

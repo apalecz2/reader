@@ -6,7 +6,11 @@
  *   GET  /v1/jobs/:id/events      SSE: every event from the start (or after Last-Event-ID)
  *   POST /v1/jobs/:id/cancel      stop it
  *
- * The pipeline is packages/ai's; model calls go to claude-runner (config.runner). */
+ * The pipeline is packages/ai's; model calls go to claude-runner (config.runner). Jobs belong to
+ * whoever started them. In the cloud there are no jobs (they live in this process, and the cloud
+ * keeps nothing between requests) and no profiles: AI there is the copy-paste flow. A hosted
+ * provider (the planned Gemini demo, docs/cloud-plan.md P4) adds its profiles in `current` and
+ * runs within one request instead of as a job. */
 import { readFileSync } from 'node:fs';
 import { getTask, RunContext } from '@reader/ai';
 import { readiness, runnerHealth, SERVER_PROFILES } from '@reader/ai/server';
@@ -37,6 +41,10 @@ function loadProfiles(o: AiPluginOptions): AIProfile[] {
 }
 
 export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: FastifyInstance, o) => {
+  if (o.config.mode === 'cloud') {
+    app.get('/v1/ai/profiles', async () => ({ profiles: [] }));
+    return;
+  }
   const runner = o.config.runner;
   const profiles = loadProfiles(o);
   const jobs = new JobManager(o.config.jobConcurrency, o.config.jobTtlMs, o.config.jobAbandonMs);
@@ -73,7 +81,7 @@ export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: Fastify
       if (!p) return reply.code(400).send({ error: `unknown AI profile '${id}'` });
       if (p.ready === false) return reply.code(409).send({ error: `${p.label}: ${p.status}` });
     }
-    const job = jobs.start(task.id, {
+    const job = jobs.start(task.id, req.owner, {
       run: (j, signal) => task.run(input.data, new RunContext((e) => j.emit(e), signal), {
         runner: runner.url && runner.key ? { url: runner.url, key: runner.key } : undefined,
         metadata: { job: j.id }, fetch: o.fetch, profile: (id) => list.find((x) => x.id === id),
@@ -84,18 +92,18 @@ export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: Fastify
   });
 
   app.get<{ Params: { id: string } }>('/v1/jobs/:id', async (req, reply) => {
-    const job = jobs.get(req.params.id);
+    const job = jobs.get(req.params.id, req.owner);
     return job ? job.info() : reply.code(404).send({ error: 'no such job' });
   });
 
   app.post<{ Params: { id: string } }>('/v1/jobs/:id/cancel', async (req, reply) => {
-    const job = jobs.get(req.params.id);
+    const job = jobs.get(req.params.id, req.owner);
     if (!job) return reply.code(404).send({ error: 'no such job' });
     return { cancelled: jobs.cancel(job.id), state: job.state };
   });
 
   app.get<{ Params: { id: string } }>('/v1/jobs/:id/events', (req, reply) => {
-    const job = jobs.get(req.params.id);
+    const job = jobs.get(req.params.id, req.owner);
     if (!job) { void reply.code(404).send({ error: 'no such job' }); return; }
     const after = parseInt(String(req.headers['last-event-id'] ?? '0'), 10) || 0;
     reply.hijack();

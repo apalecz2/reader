@@ -47,7 +47,7 @@ export class ChainSynth implements Synthesizer {
     const passage = errors.find((e) => !e.offline);
     if (passage) throw passage;
     const main = this.list[0].info();
-    throw new OfflineError((failed(this.list[0]) && main.error) || errors[0]?.message || 'No voice source is available.');
+    throw new OfflineError((failed(this.list[0]) && main.error) || errors[0]?.message || 'The natural voice isn’t available right now.');
   }
 
   unload(): void {

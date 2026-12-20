@@ -6,13 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p . && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "e2e": "playwright test -c e2e"
   },
   "dependencies": {
     "@reader/ai": "*",
     "@reader/core": "*",
     "@reader/shared": "*",
     "@reader/voice": "*",
+    "@supabase/supabase-js": "^2.120.1",
     "dexie": "^4.0.0",
     "dockview-react": "^8.11.1",
     "pdfjs-dist": "^5.0.0",
@@ -21,6 +23,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",

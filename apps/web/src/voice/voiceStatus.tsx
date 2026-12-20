@@ -48,8 +48,8 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   if (engine.id === 'kokoro-saved') {
     return {
       phase: 'ready', where: 'saved', engine, short: 'Recording', progress: null,
-      line: 'Playing this book’s recording: no voice model needed.',
-      detail: 'A recording plays at any pace without loading the voice model. Parts not recorded yet are read by the live natural voice, if this device has one.',
+      line: 'Playing this book’s recording.',
+      detail: 'A recording plays at any pace with nothing to load. Parts not recorded yet are read by the live natural voice, if this device has one.',
     };
   }
   const [main, ...backups] = engine.sources();
@@ -64,10 +64,10 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
   if (where === 'server') {
     switch (info.status) {
       case 'ready': return { ...base, phase: 'ready', short: 'Voice ready', line: 'Voice server ready.', detail: 'The natural voice is made by your voice server.', progress: null };
-      case 'loading': return { ...base, phase: 'loading', short: 'Voice…', line: 'The voice server is loading its model…', detail: 'Reading aloud starts as soon as the server is ready (a few seconds).', progress: null };
-      case 'offline': return { ...base, phase: 'offline', short: 'Voice offline', line: info.error || 'The voice server isn’t reachable.', detail: 'Start your voice server (workers/voice/server.py), then Check again in the Voice view.', progress: null };
+      case 'loading': return { ...base, phase: 'loading', short: 'Voice…', line: 'The voice server is getting ready…', detail: 'Reading aloud starts as soon as the server is ready (a few seconds).', progress: null };
+      case 'offline': return { ...base, phase: 'offline', short: 'Voice offline', line: info.error || 'The voice server isn’t reachable.', detail: 'Make sure your voice server is running, then press Check again in the Voice view.', progress: null };
       case 'idle': return info.asleep
-        ? { ...base, phase: 'idle', short: 'Voice (sleeping)', line: 'Voice server sleeping: it starts on first use.', detail: 'The server frees its model when nobody listens, so the first words take a few seconds.', progress: null }
+        ? { ...base, phase: 'idle', short: 'Voice (sleeping)', line: 'Voice server sleeping: it starts on first use.', detail: 'The server rests when nobody listens, so the first words take a few seconds.', progress: null }
         : { ...base, phase: 'idle', short: 'Voice', line: 'Checks the voice server when you press play.', detail: '', progress: null };
       default: return { ...base, phase: 'error', short: 'Voice error', line: info.error || 'The voice server isn’t available.', detail: '', progress: null };
     }
@@ -79,16 +79,16 @@ export function describe(engine: VoiceEngine | null, unloadAfterMin: number): Vo
       let line: string;
       if (info.stage === 'download') {
         line = info.totalBytes
-          ? `Downloading the voice model · ${MB(info.loadedBytes ?? 0)} of ${MB(info.totalBytes)} MB`
-          : `Downloading the voice model · ${MB(info.loadedBytes ?? 0)} MB`;
-      } else if (info.stage === 'cache') line = 'Reading the voice model from this device';
+          ? `Downloading the voice · ${MB(info.loadedBytes ?? 0)} of ${MB(info.totalBytes)} MB`
+          : `Downloading the voice · ${MB(info.loadedBytes ?? 0)} MB`;
+      } else if (info.stage === 'cache') line = 'Opening the voice';
       else if (info.stage === 'compile') line = 'Preparing the voice';
       else if (info.stage === 'warmup') line = 'Warming up the voice';
       else line = 'Starting the voice';
       const first = info.stage === 'download';
       const detail = (first
-        ? 'The first time only, the natural voice model (325 MB) downloads and is kept on this device. After that it loads in a few seconds.'
-        : 'The natural voice model is loading into memory from this device; this takes a few seconds.')
+        ? 'The first time only, the natural voice (325 MB) downloads and is kept on this device. After that it loads in a few seconds.'
+        : 'The natural voice is loading; this takes a few seconds.')
         + (backupReady ? ' Meanwhile the voice server reads aloud.' : ' Reading aloud starts as soon as it’s ready.');
       return { ...base, phase: 'loading', short: progress != null ? `Voice ${Math.round(progress * 100)}%` : 'Voice…', line, detail, progress };
     }

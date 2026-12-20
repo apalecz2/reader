@@ -5,13 +5,17 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { avgMultiplier, fmtTime } from '@reader/core';
 import { kokoroVoiceLabel } from '@reader/voice';
 import type { DocumentInfo } from '@reader/shared';
-import { navigate, readRoute } from '../app/route';
+import { navigate, readRoute, type Route } from '../app/route';
+import { CLOUD } from '../auth/auth';
+import { AccountMenu } from '../auth/SignIn';
 import { Icon } from '../panels/icons';
+import { toastError } from '../state/reader';
 import { useSettings } from '../state/settings';
-import { API, useServer } from './api';
+import { api, useServer, why } from './api';
 import { positions } from './db';
 import {
-  copyCleanup, moveLegacyLibrary, refreshLibrary, removeCleanup, removeCompanion, removeDocument, removeRecording, renameCleanup, renameCompanion, useLibrary,
+  chooseLocalFile, copyCleanup, needsLocalFile, refreshLibrary, removeCleanup, removeCompanion, removeDocument, removeRecording, renameCleanup,
+  renameCompanion, useLibrary,
 } from './library';
 import { SAMPLE_ID } from './open';
 import { addFiles, pickFile } from './pick';
@@ -64,7 +68,22 @@ function Item({ icon, name, sub, onOpen, nested, children }: {
 
 const Act = ({ label, onClick, danger }: { label: string; onClick: () => void; danger?: boolean }) =>
   <button className={'btn small ghost' + (danger ? ' danger' : '')} onClick={onClick}>{label}</button>;
-const Download = ({ href, name }: { href: string; name: string }) => <a className="btn small ghost" href={href} download={name}>Download</a>;
+/** Save a stored file (fetched with the account's token, so a plain link won't do). */
+const Download = ({ get, name }: { get: () => Promise<Blob>; name: string }) => (
+  <button className="btn small ghost" onClick={() => void get().then((b) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  }, (e) => toastError(`Couldn’t download it: ${why(e)}`, 4000))}>Download</button>
+);
+
+/** Open a book's route; first, if its file is on the account's other devices only, ask for it here. */
+function go(d: DocumentInfo, r: Route) {
+  if (!needsLocalFile(d)) { navigate(r); return; }
+  void chooseLocalFile(d).then((ok) => { if (ok) navigate(r); });
+}
 
 /** A book: one row (click it for details), and below it when open every file kept with it. */
 function BookRow({ d }: { d: DocumentInfo }) {
@@ -72,6 +91,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
   const voice = useSettings((s) => s.settings.voice.enabled);
   const [expanded, setExpanded] = useState(false);
   const b = stateOf(d);
+  const elsewhere = useLibrary((s) => d.fileStored === false && !s.local.has(d.id));
   const n = Math.max(1, d.words);
   const pct = Math.min(100, (b.index / Math.max(1, n - 1)) * 100);
   const mins = (w: number) => fmtTime((w / wpm) * avgMultiplier(smart, voice));
@@ -80,7 +100,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
   const recs = (cleanupId: string | null) => d.recordings.filter((r) => r.cleanupId === cleanupId).map((r) => (
     <Item key={r.id} nested icon="record" name={`${kokoroVoiceLabel(r.voice)} ×${r.ks.toFixed(2)}`}
       sub={[r.segments ? `${Math.min(100, Math.round((r.stored / r.segments) * 100))}% recorded` : 'recording', fmtMB(r.bytes), ago(r.updatedAt)].join(' · ')}
-      onOpen={() => navigate(readRoute(d.id, cleanupId, r.id))}>
+      onOpen={() => go(d, readRoute(d.id, cleanupId, r.id))}>
       <Act danger label="Delete" onClick={() => { if (confirm(`Delete this recording (${fmtMB(r.bytes)})?`)) void removeRecording(d.id, r.id); }} />
     </Item>
   ));
@@ -93,7 +113,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
           <Cover d={d} />
           <span className="lib-title">
             <span className="lib-name">{title}</span>
-            <small>{[d.author, KIND[d.kind], ch?.l].filter(Boolean).join(' · ')}</small>
+            <small>{[d.author, KIND[d.kind], ch?.l, elsewhere && 'file on your other devices: you’ll be asked for it'].filter(Boolean).join(' · ')}</small>
           </span>
           <span className="lib-progress">
             {b.state === 'new' ? <small>{mins(n)} to read</small> : <>
@@ -103,7 +123,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
           </span>
           <small className="lib-when">{b.state === 'new' ? 'Added ' + ago(d.addedAt) : ago(b.at)}</small>
         </button>
-        <button className={'btn small lib-go' + (b.state === 'reading' ? ' primary' : '')} onClick={() => navigate(readRoute(d.id))}>
+        <button className={'btn small lib-go' + (b.state === 'reading' ? ' primary' : '')} onClick={() => go(d, readRoute(d.id))}>
           {b.state === 'done' ? 'Read again' : b.state === 'reading' ? 'Continue' : 'Start'}
         </button>
       </div>
@@ -111,15 +131,15 @@ function BookRow({ d }: { d: DocumentInfo }) {
         <div className="lib-details">
           <h3>Original file</h3>
           <ul>
-            <Item icon="page" name={d.name} sub={`${KIND[d.kind]} · ${fmtMB(d.size)} · ${d.words.toLocaleString()} words`} onOpen={() => navigate(readRoute(d.id, null, null))}>
-              <Download href={`${API}/v1/documents/${encodeURIComponent(d.id)}/file`} name={d.name} />
+            <Item icon="page" name={d.name} sub={`${KIND[d.kind]} · ${fmtMB(d.size)} · ${d.words.toLocaleString()} words`} onOpen={() => go(d, readRoute(d.id, null, null))}>
+              {d.fileStored !== false && <Download get={() => api.file(d.id)} name={d.name} />}
             </Item>
             {recs(null)}
           </ul>
           <h3>Clean-ups</h3>
           {d.cleanups.length ? <ul>{d.cleanups.map((c) => (
             <Fragment key={c.id}>
-              <Item icon="clean" name={c.name} sub={`${c.marks} marks · ${c.origin === 'ai' ? 'AI' : c.origin} · ${ago(c.updatedAt)}`} onOpen={() => navigate(readRoute(d.id, c.id, null))}>
+              <Item icon="clean" name={c.name} sub={`${c.marks} marks · ${c.origin === 'ai' ? 'AI' : c.origin} · ${ago(c.updatedAt)}`} onOpen={() => go(d, readRoute(d.id, c.id, null))}>
                 <Act label="Rename" onClick={() => ask('Rename this clean-up:', c.name, (n) => void renameCleanup(d.id, c.id, n))} />
                 <Act label="Duplicate" onClick={() => void copyCleanup(d.id, c.id, `${c.name} (copy)`)} />
                 <Act danger label="Delete" onClick={() => {
@@ -133,7 +153,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
           <h3>Notes & summaries</h3>
           {d.companions.length ? <ul>{d.companions.map((m) => (
             <Item key={m.id} icon={m.kind === 'summary' ? 'toc' : 'page'} name={m.title} sub={`${KIND[m.kind]} · ${ago(m.updatedAt)}`}>
-              {m.kind === 'file' && <Download href={`${API}/v1/companions/${encodeURIComponent(m.id)}/file`} name={m.title} />}
+              {m.kind === 'file' && <Download get={() => api.companionFile(m.id)} name={m.title} />}
               <Act label="Rename" onClick={() => ask('Rename:', m.title, (n) => void renameCompanion(d.id, m.id, n))} />
               <Act danger label="Delete" onClick={() => { if (confirm(`Delete “${m.title}”?`)) void removeCompanion(d.id, m.id); }} />
             </Item>
@@ -151,7 +171,7 @@ function BookRow({ d }: { d: DocumentInfo }) {
 }
 
 export function LibraryPage() {
-  const { docs, cached, adding, legacy } = useLibrary();
+  const { docs, cached, adding, me } = useLibrary();
   const online = useServer((s) => s.online);
   const { wpm, smart } = useSettings((s) => s.settings.reader);
   const voice = useSettings((s) => s.settings.voice.enabled);
@@ -182,6 +202,7 @@ export function LibraryPage() {
         <div className="home-actions">
           <button className="btn primary" disabled={!online || !!adding} onClick={() => void pickFile()}><Icon name="open" /><span>Add books</span></button>
           <button className="btn" onClick={() => navigate(readRoute(SAMPLE_ID))}>Try the sample</button>
+          {CLOUD && <AccountMenu />}
         </div>
         <NoticeIsland />
       </div>
@@ -192,15 +213,13 @@ export function LibraryPage() {
       {adding && (
         <div className="library-banner">Adding “{adding.name}”…<div className="bar"><i style={{ width: Math.round(adding.fraction * 100) + '%' }} /></div></div>
       )}
-      {legacy > 0 && online && !adding && (
-        <div className="library-banner">This browser still has {legacy} book{legacy === 1 ? '' : 's'} from before the server library.
-          <button className="btn small" onClick={() => void moveLegacyLibrary()}>Move {legacy === 1 ? 'it' : 'them'} to the server</button></div>
-      )}
       {docs && docs.length === 0 && (
         <div className="empty-card">
           <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>
           <h2>One word at a time, always in the same spot.</h2>
-          <p>Drop <strong>EPUB</strong>, <strong>PDF</strong> or <strong>TXT</strong> files here, or add them. Your books are kept on your server, with their clean-ups and recordings, for every device.</p>
+          <p>Drop <strong>EPUB</strong>, <strong>PDF</strong> or <strong>TXT</strong> files here, or add them. {CLOUD && me && !me.storeFiles
+            ? 'Your reading position, clean-ups, notes and recordings follow you to every device; the books themselves stay on yours.'
+            : 'Your books are kept on your server, with their clean-ups and recordings, for every device.'}</p>
         </div>
       )}
       {!!docs?.length && (

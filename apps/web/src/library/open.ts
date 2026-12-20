@@ -4,7 +4,7 @@
 import { configurePdf, loadFile, loadText, type Book } from '@reader/core';
 import { pause, savePosition } from '../player/player';
 import { setBookState, toast, toastError, useReader } from '../state/reader';
-import { api } from './api';
+import { api, why } from './api';
 import { positions } from './db';
 import { documentFile, flushPosition, refreshDoc, updateDoc } from './library';
 import { SAMPLE_TEXT } from './sample';
@@ -58,8 +58,7 @@ export async function openDocument(id: string): Promise<boolean> {
     setBook(book, id, pos?.index ?? 0);
     return true;
   } catch (err) {
-    console.error(err);
-    toastError(`Couldn’t open this book: ${(err as Error)?.message || err}`, 6000);
+    toastError(`Couldn’t open this book: ${why(err, 'This file couldn’t be read. It may be damaged, or in a format Reader doesn’t support.')}`, 6000);
     return false;
   } finally {
     useReader.setState({ loading: null });

@@ -39,19 +39,29 @@ const openCache = (): Promise<Cache | null> =>
   typeof caches !== 'undefined' ? caches.open(CACHE).catch(() => null) : Promise.resolve(null);
 
 const fileName = (url: string) => decodeURIComponent(url.split('?')[0].replace(/\/+$/, '').split('/').pop() || url);
-const EXPORT_HINT = 'Export them on the server with tools/voice-assets/export.py (README, “Natural voice”).';
+/** How whoever runs the server installs the voice: for the console, never the page. */
+const EXPORT_HINT = 'export them on the server with tools/voice-assets/export.py (README, “Natural voice”)';
+export const NOT_INSTALLED = 'The natural voice isn’t installed on the server yet.';
+const CANT_DOWNLOAD = 'Couldn’t download the natural voice. Check your internet connection, then try again.';
+const CANT_START = 'The natural voice couldn’t start on this device.';
 
-/** Why a voice file (fetched, or kept in Cache Storage) can't be used; null if it can. A dev server
- * or an app host answers a missing file with its index.html (200, text/html): never take that for
- * the model, or keep it as if downloaded. */
+/** A failure worded for the person using the app: shown as it is. Any other error is logged and
+ *  reported as CANT_START. */
+class Told extends Error {}
+
+/** Why a voice file (fetched, or kept in Cache Storage) can't be used, for the person; null if it can.
+ * The technical reason goes to the console. A dev server or an app host answers a missing file with
+ * its index.html (200, text/html): never take that for the model, or keep it as if downloaded. */
 export function badAsset(r: Response, url: string, minBytes = 0): string | null {
   const name = fileName(url);
-  if (r.status === 404) return `The voice files aren’t on the server (${name} not found). ${EXPORT_HINT}`;
-  if (!r.ok) return `Couldn’t download the voice (${name}: HTTP ${r.status}).`;
-  if (isPage(r)) return `The server sent a web page instead of the voice file ${name}: the voice files aren’t installed there. ${EXPORT_HINT}`;
   const len = r.headers.get('Content-Length');
-  if (minBytes && len != null && +len < minBytes) return `The server’s ${name} is only ${len} bytes: not the voice model. ${EXPORT_HINT}`;
-  return null;
+  const why = r.status === 404 ? `${name} not found`
+    : !r.ok ? `${name}: HTTP ${r.status}`
+    : isPage(r) ? `the server sent a web page instead of ${name}`
+    : minBytes && len != null && +len < minBytes ? `${name} is only ${len} bytes` : null;
+  if (!why) return null;
+  console.warn(`Voice files: ${why}; ${EXPORT_HINT}`);
+  return r.ok || r.status === 404 ? NOT_INSTALLED : CANT_DOWNLOAD;
 }
 
 async function fetchChecked(url: string, minBytes = 0): Promise<Response> {
@@ -59,10 +69,11 @@ async function fetchChecked(url: string, minBytes = 0): Promise<Response> {
   try {
     r = await fetch(url);
   } catch (e) {
-    throw new Error(`Couldn’t reach the server for the voice (${fileName(url)}): ${(e as Error).message || e}`);
+    console.warn(`Voice files: couldn’t fetch ${fileName(url)}:`, e);
+    throw new Told(CANT_DOWNLOAD);
   }
   const bad = badAsset(r, url, minBytes);
-  if (bad) { void r.body?.cancel().catch(() => {}); throw new Error(bad); }
+  if (bad) { void r.body?.cancel().catch(() => {}); throw new Told(bad); }
   return r;
 }
 
@@ -210,8 +221,9 @@ export function serveKokoroWorker(scope: Scope): void {
       loadModel(msg.modelUrl, progress) as Promise<ArrayBuffer | null>,
       fetchChecked(new URL('voices.json', base(msg.voicesUrl)).href).then(async (r) => {
         let list: { voices?: unknown; default?: string };
-        try { list = await r.json(); } catch { throw new Error(`The server’s voices.json isn’t a voice list. ${EXPORT_HINT}`); }
-        if (!Array.isArray(list.voices) || !list.voices.length) throw new Error(`The server’s voices.json lists no voices. ${EXPORT_HINT}`);
+        const missing = (why: string) => { console.warn(`Voice files: ${why}; ${EXPORT_HINT}`); return new Told(NOT_INSTALLED); };
+        try { list = await r.json(); } catch { throw missing('voices.json isn’t a voice list'); }
+        if (!Array.isArray(list.voices) || !list.voices.length) throw missing('voices.json lists no voices');
         return list as { voices: string[]; default?: string };
       }),
       fetchSmall(ESPEAK_DATA.href).then(createEspeakBackend),
@@ -233,7 +245,7 @@ export function serveKokoroWorker(scope: Scope): void {
       // a damaged file (an interrupted download): forget it, so the next try downloads it again
       if (!/protobuf|invalid model|model format/i.test(String((e as Error).message || e))) throw e;
       await (await openCache())?.delete(msg.modelUrl);
-      throw new Error('The voice model on this device was damaged and has been deleted: it downloads again on the next try.');
+      throw new Told('The downloaded voice was damaged and has been deleted. It downloads again on the next try.');
     }
     model = null;
     const runner = new OrtRunner(session);
@@ -276,7 +288,8 @@ export function serveKokoroWorker(scope: Scope): void {
           const wav = encodeWav(r.audio, SAMPLE_RATE);
           post({ type: 'result', id: job.id, wav, audioS: r.audio.length / SAMPLE_RATE, starts: r.starts, speechS: r.speechS, synthMs: r.synthMs }, [wav]);
         } catch (e) {
-          post({ type: 'error', id: job.id, error: String((e as Error).message || e) });
+          console.error('Voice: a passage failed:', e);
+          post({ type: 'error', id: job.id, error: 'The natural voice couldn’t read this passage.' });
         }
         cancelled.delete(job.id);
       }
@@ -289,7 +302,10 @@ export function serveKokoroWorker(scope: Scope): void {
     const msg = e.data;
     if (msg.type === 'init') {
       if (initMsg) return;
-      init(msg).then(pump, (err) => post({ type: 'failed', error: String((err as Error).message || err) }));
+      init(msg).then(pump, (err) => {
+        if (!(err instanceof Told)) console.error('Voice: loading failed:', err);
+        post({ type: 'failed', error: err instanceof Told ? err.message : CANT_START });
+      });
     } else if (msg.type === 'synth') {
       queue.push(msg);
       pump();

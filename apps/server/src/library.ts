@@ -1,28 +1,27 @@
-/* The library: documents, clean-ups and recordings, in SQLite (db.ts) with files beside it:
+/* The library: documents, clean-ups, companions and recordings, per owner, in Postgres (db.ts),
+ * with their bytes in the blob store (blobs.ts).
  *
- *   <data>/files/<sha256>                     a document's file, stored once by its hash
- *   <data>/docs/<docId>/rec/<recId>/<key>.seg one recording segment (packages/voice packSegment,
- *                                             stored as is)
+ * Every method takes the owner first and every query is scoped to it: another owner's id
+ * reads as "no such thing" (404), never as someone else's data. The server never parses books
+ * or audio: the browser does, and sends what it found.
  *
- *   <data>/files/<sha256>                     also an attached companion's file (shared if the same)
- *
- * The server never parses books or audio: the browser does, and sends what it found. */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
+ * Blob deletions go through reader.blob_deletions in the same transaction as the rows, and the
+ * sweeper (sweeper.ts) deletes them; a write of a key first cancels any pending deletion of it. */
+import { randomBytes } from 'node:crypto';
 import {
   ID_RE, type Cleanup, type CleanupCreate, type CleanupInfo, type Companion, type CompanionCreate, type CompanionInfo, type DocumentCreate, type DocumentInfo, type DocumentPatch, type RecordingCreate,
   type RecordingIndex, type RecordingInfo,
 } from '@reader/shared';
-import { openDb } from './db';
+import { keys, type BlobRead, type BlobStore, type UploadTarget } from './blobs';
+import { isUnique, type Db, type Queryable, type Row } from './db';
 
 export class NotFound extends Error { constructor(what: string) { super(`no such ${what}`); } }
 export class Conflict extends Error { constructor(message: string, readonly current?: unknown) { super(message); } }
 export class BadRequest extends Error {}
-
-type Row = Record<string, any>;
+/** Not allowed for this account (403), e.g. storing files without the entitlement. */
+export class Forbidden extends Error {}
+/** Over the account's storage quota (413). */
+export class OverQuota extends Error {}
 
 const SHA = /^[a-f0-9]{64}$/;
 const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -34,13 +33,11 @@ export function newId(): string {
   return id;
 }
 
-const isClash = (e: unknown) => /UNIQUE constraint failed: \w+\.id\b/.test(String((e as Error)?.message));
-
 /** Insert a row under a new id, picking again in the rare case it is taken. */
-function insertWithId(run: (id: string) => void): string {
+async function insertWithId(table: string, run: (id: string) => Promise<unknown>): Promise<string> {
   for (let i = 0; ; i++) {
     const id = newId();
-    try { run(id); return id; } catch (e) { if (i >= 4 || !isClash(e)) throw e; }
+    try { await run(id); return id; } catch (e) { if (i >= 4 || !isUnique(e, `${table}_pkey`)) throw e; }
   }
 }
 
@@ -49,91 +46,235 @@ const cleanupInfo = (r: Row): CleanupInfo => ({
   createdAt: r.created_at, updatedAt: r.updated_at, rev: r.rev, marks: r.marks,
 });
 
-function companionInfo(r: Row): CompanionInfo {
-  let scope: CompanionInfo['scope'] = null;
-  try { scope = r.scope ? JSON.parse(r.scope) : null; } catch { /* damaged */ }
-  return {
-    id: r.id, documentId: r.document_id, kind: r.kind, title: r.title, createdAt: r.created_at, updatedAt: r.updated_at,
-    rev: r.rev, sha256: r.sha256 ?? null, fileKind: r.file_kind ?? null, scope,
-  };
-}
-const COMPANION_COLS = 'id, document_id, kind, title, sha256, file_kind, scope, created_at, updated_at, rev';
+const companionInfo = (r: Row): CompanionInfo => ({
+  id: r.id, documentId: r.document_id, kind: r.kind, title: r.title, createdAt: r.created_at, updatedAt: r.updated_at,
+  rev: r.rev, sha256: r.sha256 ?? null, fileKind: r.file_kind ?? null, scope: r.scope ?? null,
+});
 
 function recordingInfo(r: Row): RecordingInfo {
-  let meta: Row = {};
-  try { meta = r.meta ? JSON.parse(r.meta) : {}; } catch { /* damaged: treat as empty */ }
+  const meta: Row = r.meta && typeof r.meta === 'object' ? r.meta : {};
   return {
     id: r.id, documentId: r.document_id, cleanupId: r.cleanup_id ?? null, voice: r.voice, ks: r.ks, format: r.format,
-    createdAt: r.created_at, updatedAt: r.updated_at, stored: r.stored ?? 0, bytes: r.bytes ?? 0,
+    createdAt: r.created_at, updatedAt: r.updated_at, stored: r.stored, bytes: r.bytes,
     segments: typeof meta.segments === 'number' ? meta.segments : 0, words: typeof meta.words === 'number' ? meta.words : 0,
   };
 }
 
 /** Marks in a SkipMapJSON (for the list), without trusting its shape. */
+/** How long an uploaded file may wait for its commit: past the upload URL's hour. */
+const UNCOMMITTED_MS = 2 * 60 * 60 * 1000;
+
 const countMarks = (map: unknown): number => {
   const m = (map as { marks?: unknown } | null)?.marks;
   return Array.isArray(m) ? m.length : 0;
 };
 
-export class Library {
-  readonly db: DatabaseSync;
+const CLEANUP_COLS = 'id, document_id, name, origin, created_at, updated_at, rev, marks';
+const COMPANION_COLS = 'id, document_id, kind, title, sha256, file_kind, scope, created_at, updated_at, rev';
+const RECORDING_COLS = 'id, document_id, cleanup_id, voice, ks, format, created_at, updated_at, stored, bytes, meta';
+const DOC_COLS = `d.*, EXISTS (SELECT 1 FROM reader.blobs b WHERE b.owner_id = d.owner_id AND b.sha256 = d.sha256) AS file_stored`;
 
-  constructor(readonly dataDir: string, private now: () => number = Date.now) {
-    this.db = openDb(dataDir);
+/** What an account may do. Self-hosted: everything, no quota. */
+export interface Policy {
+  /** May this owner store book and attached files? */
+  storeFiles(q: Queryable, owner: string): Promise<boolean>;
+  /** Storage quota in bytes; null = unlimited. */
+  quota(q: Queryable, owner: string): Promise<number | null>;
+}
+
+export const OPEN_POLICY: Policy = { storeFiles: async () => true, quota: async () => null };
+
+/** Cloud: files need the cloud_files entitlement; storage is `freeBytes` unless a 'storage' entitlement says otherwise. */
+export function entitlementPolicy(freeBytes: number): Policy {
+  const has = async (q: Queryable, owner: string, feature: string) =>
+    (await q.query(`SELECT quota FROM reader.entitlements WHERE user_id = $1 AND feature = $2 AND (expires_at IS NULL OR expires_at > $3)`, [owner, feature, Date.now()]))[0];
+  return {
+    storeFiles: async (q, owner) => !!(await has(q, owner, 'cloud_files')),
+    quota: async (q, owner) => {
+      const e = await has(q, owner, 'storage');
+      return e ? (e.quota ?? null) : freeBytes;
+    },
+  };
+}
+
+export interface LibraryOptions {
+  policy?: Policy;
+  /** Documents need their file on the server (self-hosted); in the cloud it may stay on the owner's devices. */
+  requireFiles?: boolean;
+  now?: () => number;
+  /** Called after deletions are queued (the sweeper drains them). */
+  onDeletions?: () => void;
+}
+
+export class Library {
+  private policy: Policy;
+  private requireFiles: boolean;
+  private now: () => number;
+  private known = new Set<string>();
+
+  constructor(readonly db: Db, readonly blobs: BlobStore, private o: LibraryOptions = {}) {
+    this.policy = o.policy ?? OPEN_POLICY;
+    this.requireFiles = o.requireFiles ?? true;
+    this.now = o.now ?? Date.now;
   }
 
-  close() { this.db.close(); }
+  /** Make sure the owner's row exists (first request of a new account). */
+  async ensureUser(owner: string): Promise<void> {
+    if (this.known.has(owner)) return;
+    await this.db.query('INSERT INTO reader.users (id, created_at) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [owner, this.now()]);
+    if (this.known.size > 10_000) this.known.clear();
+    this.known.add(owner);
+  }
 
-  private docDir(id: string) { return join(this.dataDir, 'docs', id); }
-  private recDir(docId: string, recId: string) { return join(this.docDir(docId), 'rec', recId); }
-  private filePath(sha: string) { return join(this.dataDir, 'files', sha); }
+  /* ------------------------------------------------------------- rows */
 
-  private docRow(id: string): Row {
+  private async docRow(q: Queryable, owner: string, id: string): Promise<Row> {
     if (!ID_RE.test(id)) throw new NotFound('document');
-    const r = this.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as Row | undefined;
+    const r = (await q.query(`SELECT ${DOC_COLS} FROM reader.documents d WHERE d.id = $1 AND d.owner_id = $2`, [id, owner]))[0];
     if (!r) throw new NotFound('document');
     return r;
   }
 
-  private cleanupRow(cid: string): Row {
-    const r = this.db.prepare('SELECT * FROM cleanups WHERE id = ?').get(cid) as Row | undefined;
+  private async cleanupRow(q: Queryable, owner: string, cid: string): Promise<Row> {
+    const r = ID_RE.test(cid) ? (await q.query('SELECT * FROM reader.cleanups WHERE id = $1 AND owner_id = $2', [cid, owner]))[0] : undefined;
     if (!r) throw new NotFound('clean-up');
     return r;
   }
 
-  private recordingRow(rid: string): Row {
-    const r = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
-      FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id WHERE r.id = ? GROUP BY r.id`).get(rid) as Row | undefined;
-    if (!r || r.id == null) throw new NotFound('recording');
+  private async companionRow(q: Queryable, owner: string, mid: string): Promise<Row> {
+    const r = ID_RE.test(mid) ? (await q.query('SELECT * FROM reader.companions WHERE id = $1 AND owner_id = $2', [mid, owner]))[0] : undefined;
+    if (!r) throw new NotFound('companion');
     return r;
   }
 
-  /* ------------------------------------------------------------ documents */
-
-  list(): DocumentInfo[] {
-    const docs = this.db.prepare('SELECT * FROM documents ORDER BY last_opened DESC').all() as Row[];
-    const cleanups = this.db.prepare('SELECT id, document_id, name, origin, created_at, updated_at, rev, marks FROM cleanups ORDER BY created_at').all() as Row[];
-    const recs = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
-      FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id GROUP BY r.id ORDER BY r.created_at`).all() as Row[];
-    const comps = this.db.prepare(`SELECT ${COMPANION_COLS} FROM companions ORDER BY created_at`).all() as Row[];
-    return docs.map((d) => this.docInfo(d, cleanups.filter((c) => c.document_id === d.id), recs.filter((r) => r.document_id === d.id),
-      comps.filter((c) => c.document_id === d.id)));
+  private async recordingRow(q: Queryable, owner: string, rid: string, lock = false): Promise<Row> {
+    const r = ID_RE.test(rid)
+      ? (await q.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE id = $1 AND owner_id = $2${lock ? ' FOR UPDATE' : ''}`, [rid, owner]))[0]
+      : undefined;
+    if (!r) throw new NotFound('recording');
+    return r;
   }
 
-  get(id: string): DocumentInfo {
-    const d = this.docRow(id);
-    const cleanups = this.db.prepare('SELECT id, document_id, name, origin, created_at, updated_at, rev, marks FROM cleanups WHERE document_id = ? ORDER BY created_at').all(id) as Row[];
-    const recs = this.db.prepare(`SELECT r.*, COUNT(s.key) AS stored, COALESCE(SUM(s.size), 0) AS bytes
-      FROM recordings r LEFT JOIN segments s ON s.recording_id = r.id WHERE r.document_id = ? GROUP BY r.id ORDER BY r.created_at`).all(id) as Row[];
-    const comps = this.db.prepare(`SELECT ${COMPANION_COLS} FROM companions WHERE document_id = ? ORDER BY created_at`).all(id) as Row[];
+  /* ------------------------------------------------------ storage */
+
+  /** Refuse `delta` more bytes past the owner's quota. */
+  private async checkQuota(q: Queryable, owner: string, delta: number): Promise<void> {
+    if (delta <= 0) return;
+    const quota = await this.policy.quota(q, owner);
+    if (quota == null) return;
+    const used = (await q.query('SELECT storage_used FROM reader.users WHERE id = $1', [owner]))[0]?.storage_used ?? 0;
+    if (used + delta > quota) throw new OverQuota(`This account's storage is full (${mb(used)} of ${mb(quota)} used).`);
+  }
+
+  /** Add `delta` bytes to the owner's storage, refusing growth past the quota. */
+  private async addStorage(q: Queryable, owner: string, delta: number): Promise<void> {
+    await this.checkQuota(q, owner, delta);
+    if (delta) await q.query('UPDATE reader.users SET storage_used = GREATEST(0, storage_used + $2) WHERE id = $1', [owner, delta]);
+  }
+
+  /** Queue blob keys (or prefixes) for deletion. */
+  private async queueDeletions(q: Queryable, list: string[]): Promise<void> {
+    if (!list.length) return;
+    await q.query('INSERT INTO reader.blob_deletions (key, at) SELECT k, $2 FROM json_array_elements_text($1::json) AS k', [JSON.stringify(list), this.now()]);
+  }
+
+  /** About to write `key`: drop a pending deletion of it (waits if the sweeper is deleting it now). */
+  private async cancelDeletion(key: string): Promise<void> {
+    await this.db.query('DELETE FROM reader.blob_deletions WHERE key = $1', [key]);
+  }
+
+  /** A file goes once none of the owner's documents or companions uses it. */
+  private async dropFileIfUnused(q: Queryable, owner: string, sha: string): Promise<void> {
+    if ((await q.query('SELECT 1 FROM reader.documents WHERE owner_id = $1 AND sha256 = $2 LIMIT 1', [owner, sha])).length) return;
+    if ((await q.query('SELECT 1 FROM reader.companions WHERE owner_id = $1 AND sha256 = $2 LIMIT 1', [owner, sha])).length) return;
+    const gone = (await q.query('DELETE FROM reader.blobs WHERE owner_id = $1 AND sha256 = $2 RETURNING size', [owner, sha]))[0];
+    if (!gone) return;
+    await this.addStorage(q, owner, -gone.size);
+    await this.queueDeletions(q, [keys.file(owner, sha)]);
+  }
+
+  private deleted() { this.o.onDeletions?.(); }
+
+  /* ------------------------------------------------------------ files */
+
+  async hasFile(owner: string, sha: string): Promise<boolean> {
+    return SHA.test(sha) && (await this.db.query('SELECT 1 FROM reader.blobs WHERE owner_id = $1 AND sha256 = $2', [owner, sha])).length > 0;
+  }
+
+  /** Where to upload a file (null: already stored). */
+  async fileUploadTarget(owner: string, sha: string, size: number): Promise<UploadTarget | null> {
+    if (!SHA.test(sha)) throw new BadRequest('a file is stored under its SHA-256 (hex)');
+    if (await this.hasFile(owner, sha)) return null;
+    if (!(await this.policy.storeFiles(this.db, owner))) throw new Forbidden('This account keeps book files on your devices, not on the server.');
+    await this.checkQuota(this.db, owner, size);
+    const key = keys.file(owner, sha);
+    await this.cancelDeletion(key);
+    // an upload never committed (abandoned, or bigger than claimed and never counted) is swept
+    // once its upload URL has expired; commitFile cancels this
+    await this.db.query('INSERT INTO reader.blob_deletions (key, at) VALUES ($1, $2)', [key, this.now() + UNCOMMITTED_MS]);
+    return this.blobs.uploadTarget(key, { size, sha256: sha });
+  }
+
+  /** Record an uploaded file (after its upload target was used). */
+  async commitFile(owner: string, sha: string): Promise<void> {
+    if (!SHA.test(sha)) throw new BadRequest('a file is stored under its SHA-256 (hex)');
+    const key = keys.file(owner, sha);
+    const size = await this.blobs.size(key);
+    if (size == null) throw new Conflict('upload the file first');
+    await this.cancelDeletion(key);
+    try {
+      await this.db.tx(async (q) => {
+        const added = await q.query('INSERT INTO reader.blobs (owner_id, sha256, size, at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING size', [owner, sha, size, this.now()]);
+        if (added.length) await this.addStorage(q, owner, size);
+      });
+    } catch (e) {
+      if (e instanceof OverQuota) { await this.db.query('INSERT INTO reader.blob_deletions (key, at) VALUES ($1, $2)', [key, this.now()]); this.deleted(); }
+      throw e;
+    }
+  }
+
+  /** A document's file: where to read it. */
+  async documentFile(owner: string, id: string): Promise<BlobRead> {
+    const d = await this.docRow(this.db, owner, id);
+    if (!d.file_stored) throw new NotFound('file');
+    const r = await this.blobs.read(keys.file(owner, d.sha256));
+    if (!r) throw new NotFound('file');
+    return r;
+  }
+
+  /* ------------------------------------------------------- documents */
+
+  async list(owner: string): Promise<DocumentInfo[]> {
+    // shortcut: covers come inline as data URLs (~15 KB each); move them to the blob store once libraries pass ~500 books
+    const [docs, cleanups, recs, comps] = await Promise.all([
+      this.db.query(`SELECT ${DOC_COLS} FROM reader.documents d WHERE d.owner_id = $1 ORDER BY d.last_opened DESC`, [owner]),
+      this.db.query(`SELECT ${CLEANUP_COLS} FROM reader.cleanups WHERE owner_id = $1 ORDER BY created_at`, [owner]),
+      this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE owner_id = $1 ORDER BY created_at`, [owner]),
+      this.db.query(`SELECT ${COMPANION_COLS} FROM reader.companions WHERE owner_id = $1 ORDER BY created_at`, [owner]),
+    ]);
+    const by = (rows: Row[]) => {
+      const m = new Map<string, Row[]>();
+      for (const r of rows) (m.get(r.document_id) ?? m.set(r.document_id, []).get(r.document_id)!).push(r);
+      return m;
+    };
+    const c = by(cleanups), r = by(recs), m = by(comps);
+    return docs.map((d) => this.docInfo(d, c.get(d.id) ?? [], r.get(d.id) ?? [], m.get(d.id) ?? []));
+  }
+
+  async get(owner: string, id: string): Promise<DocumentInfo> {
+    const d = await this.docRow(this.db, owner, id);
+    const [cleanups, recs, comps] = await Promise.all([
+      this.db.query(`SELECT ${CLEANUP_COLS} FROM reader.cleanups WHERE document_id = $1 ORDER BY created_at`, [id]),
+      this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE document_id = $1 ORDER BY created_at`, [id]),
+      this.db.query(`SELECT ${COMPANION_COLS} FROM reader.companions WHERE document_id = $1 ORDER BY created_at`, [id]),
+    ]);
     return this.docInfo(d, cleanups, recs, comps);
   }
 
   private docInfo(d: Row, cleanups: Row[], recs: Row[], comps: Row[]): DocumentInfo {
-    let toc: DocumentInfo['toc'] = [];
-    try { toc = JSON.parse(d.toc); } catch { /* keep empty */ }
     return {
-      id: d.id, sha256: d.sha256, name: d.name, size: d.size, kind: d.kind, title: d.title, author: d.author, words: d.words, toc, cover: d.cover ?? null,
+      id: d.id, sha256: d.sha256, name: d.name, size: d.size, kind: d.kind, title: d.title, author: d.author, words: d.words,
+      toc: Array.isArray(d.toc) ? d.toc : [], cover: d.cover ?? null, fileStored: !!d.file_stored,
       addedAt: d.added_at, lastOpened: d.last_opened, finishedAt: d.finished_at ?? null,
       position: d.pos_index == null ? null : { index: d.pos_index, at: d.pos_at ?? 0 },
       lastCleanupId: d.last_cleanup_id ?? null, lastRecordingId: d.last_recording_id ?? null,
@@ -141,251 +282,306 @@ export class Library {
     };
   }
 
-  hasFile(sha: string): boolean { return SHA.test(sha) && existsSync(this.filePath(sha)); }
-
-  /** Where a document's file is (it may be missing). */
-  documentFile(id: string): string { return this.filePath(this.docRow(id).sha256); }
-
-  /** Store a file under its SHA-256 (hex), which must match. */
-  async putFile(sha: string, data: Buffer): Promise<void> {
-    if (!SHA.test(sha)) throw new BadRequest('a file is stored under its SHA-256 (hex)');
-    const hash = createHash('sha256').update(data).digest('hex');
-    if (hash !== sha) throw new BadRequest(`the file's SHA-256 is ${hash}, not ${sha}`);
-    if (this.hasFile(sha)) return;
-    await mkdir(join(this.dataDir, 'files'), { recursive: true });
-    const tmp = this.filePath(sha) + '.' + randomUUID() + '.part';
-    await writeFile(tmp, data);
-    await rename(tmp, this.filePath(sha));
-  }
-
-  /** Add a document for an uploaded file; the same file again updates what was read from it
-   * (reading state is kept) and returns that document. */
-  createDocument(m: DocumentCreate): { info: DocumentInfo; created: boolean } {
-    if (!this.hasFile(m.sha256)) throw new Conflict('upload the file first');
-    const same = this.db.prepare('SELECT id FROM documents WHERE sha256 = ?').get(m.sha256) as Row | undefined;
-    const vals = [m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc)] as const;
-    if (same) {
-      this.db.prepare(`UPDATE documents SET name = ?, size = ?, kind = ?, title = ?, author = ?, words = ?, toc = ?,
-        cover = COALESCE(?, cover) WHERE id = ?`).run(...vals, m.cover, same.id);
-      return { info: this.get(same.id), created: false };
-    }
+  /** Add a document for a file; the same file again updates what was read from it (reading state
+   * is kept) and returns that document. */
+  async createDocument(owner: string, m: DocumentCreate): Promise<{ info: DocumentInfo; created: boolean }> {
+    if (this.requireFiles && !(await this.hasFile(owner, m.sha256))) throw new Conflict('upload the file first');
     const now = this.now();
-    const id = insertWithId((id) => this.db.prepare(`INSERT INTO documents (id, sha256, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, m.sha256, ...vals, m.cover, now, now));
-    return { info: this.get(id), created: true };
+    let created = false;
+    let docId = '';
+    await insertWithId('documents', async (id) => {
+      const r = (await this.db.query(`INSERT INTO reader.documents (id, owner_id, sha256, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::json, $11, $12, $12)
+        ON CONFLICT (owner_id, sha256) DO UPDATE SET name = excluded.name, size = excluded.size, kind = excluded.kind, title = excluded.title,
+          author = excluded.author, words = excluded.words, toc = excluded.toc, cover = COALESCE(excluded.cover, reader.documents.cover)
+        RETURNING id, (xmax = 0) AS inserted`,
+      [id, owner, m.sha256, m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc), m.cover, now]))[0];
+      docId = r.id;
+      created = r.inserted;
+    });
+    return { info: await this.get(owner, docId), created };
   }
 
-  patch(id: string, p: DocumentPatch): DocumentInfo {
-    const d = this.docRow(id);
-    const set: string[] = [], vals: (string | number | null)[] = [];
-    if (p.position && (d.pos_at == null || p.position.at >= d.pos_at)) {
-      set.push('pos_index = ?', 'pos_at = ?'); vals.push(p.position.index, p.position.at);
-    }
-    if (p.lastOpened !== undefined) { set.push('last_opened = MAX(last_opened, ?)'); vals.push(p.lastOpened); }
-    if (p.finishedAt !== undefined) { set.push('finished_at = ?'); vals.push(p.finishedAt); }
+  async patch(owner: string, id: string, p: DocumentPatch): Promise<DocumentInfo> {
+    await this.docRow(this.db, owner, id);
+    const set: string[] = [], vals: unknown[] = [id, owner];
+    const v = (x: unknown) => { vals.push(x); return `$${vals.length}`; };
+    // a position only replaces an older one (or none): another device may have saved a newer one
+    if (p.position) set.push(`pos_index = CASE WHEN pos_at IS NULL OR ${v(p.position.at)} >= pos_at THEN ${v(p.position.index)} ELSE pos_index END`,
+      `pos_at = CASE WHEN pos_at IS NULL OR $${vals.length - 1} >= pos_at THEN $${vals.length - 1} ELSE pos_at END`);
+    if (p.lastOpened !== undefined) set.push(`last_opened = GREATEST(last_opened, ${v(p.lastOpened)})`);
+    if (p.finishedAt !== undefined) set.push(`finished_at = ${v(p.finishedAt)}`);
     if (p.lastCleanupId !== undefined) {
-      if (p.lastCleanupId && this.cleanupRow(p.lastCleanupId).document_id !== id) throw new BadRequest('that clean-up is another document’s');
-      set.push('last_cleanup_id = ?'); vals.push(p.lastCleanupId);
+      if (p.lastCleanupId && (await this.cleanupRow(this.db, owner, p.lastCleanupId)).document_id !== id) throw new BadRequest('that clean-up is another document’s');
+      set.push(`last_cleanup_id = ${v(p.lastCleanupId)}`);
     }
     if (p.lastRecordingId !== undefined) {
-      if (p.lastRecordingId && this.recordingRow(p.lastRecordingId).document_id !== id) throw new BadRequest('that recording is another document’s');
-      set.push('last_recording_id = ?'); vals.push(p.lastRecordingId);
+      if (p.lastRecordingId && (await this.recordingRow(this.db, owner, p.lastRecordingId)).document_id !== id) throw new BadRequest('that recording is another document’s');
+      set.push(`last_recording_id = ${v(p.lastRecordingId)}`);
     }
-    if (set.length) this.db.prepare(`UPDATE documents SET ${set.join(', ')} WHERE id = ?`).run(...vals, id);
-    return this.get(id);
+    if (set.length) await this.db.query(`UPDATE reader.documents SET ${set.join(', ')} WHERE id = $1 AND owner_id = $2`, vals);
+    return this.get(owner, id);
   }
 
-  async remove(id: string): Promise<void> {
-    const d = this.docRow(id);
-    const files = (this.db.prepare('SELECT sha256 FROM companions WHERE document_id = ? AND sha256 IS NOT NULL').all(id) as Row[]).map((r) => r.sha256 as string);
-    this.db.prepare('DELETE FROM documents WHERE id = ?').run(id);
-    await rm(this.docDir(id), { recursive: true, force: true });
-    for (const sha of new Set([d.sha256 as string, ...files])) await this.dropFileIfUnused(sha);
-  }
-
-  /** A file goes once no document or attached companion uses it. */
-  private async dropFileIfUnused(sha: string) {
-    if (this.db.prepare('SELECT 1 FROM documents WHERE sha256 = ?').get(sha)) return;
-    if (this.db.prepare('SELECT 1 FROM companions WHERE sha256 = ?').get(sha)) return;
-    await rm(this.filePath(sha), { force: true });
+  async remove(owner: string, id: string): Promise<void> {
+    await this.db.tx(async (q) => {
+      const d = await this.docRow(q, owner, id);
+      const recs = await q.query('SELECT id, bytes FROM reader.recordings WHERE document_id = $1', [id]);
+      const files = (await q.query('SELECT DISTINCT sha256 FROM reader.companions WHERE document_id = $1 AND sha256 IS NOT NULL', [id])).map((r) => r.sha256 as string);
+      await q.query('DELETE FROM reader.documents WHERE id = $1', [id]);
+      await this.addStorage(q, owner, -recs.reduce((n, r) => n + r.bytes, 0));
+      await this.queueDeletions(q, recs.map((r) => keys.recording(owner, r.id)));
+      for (const sha of new Set([d.sha256 as string, ...files])) await this.dropFileIfUnused(q, owner, sha);
+    });
+    this.deleted();
   }
 
   /* ------------------------------------------------------------- clean-ups */
 
-  getCleanup(cid: string): Cleanup {
-    const r = this.cleanupRow(cid);
-    let map: unknown = null;
-    try { map = r.map ? JSON.parse(r.map) : null; } catch { /* damaged */ }
-    return { ...cleanupInfo(r), map };
+  async getCleanup(owner: string, cid: string): Promise<Cleanup> {
+    const r = await this.cleanupRow(this.db, owner, cid);
+    return { ...cleanupInfo(r), map: r.map ?? null };
   }
 
-  createCleanup(docId: string, c: CleanupCreate): Cleanup {
-    this.docRow(docId);
-    let map: string | null = null, marks = 0;
+  async createCleanup(owner: string, docId: string, c: CleanupCreate): Promise<Cleanup> {
+    await this.docRow(this.db, owner, docId);
+    let map: unknown = null, marks = 0;
     if (c.from) {
-      const src = this.cleanupRow(c.from);
+      const src = await this.cleanupRow(this.db, owner, c.from);
       if (src.document_id !== docId) throw new BadRequest('that clean-up is another document’s');
       map = src.map; marks = src.marks;
     }
     const now = this.now();
-    const id = insertWithId((id) => this.db.prepare(`INSERT INTO cleanups (id, document_id, name, origin, created_at, updated_at, rev, marks, map)
-      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(id, docId, c.name, c.from ? 'copy' : c.origin, now, now, marks, map));
-    return this.getCleanup(id);
+    const id = await insertWithId('cleanups', (id) => this.db.query(`INSERT INTO reader.cleanups (id, owner_id, document_id, name, origin, created_at, updated_at, rev, marks, map)
+      VALUES ($1, $2, $3, $4, $5, $6, $6, 1, $7, $8::json)`, [id, owner, docId, c.name, c.from ? 'copy' : c.origin, now, marks, map == null ? null : JSON.stringify(map)]));
+    return this.getCleanup(owner, id);
   }
 
   /** Save marks; `rev` must be the current one (another device may have saved since). */
-  saveCleanup(cid: string, rev: number, map: unknown): CleanupInfo {
-    const now = this.now();
-    const r = this.db.prepare('UPDATE cleanups SET map = ?, marks = ?, rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?')
-      .run(JSON.stringify(map), countMarks(map), now, cid, rev);
-    if (!r.changes) {
-      const cur = this.cleanupRow(cid);
-      throw new Conflict('this clean-up was changed elsewhere', cleanupInfo(cur));
-    }
-    return cleanupInfo(this.cleanupRow(cid));
+  async saveCleanup(owner: string, cid: string, rev: number, map: unknown): Promise<CleanupInfo> {
+    const r = await this.db.query(`UPDATE reader.cleanups SET map = $1::json, marks = $2, rev = rev + 1, updated_at = $3
+      WHERE id = $4 AND owner_id = $5 AND rev = $6 RETURNING ${CLEANUP_COLS}`, [JSON.stringify(map), countMarks(map), this.now(), cid, owner, rev]);
+    if (!r.length) throw new Conflict('this clean-up was changed elsewhere', cleanupInfo(await this.cleanupRow(this.db, owner, cid)));
+    return cleanupInfo(r[0]);
   }
 
-  renameCleanup(cid: string, name: string): CleanupInfo {
-    this.cleanupRow(cid);
-    this.db.prepare('UPDATE cleanups SET name = ?, updated_at = ? WHERE id = ?').run(name, this.now(), cid);
-    return cleanupInfo(this.cleanupRow(cid));
+  async renameCleanup(owner: string, cid: string, name: string): Promise<CleanupInfo> {
+    const r = await this.db.query(`UPDATE reader.cleanups SET name = $1, updated_at = $2 WHERE id = $3 AND owner_id = $4 RETURNING ${CLEANUP_COLS}`, [name, this.now(), cid, owner]);
+    if (!r.length) throw new NotFound('clean-up');
+    return cleanupInfo(r[0]);
   }
 
   /** Delete a clean-up and the recordings made from it. */
-  async removeCleanup(cid: string): Promise<void> {
-    const c = this.cleanupRow(cid);
-    const recs = this.db.prepare('SELECT id FROM recordings WHERE cleanup_id = ?').all(cid) as Row[];
-    this.db.prepare('DELETE FROM cleanups WHERE id = ?').run(cid);
-    this.db.prepare('UPDATE documents SET last_cleanup_id = NULL WHERE last_cleanup_id = ?').run(cid);
-    for (const r of recs) {
-      this.db.prepare('UPDATE documents SET last_recording_id = NULL WHERE last_recording_id = ?').run(r.id);
-      await rm(this.recDir(c.document_id, r.id), { recursive: true, force: true });
-    }
+  async removeCleanup(owner: string, cid: string): Promise<void> {
+    await this.db.tx(async (q) => {
+      await this.cleanupRow(q, owner, cid);
+      const recs = await q.query('SELECT id, bytes FROM reader.recordings WHERE cleanup_id = $1', [cid]);
+      await q.query('DELETE FROM reader.cleanups WHERE id = $1', [cid]);
+      await q.query('UPDATE reader.documents SET last_cleanup_id = NULL WHERE owner_id = $1 AND last_cleanup_id = $2', [owner, cid]);
+      if (recs.length) {
+        await q.query('UPDATE reader.documents SET last_recording_id = NULL WHERE owner_id = $1 AND last_recording_id IN (SELECT json_array_elements_text($2::json))',
+          [owner, JSON.stringify(recs.map((r) => r.id))]);
+      }
+      await this.addStorage(q, owner, -recs.reduce((n, r) => n + r.bytes, 0));
+      await this.queueDeletions(q, recs.map((r) => keys.recording(owner, r.id)));
+    });
+    this.deleted();
   }
 
   /* ------------------------------------------------------------ companions */
 
-  private companionRow(mid: string): Row {
-    const r = ID_RE.test(mid) ? this.db.prepare('SELECT * FROM companions WHERE id = ?').get(mid) as Row | undefined : undefined;
-    if (!r) throw new NotFound('companion');
-    return r;
-  }
-
-  getCompanion(mid: string): Companion {
-    const r = this.companionRow(mid);
+  async getCompanion(owner: string, mid: string): Promise<Companion> {
+    const r = await this.companionRow(this.db, owner, mid);
     return { ...companionInfo(r), body: r.body };
   }
 
-  createCompanion(docId: string, c: CompanionCreate): Companion {
-    this.docRow(docId);
-    if (c.sha256 && !this.hasFile(c.sha256)) throw new Conflict('upload the file first');
+  async createCompanion(owner: string, docId: string, c: CompanionCreate): Promise<Companion> {
+    await this.docRow(this.db, owner, docId);
+    if (c.sha256 && !(await this.hasFile(owner, c.sha256))) throw new Conflict('upload the file first');
     const now = this.now();
-    const id = insertWithId((id) => this.db.prepare(`INSERT INTO companions (id, document_id, kind, title, body, sha256, file_kind, scope, created_at, updated_at, rev)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).run(id, docId, c.kind, c.title, c.body ?? '', c.sha256 ?? null, c.fileKind ?? null,
-      c.scope ? JSON.stringify(c.scope) : null, now, now));
-    return this.getCompanion(id);
+    const id = await insertWithId('companions', (id) => this.db.query(`INSERT INTO reader.companions (id, owner_id, document_id, kind, title, body, sha256, file_kind, scope, created_at, updated_at, rev)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::json, $10, $10, 1)`, [id, owner, docId, c.kind, c.title, c.body ?? '', c.sha256 ?? null, c.fileKind ?? null,
+      c.scope ? JSON.stringify(c.scope) : null, now]));
+    return this.getCompanion(owner, id);
   }
 
   /** Save the body; `rev` must be the current one (another device may have saved since). */
-  saveCompanion(mid: string, rev: number, body: string): CompanionInfo {
-    const r = this.db.prepare('UPDATE companions SET body = ?, rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?').run(body, this.now(), mid, rev);
-    if (!r.changes) throw new Conflict('this was changed elsewhere', companionInfo(this.companionRow(mid)));
-    return companionInfo(this.companionRow(mid));
+  async saveCompanion(owner: string, mid: string, rev: number, body: string): Promise<CompanionInfo> {
+    const r = await this.db.query(`UPDATE reader.companions SET body = $1, rev = rev + 1, updated_at = $2 WHERE id = $3 AND owner_id = $4 AND rev = $5 RETURNING ${COMPANION_COLS}`,
+      [body, this.now(), mid, owner, rev]);
+    if (!r.length) throw new Conflict('this was changed elsewhere', companionInfo(await this.companionRow(this.db, owner, mid)));
+    return companionInfo(r[0]);
   }
 
-  renameCompanion(mid: string, title: string): CompanionInfo {
-    this.companionRow(mid);
-    this.db.prepare('UPDATE companions SET title = ?, updated_at = ? WHERE id = ?').run(title, this.now(), mid);
-    return companionInfo(this.companionRow(mid));
+  async renameCompanion(owner: string, mid: string, title: string): Promise<CompanionInfo> {
+    const r = await this.db.query(`UPDATE reader.companions SET title = $1, updated_at = $2 WHERE id = $3 AND owner_id = $4 RETURNING ${COMPANION_COLS}`, [title, this.now(), mid, owner]);
+    if (!r.length) throw new NotFound('companion');
+    return companionInfo(r[0]);
   }
 
-  /** An attached companion's file (it may be missing). */
-  companionFile(mid: string): string {
-    const r = this.companionRow(mid);
-    if (!r.sha256) throw new NotFound('file');
-    return this.filePath(r.sha256);
+  /** An attached companion's file: where to read it. */
+  async companionFile(owner: string, mid: string): Promise<BlobRead> {
+    const r = await this.companionRow(this.db, owner, mid);
+    const read = r.sha256 ? await this.blobs.read(keys.file(owner, r.sha256)) : null;
+    if (!read) throw new NotFound('file');
+    return read;
   }
 
-  async removeCompanion(mid: string): Promise<void> {
-    const r = this.companionRow(mid);
-    this.db.prepare('DELETE FROM companions WHERE id = ?').run(mid);
-    if (r.sha256) await this.dropFileIfUnused(r.sha256);
+  async removeCompanion(owner: string, mid: string): Promise<void> {
+    await this.db.tx(async (q) => {
+      const r = await this.companionRow(q, owner, mid);
+      await q.query('DELETE FROM reader.companions WHERE id = $1', [mid]);
+      if (r.sha256) await this.dropFileIfUnused(q, owner, r.sha256);
+    });
+    this.deleted();
   }
 
   /* ------------------------------------------------------------ recordings */
 
   /** A new recording, or the existing one with the same clean-up, voice, speed and format. */
-  createRecording(docId: string, c: RecordingCreate): { info: RecordingInfo; created: boolean } {
-    this.docRow(docId);
-    if (c.cleanupId && this.cleanupRow(c.cleanupId).document_id !== docId) throw new BadRequest('that clean-up is another document’s');
+  async createRecording(owner: string, docId: string, c: RecordingCreate): Promise<{ info: RecordingInfo; created: boolean }> {
+    await this.docRow(this.db, owner, docId);
+    if (c.cleanupId && (await this.cleanupRow(this.db, owner, c.cleanupId)).document_id !== docId) throw new BadRequest('that clean-up is another document’s');
     const ks = Math.round(c.ks * 100) / 100;
-    const same = this.db.prepare(`SELECT id FROM recordings WHERE document_id = ? AND cleanup_id IS ? AND voice = ? AND ks = ? AND format = ?`)
-      .get(docId, c.cleanupId, c.voice, ks, c.format) as Row | undefined;
-    if (same) return { info: recordingInfo(this.recordingRow(same.id)), created: false };
+    const same = (await this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE document_id = $1 AND cleanup_id IS NOT DISTINCT FROM $2
+      AND voice = $3 AND ks = $4 AND format = $5`, [docId, c.cleanupId, c.voice, ks, c.format]))[0];
+    if (same) return { info: recordingInfo(same), created: false };
     const now = this.now();
-    const id = insertWithId((id) => this.db.prepare(`INSERT INTO recordings (id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, docId, c.cleanupId, c.voice, ks, c.format, now, now));
-    return { info: recordingInfo(this.recordingRow(id)), created: true };
+    const id = await insertWithId('recordings', (id) => this.db.query(`INSERT INTO reader.recordings (id, owner_id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`, [id, owner, docId, c.cleanupId, c.voice, ks, c.format, now]));
+    return { info: recordingInfo(await this.recordingRow(this.db, owner, id)), created: true };
   }
 
-  recordingIndex(rid: string): RecordingIndex {
-    const r = this.recordingRow(rid);
+  async recordingIndex(owner: string, rid: string): Promise<RecordingIndex> {
+    const r = await this.recordingRow(this.db, owner, rid);
     const sizes: Record<string, number> = {};
-    for (const s of this.db.prepare('SELECT key, size FROM segments WHERE recording_id = ?').all(rid) as Row[]) sizes[s.key] = s.size;
-    let meta: unknown = null;
-    try { meta = r.meta ? JSON.parse(r.meta) : null; } catch { /* damaged */ }
-    return { info: recordingInfo(r), meta, sizes };
+    for (const s of await this.db.query('SELECT key, size FROM reader.segments WHERE recording_id = $1', [rid])) sizes[s.key] = s.size;
+    return { info: recordingInfo(r), meta: r.meta ?? null, sizes };
   }
 
-  saveRecordingMeta(rid: string, meta: unknown): RecordingInfo {
-    this.recordingRow(rid);
-    this.db.prepare('UPDATE recordings SET meta = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(meta), this.now(), rid);
-    return recordingInfo(this.recordingRow(rid));
+  async saveRecordingMeta(owner: string, rid: string, meta: unknown): Promise<RecordingInfo> {
+    const r = await this.db.query(`UPDATE reader.recordings SET meta = $1::json, updated_at = $2 WHERE id = $3 AND owner_id = $4 RETURNING ${RECORDING_COLS}`,
+      [JSON.stringify(meta), this.now(), rid, owner]);
+    if (!r.length) throw new NotFound('recording');
+    return recordingInfo(r[0]);
   }
 
-  async putSegment(rid: string, key: string, data: Buffer): Promise<void> {
-    const r = this.recordingRow(rid);
-    const dir = this.recDir(r.document_id, rid);
-    await mkdir(dir, { recursive: true });
-    const file = join(dir, key + '.seg');
-    const tmp = file + '.' + randomUUID() + '.part';
-    await writeFile(tmp, data);
-    await rename(tmp, file);
-    this.db.prepare(`INSERT INTO segments (recording_id, key, size) VALUES (?, ?, ?)
-      ON CONFLICT(recording_id, key) DO UPDATE SET size = excluded.size`).run(rid, key, data.length);
-    this.db.prepare('UPDATE recordings SET updated_at = ? WHERE id = ?').run(this.now(), rid);
+  /** Store one segment (small: the route caps it), then index it and count it. */
+  async putSegment(owner: string, rid: string, key: string, data: Buffer): Promise<void> {
+    await this.recordingRow(this.db, owner, rid);
+    const bk = keys.segment(owner, rid, key);
+    await this.cancelDeletion(bk);
+    // checked again in the transaction; this one avoids writing a blob that can't be kept
+    const before = (await this.db.query('SELECT size FROM reader.segments WHERE recording_id = $1 AND key = $2', [rid, key]))[0]?.size ?? 0;
+    await this.checkQuota(this.db, owner, data.length - before);
+    await this.blobs.put(bk, data);
+    await this.db.tx(async (q) => {
+      await this.recordingRow(q, owner, rid, true); // serializes writes to one recording, so the counters stay exact
+      const old = (await q.query('SELECT size FROM reader.segments WHERE recording_id = $1 AND key = $2', [rid, key]))[0];
+      const delta = data.length - (old?.size ?? 0);
+      await this.addStorage(q, owner, delta);
+      await q.query(`INSERT INTO reader.segments (recording_id, key, size) VALUES ($1, $2, $3)
+        ON CONFLICT (recording_id, key) DO UPDATE SET size = excluded.size`, [rid, key, data.length]);
+      await q.query('UPDATE reader.recordings SET stored = stored + $2, bytes = bytes + $3, updated_at = $4 WHERE id = $1', [rid, old ? 0 : 1, delta, this.now()]);
+    });
   }
 
-  async getSegment(rid: string, key: string): Promise<Buffer> {
-    const r = this.recordingRow(rid);
-    const has = this.db.prepare('SELECT 1 FROM segments WHERE recording_id = ? AND key = ?').get(rid, key);
+  /** Where to read one segment. */
+  async segment(owner: string, rid: string, key: string): Promise<BlobRead> {
+    await this.recordingRow(this.db, owner, rid);
+    const has = (await this.db.query('SELECT size FROM reader.segments WHERE recording_id = $1 AND key = $2', [rid, key]))[0];
     if (!has) throw new NotFound('segment');
-    try {
-      return await readFile(join(this.recDir(r.document_id, rid), key + '.seg'));
-    } catch {
-      // the file went missing: forget it so it gets saved again
-      this.db.prepare('DELETE FROM segments WHERE recording_id = ? AND key = ?').run(rid, key);
-      throw new NotFound('segment');
-    }
+    const r = await this.blobs.read(keys.segment(owner, rid, key));
+    if (r) return r;
+    // the file went missing: forget it so it gets saved again
+    await this.forgetSegments(owner, rid, [key]);
+    throw new NotFound('segment');
   }
 
   /** Delete segments not in `keep` (left over after the clean-up changed). */
-  async pruneRecording(rid: string, keep: string[]): Promise<number> {
-    const r = this.recordingRow(rid);
+  async pruneRecording(owner: string, rid: string, keep: string[]): Promise<number> {
+    await this.recordingRow(this.db, owner, rid);
     const k = new Set(keep);
-    const gone = (this.db.prepare('SELECT key FROM segments WHERE recording_id = ?').all(rid) as Row[]).map((s) => s.key as string).filter((x) => !k.has(x));
-    const del = this.db.prepare('DELETE FROM segments WHERE recording_id = ? AND key = ?');
-    for (const key of gone) {
-      del.run(rid, key);
-      await rm(join(this.recDir(r.document_id, rid), key + '.seg'), { force: true });
-    }
+    const gone = (await this.db.query('SELECT key FROM reader.segments WHERE recording_id = $1', [rid])).map((s) => s.key as string).filter((x) => !k.has(x));
+    if (gone.length) await this.forgetSegments(owner, rid, gone);
     return gone.length;
   }
 
-  async removeRecording(rid: string): Promise<void> {
-    const r = this.recordingRow(rid);
-    this.db.prepare('DELETE FROM recordings WHERE id = ?').run(rid);
-    this.db.prepare('UPDATE documents SET last_recording_id = NULL WHERE last_recording_id = ?').run(rid);
-    await rm(this.recDir(r.document_id, rid), { recursive: true, force: true });
+  private async forgetSegments(owner: string, rid: string, list: string[]): Promise<void> {
+    await this.db.tx(async (q) => {
+      await this.recordingRow(q, owner, rid, true);
+      const rows = await q.query(`DELETE FROM reader.segments WHERE recording_id = $1 AND key IN (SELECT json_array_elements_text($2::json)) RETURNING key, size`,
+        [rid, JSON.stringify(list)]);
+      const bytes = rows.reduce((n, r) => n + r.size, 0);
+      await q.query('UPDATE reader.recordings SET stored = stored - $2, bytes = bytes - $3 WHERE id = $1', [rid, rows.length, bytes]);
+      await this.addStorage(q, owner, -bytes);
+      await this.queueDeletions(q, rows.map((r) => keys.segment(owner, rid, r.key)));
+    });
+    this.deleted();
+  }
+
+  async removeRecording(owner: string, rid: string): Promise<void> {
+    await this.db.tx(async (q) => {
+      const r = await this.recordingRow(q, owner, rid, true);
+      await q.query('DELETE FROM reader.recordings WHERE id = $1', [rid]);
+      await q.query('UPDATE reader.documents SET last_recording_id = NULL WHERE owner_id = $1 AND last_recording_id = $2', [owner, rid]);
+      await this.addStorage(q, owner, -r.bytes);
+      await this.queueDeletions(q, [keys.recording(owner, rid)]);
+    });
+    this.deleted();
+  }
+
+  /* --------------------------------------------------------------- account */
+
+  async me(owner: string) {
+    const u = (await this.db.query('SELECT storage_used FROM reader.users WHERE id = $1', [owner]))[0];
+    const ent = await this.db.query('SELECT feature, quota, expires_at FROM reader.entitlements WHERE user_id = $1 AND (expires_at IS NULL OR expires_at > $2) ORDER BY feature',
+      [owner, this.now()]);
+    return {
+      id: owner,
+      storeFiles: await this.policy.storeFiles(this.db, owner),
+      storage: { used: u?.storage_used ?? 0, quota: await this.policy.quota(this.db, owner) },
+      entitlements: ent.map((e) => ({ feature: e.feature as string, quota: e.quota ?? null, expiresAt: e.expires_at ?? null })),
+    };
+  }
+
+  async settings(owner: string): Promise<{ settings: unknown; updatedAt: number } | null> {
+    const r = (await this.db.query('SELECT settings, updated_at FROM reader.settings WHERE user_id = $1', [owner]))[0];
+    return r ? { settings: r.settings, updatedAt: r.updated_at } : null;
+  }
+
+  async saveSettings(owner: string, settings: unknown): Promise<{ updatedAt: number }> {
+    const at = this.now();
+    await this.db.query(`INSERT INTO reader.settings (user_id, settings, updated_at) VALUES ($1, $2::json, $3)
+      ON CONFLICT (user_id) DO UPDATE SET settings = excluded.settings, updated_at = excluded.updated_at`, [owner, JSON.stringify(settings), at]);
+    return { updatedAt: at };
+  }
+
+  /** Everything the account holds, as JSON (files and segments stay in the blob store). */
+  async exportAll(owner: string) {
+    const docs = await this.list(owner);
+    const cleanups = await this.db.query(`SELECT ${CLEANUP_COLS}, map FROM reader.cleanups WHERE owner_id = $1`, [owner]);
+    const companions = await this.db.query('SELECT * FROM reader.companions WHERE owner_id = $1', [owner]);
+    const recordings = await this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE owner_id = $1`, [owner]);
+    return {
+      exportedAt: this.now(),
+      documents: docs,
+      cleanups: cleanups.map((r) => ({ ...cleanupInfo(r), map: r.map ?? null })),
+      companions: companions.map((r) => ({ ...companionInfo(r), body: r.body })),
+      recordings: recordings.map((r) => ({ ...recordingInfo(r), meta: r.meta ?? null })),
+      settings: (await this.settings(owner))?.settings ?? null,
+    };
+  }
+
+  /** Delete the account and everything it holds. */
+  async removeAccount(owner: string): Promise<void> {
+    await this.db.tx(async (q) => {
+      await this.queueDeletions(q, [keys.owner(owner)]);
+      await q.query('DELETE FROM reader.users WHERE id = $1', [owner]);
+    });
+    this.known.delete(owner);
+    this.deleted();
   }
 }
+
+const mb = (n: number) => `${Math.round(n / 1e6)} MB`;

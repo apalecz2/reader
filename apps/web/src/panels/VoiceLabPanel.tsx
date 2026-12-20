@@ -56,20 +56,26 @@ function ConfigEditor({ value, onChange, label }: { value: LabConfig; onChange(c
   return (
     <div className="lab-config">
       {label && <div className="lab-config-label">{label}</div>}
-      <Select value={value.engine} aria-label="Voice engine" onChange={(e) => onChange({ ...value, engine: e.target.value, voice: '' })}>
-        <option value="auto">Automatic</option>
-        {voiceEngines().map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
-      </Select>
-      <Select value={value.voice} aria-label="Voice" onChange={(e) => onChange({ ...value, voice: e.target.value })}>
-        <option value="">{kokoro ? `Default (${kokoroVoiceLabel('am_eric')})` : 'Automatic'}</option>
-        {value.voice && !voices.some((o) => o.id === value.voice) && <option value={value.voice}>{kokoro ? kokoroVoiceLabel(value.voice) : value.voice}</option>}
-        {voices.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </Select>
-      {kokoro && (
-        <Select value={split?.id ?? ''} aria-label="Speed-up" onChange={(e) => onChange({ ...value, ...(SPLITS.find((s) => s.id === e.target.value)?.split ?? DEFAULT_SPLIT) })}>
-          {!split && <option value="">Custom</option>}
-          {SPLITS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+      <label className="field inline"><span>Type</span>
+        <Select value={value.engine} aria-label="Voice type" onChange={(e) => onChange({ ...value, engine: e.target.value, voice: '' })}>
+          <option value="auto">Automatic</option>
+          {voiceEngines().map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
         </Select>
+      </label>
+      <label className="field inline"><span>Voice</span>
+        <Select value={value.voice} aria-label="Voice" onChange={(e) => onChange({ ...value, voice: e.target.value })}>
+          <option value="">{kokoro ? `Default (${kokoroVoiceLabel('am_eric')})` : 'Automatic'}</option>
+          {value.voice && !voices.some((o) => o.id === value.voice) && <option value={value.voice}>{kokoro ? kokoroVoiceLabel(value.voice) : value.voice}</option>}
+          {voices.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </Select>
+      </label>
+      {kokoro && (
+        <label className="field inline"><span>Speed-up</span>
+          <Select value={split?.id ?? ''} aria-label="Speed-up" onChange={(e) => onChange({ ...value, ...(SPLITS.find((s) => s.id === e.target.value)?.split ?? DEFAULT_SPLIT) })}>
+            {!split && <option value="">Custom</option>}
+            {SPLITS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </Select>
+        </label>
       )}
       {kokoro && (
         <label className="lab-inline">Pauses ×{value.pauseScale.toFixed(1)}
@@ -175,16 +181,16 @@ function Calibrate() {
     return (
       <div className="lab-body">
         <p className="lab-intro">Find the fastest pace you can follow.</p>
-        <Details><p className="lab-intro">You’ll hear short passages at rising speeds and answer a question or type back the last sentence after each. It stops after two misses in a row; the fastest pace you still followed is your ceiling.</p></Details>
+        <Details><p className="lab-intro">You’ll hear short passages at rising speeds and answer a question or type back the last sentence after each. It stops after two misses in a row; the fastest pace you still followed is your top speed.</p></Details>
         <div className="lab-row">
-          <label className="field"><span>Mode</span>
+          <label className="field inline"><span>Mode</span>
             <Select value={modality} onChange={(e) => setModality(e.target.value as LabModality)}>
               <option value="listen">Listen (no text)</option>
               <option value="both">Listen and read</option>
               <option value="read">Read silently</option>
             </Select>
           </label>
-          <label className="field"><span>Check</span>
+          <label className="field inline"><span>Check</span>
             <Select value={check} onChange={(e) => setCheck(e.target.value as typeof check)}>
               <option value="both">Question + type it back</option>
               <option value="recall">Question only</option>
@@ -194,11 +200,11 @@ function Calibrate() {
         </div>
         {modality !== 'read' && <ConfigEditor value={config} onChange={setConfig} />}
         <div className="lab-row">
-          <label className="field"><span>Start</span><span className="field-ctl"><input type="number" min={100} max={1500} step={25} value={startWpm} onChange={(e) => setStartWpm(+e.target.value || 250)} /> wpm</span></label>
-          <label className="field"><span>Step</span><span className="field-ctl"><input type="number" min={25} max={200} step={25} value={stepWpm} onChange={(e) => setStepWpm(+e.target.value || 75)} /> wpm</span></label>
-          <label className="field"><span>Pass at</span><span className="field-ctl"><input type="number" min={40} max={100} step={5} value={Math.round(threshold * 100)} onChange={(e) => setThreshold((+e.target.value || 70) / 100)} /> %</span></label>
+          <label className="field"><span>Start at</span><span className="field-ctl"><input type="number" min={100} max={1500} step={25} value={startWpm} onChange={(e) => setStartWpm(+e.target.value || 250)} /> wpm</span></label>
+          <label className="field"><span>Speed up by</span><span className="field-ctl"><input type="number" min={25} max={200} step={25} value={stepWpm} onChange={(e) => setStepWpm(+e.target.value || 75)} /> wpm</span></label>
+          <label className="field"><span>Passing score</span><span className="field-ctl"><input type="number" min={40} max={100} step={5} value={Math.round(threshold * 100)} onChange={(e) => setThreshold((+e.target.value || 70) / 100)} /> %</span></label>
         </div>
-        <button className="btn primary" onClick={start}>Start calibration</button>
+        <button className="btn primary" onClick={start}>Start the test</button>
       </div>
     );
   }
@@ -210,12 +216,12 @@ function Calibrate() {
     const ceiling = ceilingWpm(st.points, threshold);
     return (
       <div className="lab-body">
-        <h4>{ceiling ? `Your ceiling: ${ceiling} wpm` : 'Below the starting pace'}</h4>
+        <h4>{ceiling ? `Your top speed: ${ceiling} wpm` : 'Below the starting pace'}</h4>
         <p className="lab-intro">{ceiling ? `A comfortable everyday pace is about ${comfortableWpm(ceiling)} wpm. ` : `Try again from a slower start. `}Saved to your profile.</p>
         <PointsTable points={st.points} threshold={threshold} />
         <div className="lab-row">
           {ceiling && <button className="btn primary" onClick={() => applyConfig(cfg, comfortableWpm(ceiling))}>Use {comfortableWpm(ceiling)} wpm{cfg.engine ? ' with this voice' : ''}</button>}
-          <button className="btn" onClick={() => setSt(null)}>New run</button>
+          <button className="btn" onClick={() => setSt(null)}>Test again</button>
         </div>
       </div>
     );
@@ -370,10 +376,10 @@ function Profile() {
   const bands = bandPicks(profile, voices);
   return (
     <div className="lab-body">
-      {recs.length === 0 && <p className="lab-intro">No results yet. Until you calibrate, these suggestions come from our built-in voice tests.</p>}
+      {recs.length === 0 && <p className="lab-intro">No results yet. Until you take the speed test, these suggestions come from our built-in voice tests.</p>}
       {recs.map((r) => (
         <div key={r.modality} className="lab-rec">
-          <div><b>{MODALITY[r.modality]}</b>: ceiling <b>{r.ceiling} wpm</b>, comfortable {r.comfortable} wpm</div>
+          <div><b>{MODALITY[r.modality]}</b>: top speed <b>{r.ceiling} wpm</b>, comfortable {r.comfortable} wpm</div>
           <small>{configLabel(r.config)} · best of {r.runs} run{r.runs === 1 ? '' : 's'}</small>
           <div className="lab-row">
             <button className="btn" onClick={() => applyConfig(r.config, r.comfortable)}>Use {r.comfortable} wpm{r.config.engine ? ' and this voice' : ''}</button>
@@ -391,14 +397,14 @@ function Profile() {
         ))}
       </div>
       {profile.runs.length > 0 && <>
-        <h4>Runs</h4>
+        <h4>Past tests</h4>
         <div className="lab-runs">
           {[...profile.runs].reverse().map((r) => (
             <div key={r.id}>
               <span>{new Date(r.at).toLocaleDateString()}</span>
               <span>{MODALITY[r.modality]} · {configLabel(r.config)}</span>
               <b>{r.ceiling ? `${r.ceiling} wpm` : '—'}</b>
-              <button className="icon-btn small" title="Delete run" aria-label="Delete run" onClick={() => deleteRun(r.id)}><Icon name="trash" /></button>
+              <button className="icon-btn small" title="Delete this result" aria-label="Delete this result" onClick={() => deleteRun(r.id)}><Icon name="trash" /></button>
             </div>
           ))}
         </div>
@@ -420,7 +426,7 @@ export function VoiceLabPanel() {
         <div className="panel-nav lab-tabs" role="tablist">
           {(['calibrate', 'compare', 'profile'] as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className={'chip' + (tab === t ? ' on' : '')} onClick={() => { stopLab(); setTab(t); }}>
-              {t === 'calibrate' ? 'Calibrate' : t === 'compare' ? 'Compare' : 'Profile'}
+              {t === 'calibrate' ? 'Speed test' : t === 'compare' ? 'Compare voices' : 'Results'}
             </button>
           ))}
         </div>

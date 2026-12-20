@@ -184,6 +184,7 @@ export class Renderer {
     } catch (err) {
       if (gen !== this.gen) return;
       this.state = 'error';
+      console.error('Recording stopped:', err);
       this.error = String((err as Error)?.message || err);
       this.current = -1;
       this.stopped();
