@@ -96,6 +96,29 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
     await page.locator('.side-resize').dblclick();
   });
 
+  await test.step('folding the Voice view’s Advanced section leaves the original page where it was scrolled', async () => {
+    const scrollTop = () => frame.locator('html').evaluate((el) => el.scrollTop);
+    await page.locator('.activity[aria-label="Voice"]').click();
+    const box = (await page.locator('.book-frame').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 300);
+    await expect(page.locator('.back-pill'), 'browsing, not following the reader').toHaveCount(1);
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+    await page.waitForTimeout(500); // the wheel scroll settles
+    const top0 = await scrollTop();
+    // tall enough for the view to fit folded but not open; real scroll bars (headless hides them) take room
+    const rowWidth = () => page.locator('.voice-panel > section').first().evaluate((el) => el.getBoundingClientRect().width);
+    const row0 = await rowWidth();
+    for (let i = 0; i < 4; i++) {
+      await page.locator('.adv-toggle').click();
+      await page.waitForTimeout(100);
+      expect(await scrollTop(), `after click ${i + 1}`).toBe(top0);
+      expect(await rowWidth(), 'the view’s own content doesn’t shift for its scroll bar').toBe(row0);
+    }
+    await page.locator('.back-pill').click();
+    await page.locator('.activity[aria-label="Chapters"]').click();
+  });
+
   await test.step('which bar spans the window: the side bar’s full height, or the controls bar’s full width', async () => {
     const geo = () => page.evaluate(() => {
       const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();

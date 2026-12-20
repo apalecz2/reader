@@ -19,7 +19,7 @@ export default defineConfig({
     channel: 'chrome',
     headless: true,
     viewport: { width: 1500, height: 900 },
-    launchOptions: { args: ['--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required'] },
+    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required'] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
