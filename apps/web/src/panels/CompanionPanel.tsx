@@ -9,6 +9,7 @@ import { removeCompanion, renameCompanion } from '../library/library';
 import { regenerate, useSummaries } from '../state/companions';
 import { toast, toastError } from '../state/reader';
 import { useSession } from '../state/session';
+import { confirmAction } from '../app/Dialog';
 import { Icon } from './icons';
 
 const KIND_LABEL: Record<CompanionInfo['kind'], string> = { summary: 'Summary', note: 'Note', file: 'Attached file' };
@@ -35,8 +36,8 @@ export function CompanionPanel({ api: panel }: IDockviewPanelProps) {
     if (!t) { setTitle(c.title); return; }
     if (t !== c.title) { setC({ ...c, title: t }); void renameCompanion(docId, c.id, t); }
   };
-  const remove = () => {
-    if (confirm(`Delete “${c.title}”?`)) void removeCompanion(docId, c.id);
+  const remove = async () => {
+    if (await confirmAction({ title: `Delete “${c.title}”?`, action: 'Delete' })) void removeCompanion(docId, c.id);
   };
 
   return (
@@ -49,7 +50,7 @@ export function CompanionPanel({ api: panel }: IDockviewPanelProps) {
         </div>
         <div className="panel-actions">
           {c.kind === 'summary' && <Regenerate c={c} onDone={(body, info) => setC({ ...c, ...info, body })} />}
-          <button className="icon-btn small" title="Delete" aria-label="Delete" onClick={remove}><Icon name="trash" /></button>
+          <button className="icon-btn small" title="Delete" aria-label="Delete" onClick={() => void remove()}><Icon name="trash" /></button>
         </div>
       </div>
       <div className="companion-body">

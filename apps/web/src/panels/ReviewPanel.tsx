@@ -78,6 +78,9 @@ export function ReviewPanel() {
   const clean = useSettings((s) => s.settings.clean);
   const set = useSettings((s) => s.set);
   const [showOpts, setShowOpts] = useState(false);
+  // the setup folds away once there are marks to review; opening or folding it by hand lasts until the next run
+  const [setup, setSetup] = useState<boolean | null>(null);
+  useEffect(() => { if (run.running) setSetup(null); }, [run.running]);
   const details = useDetails();
   const advanced = useSettings((s) => s.settings.reader.advanced);
   const [cost, setCost] = useState<CostEstimate | null>(null);
@@ -155,18 +158,24 @@ export function ReviewPanel() {
   const target = map ? into : 'new';
   const pct = run.total ? Math.round((run.done / run.total) * 100) : null;
 
+  const marked = !!counts && counts.total > counts.orphan;
+  const setupOpen = run.running || (setup ?? (!marked || !!run.error));
+
   const saveState = save === 'saving' ? 'Saving…' : save === 'unsaved' ? 'Not saved yet' : save === 'readonly' ? 'Read-only: your library can’t be reached' : 'Saved';
 
   return (
     <div className="review" ref={rootRef} tabIndex={-1} onKeyDown={onKey}>
       <section className="review-run">
-        <h3 className="sec-title">Clean up this book</h3>
+        <h3 className="sec-title">
+          <button className="adv-toggle" aria-expanded={setupOpen} disabled={run.running} onClick={() => setSetup(!setupOpen)}><Icon name="chevronDown" />Clean up this book</button>
+        </h3>
         <div className="review-note">
           {cleanup
             ? <>Using <b>{cleanup.name}</b> · {saveState}</>
             : 'Nothing cleaned up yet: the book reads as printed.'}
         </div>
 
+        {setupOpen && <>
         <div className="review-field">
           <div className="review-field-head">
             <span className="field-label">What to clean</span>
@@ -241,12 +250,13 @@ export function ReviewPanel() {
             {pct != null && <div className="bar"><i style={{ width: pct + '%' }} /></div>}
           </div>
         )}
+        </>}
         {!run.running && run.msg && <div className="review-note">{run.msg}{details && run.usage?.cost_usd ? ` Cost about $${run.usage.cost_usd.toFixed(2)}.` : ''}</div>}
         {run.error && <div className="review-note warn">The clean-up didn’t finish: {run.error}</div>}
-        <div className="review-note"><button className="btn link" onClick={() => ui.openChatClean()}>Use your own AI chat instead…</button></div>
+        {setupOpen && <div className="review-note"><button className="btn link" onClick={() => ui.openChatClean()}>Use your own AI chat instead…</button></div>}
       </section>
 
-      <section className="review-head">
+      {marked && <section className="review-head">
         <h3 className="sec-title">Review</h3>
         <div className="review-filter" role="radiogroup" aria-label="Show">
           {(['pending', 'accepted', 'rejected', 'all'] as StatusFilter[]).map((s) => (
@@ -260,15 +270,15 @@ export function ReviewPanel() {
           {cats.map(([c, n]) => <option key={c} value={c}>{catLabel(c)} ({n})</option>)}
         </Select>
         <div className="review-bulk">
-          <button className="btn small" disabled={!ids.length} onClick={() => decide(ids, 'accepted')}>Accept {filter.category || filter.status !== 'all' ? 'shown' : 'all'}</button>
+          <button className={'btn wide' + (setupOpen ? '' : ' primary')} disabled={!ids.length} onClick={() => decide(ids, 'accepted')}>Accept all{ids.length ? ` ${ids.length}` : ''}{filter.category ? ' of this kind' : ''}</button>
           <button className="btn small" disabled={!marks.length} onClick={() => decide(marks.filter((m) => m.status !== 'rejected').map((m) => m.id), 'rejected')}>Reject shown</button>
           <button className="btn small" disabled={!map?.canUndo()} onClick={undoClean} title="Undo (u)">Undo</button>
         </div>
-      </section>
+      </section>}
 
       <div className="mark-list">
         {marks.map((m) => <MarkRow key={m.id} m={m} text={textOf(m)} selected={m.id === selected} />)}
-        {!marks.length && map && <div className="panel-empty">{counts?.total ? 'Nothing here.' : 'Nothing marked yet. Press Clean up above.'}</div>}
+        {!marks.length && map && <div className="panel-empty">{marked ? 'Nothing here.' : 'Nothing marked yet. Press Clean up above.'}</div>}
       </div>
 
       <div className="review-foot">

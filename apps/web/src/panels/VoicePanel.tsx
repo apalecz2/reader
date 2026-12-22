@@ -1,6 +1,6 @@
 /* Voice: what the voice is doing, its settings, and tools to manage it. The top-bar voice chip
  * opens it. Sections, plain first, technical last:
- *  - a status card: the voice in use, its state (loading, ready, unloaded), turn it on, load it;
+ *  - a status card: the voice in use, its state (loading, ready, unloaded), load it;
  *  - Voice: on or off, the voice, the quality preset (voiceOptions.tsx);
  *  - Pace: the set and measured pace, and a warning when this device can't keep up;
  *  - Recording: how far ahead of you the book is recorded, and whether listening at your pace
@@ -22,6 +22,7 @@ import {
 import { pauseSaving, startSaving, useSavedSpeech } from '../voice/savedSpeech';
 import { RENDER_LOAD_OPTIONS, useCpuPressure } from '../voice/systemLoad';
 import { VoiceAdvancedOptions, VoiceOptions, VoicePerformance } from './voiceOptions';
+import { confirmAction } from '../app/Dialog';
 import { Icon } from './icons';
 import { activeEngine, describe, LoadBar } from '../voice/voiceStatus';
 import { catchUp, LIVE_MARGIN, makingSpeed, maxListenWpm, recordedAhead } from '../voice/voiceStats';
@@ -72,7 +73,6 @@ function Now({ engine }: { engine: VoiceEngine }) {
       {enabled && kokoro && st.detail && <Details><small>{st.detail}</small></Details>}
       {st.phase === 'loading' && <LoadBar value={st.progress} />}
       <div className="row-btns">
-        {!enabled && <button className="btn primary" onClick={() => player.setVoiceEnabled(true)}>Turn on read aloud</button>}
         {enabled && kokoro && device && st.phase === 'idle' && (
           <button className="btn small" onClick={() => void kokoro.prepare()}>{info?.cached ? 'Load now' : 'Download now (325 MB)'}</button>
         )}
@@ -305,7 +305,7 @@ function Tools({ engine, onStorageChanged }: { engine: VoiceEngine; onStorageCha
   const stored = modelSynths()[0].info().cached;
 
   const deleteModel = async () => {
-    if (!confirm('Delete the downloaded voice (325 MB) from this device? It downloads again the next time the natural voice is needed.')) return;
+    if (!(await confirmAction({ title: 'Delete the downloaded voice (325 MB) from this device?', body: 'It downloads again the next time the natural voice is needed.', action: 'Delete voice' }))) return;
     player.pause();
     const res = await deleteDownloadedModel();
     toast(res === 'deleted' ? 'Voice deleted from this device'

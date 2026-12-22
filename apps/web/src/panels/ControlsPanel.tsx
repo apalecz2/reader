@@ -2,8 +2,9 @@
  * and the Original page. Shown either as the bar pinned under the workspace (the default, no tab
  * header) or as the Controls panel, a page that splits under any other; never both at once. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { IDockviewPanelProps } from 'dockview-react';
-import { avgMultiplier, fmtTime, chapterStarts } from '@reader/core';
+import { avgMultiplier, chapterPosFor, chapterStarts, fmtTime } from '@reader/core';
 import type { PaceInfo } from '@reader/voice';
 import * as player from '../player/player';
 import { useReader } from '../state/reader';
@@ -29,8 +30,16 @@ function Progress() {
     set();
     return useReader.subscribe((s, p) => { if (s.index !== p.index) set(); });
   }, [n]);
+  // the chapter under the pointer, while over the timeline or dragging it
+  const [tip, setTip] = useState<{ left: number; bottom: number; text: string } | null>(null);
+  const point = (e: React.PointerEvent<HTMLInputElement>) => {
+    if (!book) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const at = Math.max(0, Math.min(1, (e.clientX - r.left - 8) / Math.max(1, r.width - 16))); // the thumb's centre stops 8px from each end
+    const label = tocSorted[chapterPosFor(tocSorted, Math.round(at * (n - 1)))]?.entry.label;
+    setTip({ left: Math.max(90, Math.min(window.innerWidth - 90, e.clientX)), bottom: window.innerHeight - r.top + 4, text: `${label ? label + ' · ' : ''}${Math.round(at * 100)}%` });
+  };
   const ticks = book ? book.toc.filter((e) => e.depth === 0 && e.wordIndex > 0) : [];
-  void tocSorted;
   return (
     <div className="progress-wrap">
       <div className="ticks">
@@ -39,7 +48,9 @@ function Progress() {
       <input ref={ref} type="range" className="progress" min={0} max={Math.max(0, n - 1)} step={1} defaultValue={0}
         aria-label="Position in book" disabled={!book}
         onInput={(e) => player.go(+(e.target as HTMLInputElement).value)}
-        onChange={(e) => e.target.blur()} />
+        onChange={(e) => e.target.blur()}
+        onPointerMove={point} onPointerDown={point} onPointerLeave={() => setTip(null)} onPointerUp={(e) => { if (e.pointerType !== 'mouse') setTip(null); }} onPointerCancel={() => setTip(null)} />
+      {tip && createPortal(<div className="progress-tip" aria-hidden style={{ left: tip.left, bottom: tip.bottom }}>{tip.text}</div>, document.body)}
     </div>
   );
 }
@@ -125,28 +136,23 @@ function Controls({ innerRef, actions }: { innerRef?: React.Ref<HTMLDivElement>;
       <div className="control-row">
         <Stats />
         <div className="transport">
-          <button className="icon-btn" title="Previous chapter ([)" aria-label="Previous chapter" onClick={player.prevChapter} disabled={!book}><Icon name="prevCh" /></button>
+          <button className="icon-btn step-chapter" title="Previous chapter ([)" aria-label="Previous chapter" onClick={player.prevChapter} disabled={!book}><Icon name="prevCh" /></button>
           <button className="icon-btn" title="Previous sentence (Shift+←)" aria-label="Previous sentence" onClick={player.prevSentence} disabled={!book}><Icon name="prevSent" /></button>
-          <button className="icon-btn" title="Previous word (←)" aria-label="Previous word" onClick={player.prevWord} disabled={!book}><Icon name="prevWord" /></button>
           <button className="play" title="Play / pause (Space)" aria-label={playing ? 'Pause' : 'Play'} onClick={player.toggle} disabled={!book}>
             <Icon name={playing ? 'pause' : 'play'} />
           </button>
-          <button className="icon-btn" title="Next word (→)" aria-label="Next word" onClick={player.nextWord} disabled={!book}><Icon name="nextWord" /></button>
           <button className="icon-btn" title="Next sentence (Shift+→)" aria-label="Next sentence" onClick={player.nextSentence} disabled={!book}><Icon name="nextSent" /></button>
-          <button className="icon-btn" title="Next chapter (])" aria-label="Next chapter" onClick={player.nextChapter} disabled={!book}><Icon name="nextCh" /></button>
+          <button className="icon-btn step-chapter" title="Next chapter (])" aria-label="Next chapter" onClick={player.nextChapter} disabled={!book}><Icon name="nextCh" /></button>
         </div>
         <div className="wpm">
           <button className={'icon-btn toggle' + (voiceOn ? ' on' : '')} title="Read aloud (V)" aria-label="Read aloud" aria-pressed={voiceOn}
             onClick={() => player.setVoiceEnabled(!voiceOn)}><Icon name="voice" /></button>
-          <button className="icon-btn wpm-step" title="Slower (↓)" aria-label="Slower" onClick={() => player.setWpm(wpm - 25)}><Icon name="minus" /></button>
-          <input type="range" className="wpm-range" min={100} max={1200} step={25} value={wpm} aria-label="Words per minute"
-            style={{ ['--fill' as any]: ((wpm - 100) / 1100) * 100 + '%' }}
-            onChange={(e) => player.setWpm(+e.target.value)} onMouseUp={(e) => (e.target as HTMLElement).blur()} />
-          <button className="icon-btn wpm-step" title="Faster (↑)" aria-label="Faster" onClick={() => player.setWpm(wpm + 25)}><Icon name="plus" /></button>
+          <button className="icon-btn" title="Slower (↓)" aria-label="Slower" onClick={() => player.setWpm(wpm - 25)}><Icon name="minus" /></button>
           <label className="wpm-value">
-            <input type="number" min={50} max={2000} step={25} value={wpm} onChange={(e) => player.setWpm(+e.target.value || wpm)} />
+            <input type="number" min={50} max={2000} step={25} value={wpm} aria-label="Words per minute" onChange={(e) => player.setWpm(+e.target.value || wpm)} />
             <span>wpm</span>
           </label>
+          <button className="icon-btn" title="Faster (↑)" aria-label="Faster" onClick={() => player.setWpm(wpm + 25)}><Icon name="plus" /></button>
           <PaceReadout />
           <OptionsPopover id="pacing" title="Pacing options" place="above"><PacingOptions /></OptionsPopover>
         </div>

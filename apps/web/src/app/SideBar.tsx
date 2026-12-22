@@ -1,12 +1,14 @@
-/* The side bar, VS Code–style: an activity bar of view icons at the far left, and beside it the side
- * bar showing one view at a time (Chapters, Clean-up, Recording, Voice, Voice Lab), resizable, toggled with
- * ⌘/Ctrl+B. Each view lives either here or as a tab in the layout (moved with the buttons in either
- * place, or back here with its icon). Views stay mounted once shown, so switching keeps their state.
- * It slides open and shut (its width); the layout beside it follows. */
+/* The side bar, VS Code–style: an activity bar of labelled icons at the far left (Chapters, Clean-up,
+ * Listen), and beside it the side bar showing one view at a time, resizable, toggled with ⌘/Ctrl+B.
+ * Listen holds three views (Voice, Recording, Voice Lab) as tabs at the side bar's top. Each view lives
+ * either here or as a tab in the layout (moved with the buttons in either place, or back here with its
+ * icon). Views stay mounted once shown, so switching keeps their state.
+ * It slides open and shut (its width); the layout beside it follows. On a phone it's a sheet over the
+ * page, opened from the top bar's menu (MoreSheet). */
 import { useEffect, useRef, useState } from 'react';
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Icon } from '../panels/icons';
-import { PANEL_DEFS, SIDE_COMPONENTS, SIDE_ICONS } from './panels';
+import { PANEL_DEFS, SIDE_COMPONENTS } from './panels';
 import { DetailsToggle } from './settingsUi';
 import { NoticeBell, NoticeList } from './Notifications';
 import { setNoticesOpen, useNotices } from '../state/notify';
@@ -14,11 +16,22 @@ import { Select } from './Select';
 import { attach, newNote, openCompanion, summarize } from '../state/companions';
 import { isSample, useSession } from '../state/session';
 import {
-  activateView, companionPanelId, isSideView, moveToTab, setSideOpen, setSideWidth, showPanel, showSide, SIDE_MIN, SIDE_VIEWS, useWorkspace, type SideViewId,
+  activateView, companionPanelId, isSideView, LISTEN_VIEWS, moveToTab, setSideOpen, setSideWidth, showPanel, showSide, SIDE_MIN, useWorkspace, type SideViewId,
 } from './workspace';
 
 const titleOf = (id: string) => PANEL_DEFS.find((d) => d.id === id)?.title ?? id;
-const KEY_HINT: Partial<Record<SideViewId, string>> = { chapters: ' (T)', lab: ' (L)' };
+const ACTIVITIES: { label: string; icon: string; views: SideViewId[]; hint?: string }[] = [
+  { label: 'Chapters', icon: 'toc', views: ['chapters'], hint: ' (T)' },
+  { label: 'Clean-up', icon: 'clean', views: ['review'] },
+  { label: 'Listen', icon: 'listen', views: LISTEN_VIEWS, hint: ': voice, recording and Voice Lab' },
+];
+
+/** Show a side view, from an icon or tab: leaves the notifications if they're showing. */
+export function openView(id: SideViewId, toggle = false) {
+  const notes = useNotices.getState().open;
+  if (notes) setNoticesOpen(false);
+  if (toggle && !notes) activateView(id); else showSide(id);
+}
 
 export function ActivityBar() {
   const side = useWorkspace((s) => s.side);
@@ -26,14 +39,15 @@ export function ActivityBar() {
   const notes = useNotices((s) => s.open);
   return (
     <nav className="activity-bar" aria-label="Side views">
-      {SIDE_VIEWS.map((id) => {
+      {ACTIVITIES.map(({ label, icon, views, hint = '' }) => {
+        // Listen opens on the view last shown, else its first
+        const id = views.includes(side.view) ? side.view : views[0];
         const shown = !notes && side.open && side.view === id && homes[id] === 'side';
         const inTab = homes[id] === 'tab';
         return (
-          <button key={id} className={'activity' + (shown ? ' on' : '') + (inTab ? ' in-tab' : '')} aria-pressed={shown}
-            title={`${titleOf(id)}${KEY_HINT[id] ?? ''}${inTab ? ' · open as a tab (click to move it here)' : ''}`} aria-label={titleOf(id)}
-            onClick={() => { if (notes) { setNoticesOpen(false); showSide(id); } else activateView(id); }}>
-            <Icon name={SIDE_ICONS[id]} />
+          <button key={label} className={'activity' + (shown ? ' on' : '') + (inTab ? ' in-tab' : '')} aria-pressed={shown}
+            title={`${label}${hint}${inTab ? ' · open as a tab (click to move it here)' : ''}`} onClick={() => openView(id, true)}>
+            <Icon name={icon} /><span>{label}</span>
           </button>
         );
       })}
@@ -53,7 +67,8 @@ export function SideBar({ overlay }: { overlay: boolean }) {
     if (side.open && !mounted.includes(side.view)) setMounted((m) => [...m, side.view]);
   }, [side.open, side.view, mounted]);
   const show = notes || (side.open && homes[side.view] === 'side');
-  const title = notes ? 'Notifications' : titleOf(side.view);
+  const listen = !notes && LISTEN_VIEWS.includes(side.view);
+  const title = notes ? 'Alerts' : listen ? 'Listen' : titleOf(side.view);
   // the shown view mounts in this render, not after it
   const live = [...mounted, ...(show && !mounted.includes(side.view) ? [side.view] : [])].filter((v) => homes[v] === 'side');
 
@@ -79,9 +94,17 @@ export function SideBar({ overlay }: { overlay: boolean }) {
       <div className="side-head">
         <span className="side-title">{title}</span>
         {!notes && <DetailsToggle />}
-        {!notes && <button className="icon-btn small" title="Open as a tab" aria-label="Open as a tab" onClick={() => moveToTab(side.view)}><Icon name="toTab" /></button>}
+        {!notes && <button className="icon-btn small side-to-tab" title="Open as a tab" aria-label="Open as a tab" onClick={() => moveToTab(side.view)}><Icon name="toTab" /></button>}
         <button className="icon-btn small" title="Close side bar (⌘/Ctrl+B)" aria-label="Close side bar" onClick={() => setSideOpen(false)}><Icon name="close" /></button>
       </div>
+      {listen && (
+        <div className="side-tabs" role="group" aria-label="Listen">
+          {LISTEN_VIEWS.map((id) => (
+            <button key={id} className={side.view === id ? 'on' : ''} aria-pressed={side.view === id}
+              title={homes[id] === 'tab' ? 'Open as a tab (click to move it here)' : undefined} onClick={() => openView(id)}>{titleOf(id)}</button>
+          ))}
+        </div>
+      )}
       <div className="side-body">
         {live.map((id) => {
           const C = SIDE_COMPONENTS[id];

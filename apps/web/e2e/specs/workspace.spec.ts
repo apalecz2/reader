@@ -30,11 +30,22 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
     await page.setViewportSize({ width: 600, height: 900 });
     await expect.poll(ws, { message: 'a narrow window gets one tab group' }).toMatchObject({ compact: true, groups: 1, panels: 2 });
     await expect(page.locator('.sidebar.overlay'), 'when narrow, the side bar floats').toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.locator('.top-more').click();
+    await page.locator('.sheet-item', { hasText: 'Chapters' }).click();
+    await expect(page.locator('.sidebar.open .toc-item').first(), 'on a phone, the side views open from the ⋯ sheet').toBeVisible();
+    await page.keyboard.press(`${MOD}+b`);
     await page.setViewportSize({ width: 900, height: 400 });
     await expect.poll(ws, { message: 'a short window (a phone on its side) is compact too' }).toMatchObject({ compact: true, groups: 1 });
     await page.setViewportSize({ width: 1500, height: 900 });
     await expect.poll(ws, { message: 'the full layout comes back when wide' }).toMatchObject({ compact: false, groups: 2 });
     await expect.poll(frameWords).toBe(words0);
+    await expect(page.locator('.sidebar.open'), 'with the side bar as it was').toHaveCount(1);
+    await page.setViewportSize({ width: 880, height: 900 });
+    await expect(page.locator('.sidebar.open'), 'on a tablet it would cover the layout, so it shuts').toHaveCount(0);
+    expect(await ws()).toMatchObject({ compact: false, groups: 2 });
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await expect(page.locator('.sidebar.open'), 'and opens again when there’s room').toHaveCount(1);
     await page.evaluate(() => { for (const p of [...window.__reader.workspace.getState().api.panels]) p.api.close(); });
     await page.locator('.ws-empty').waitFor();
     await page.locator('.ws-empty button', { hasText: 'Reset' }).click();
@@ -52,9 +63,9 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
     expect((await side()).open, '⌘/Ctrl+B closes it').toBe(false);
     await page.keyboard.press(`${MOD}+b`);
     expect(await side(), '⌘/Ctrl+B opens it on the same view').toMatchObject({ open: true, shown: 'chapters' });
-    await page.locator('.activity[aria-label="Clean-up"]').click();
+    await page.locator('.activity', { hasText: 'Clean-up' }).click();
     expect(await side(), 'the activity bar switches the view').toMatchObject({ open: true, shown: 'review' });
-    await page.locator('.activity[aria-label="Clean-up"]').click();
+    await page.locator('.activity', { hasText: 'Clean-up' }).click();
     expect((await side()).open, 'clicking the shown view’s icon closes it').toBe(false);
     await page.keyboard.press('t');
     expect(await side(), 'T shows Chapters there').toMatchObject({ open: true, shown: 'chapters' });
@@ -72,7 +83,7 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
     await expect.poll(side, { message: 'a tab moves back into the side bar' }).toMatchObject({ open: true, shown: 'chapters' });
     expect((await side()).tabs).not.toContain('chapters');
     await page.locator('.side-head button[aria-label="Open as a tab"]').click();
-    await page.locator('.activity[aria-label="Chapters"]').click();
+    await page.locator('.activity', { hasText: 'Chapters' }).click();
     await expect.poll(side, { message: 'a view in a tab comes back with its icon' }).toMatchObject({ open: true, shown: 'chapters' });
     expect((await side()).tabs).not.toContain('chapters');
     // its width animates as it opens: measure once it has settled
@@ -98,7 +109,7 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
 
   await test.step('folding the Voice view’s Advanced section leaves the original page where it was scrolled', async () => {
     const scrollTop = () => frame.locator('html').evaluate((el) => el.scrollTop);
-    await page.locator('.activity[aria-label="Voice"]').click();
+    await page.locator('.activity', { hasText: 'Listen' }).click();
     const box = (await page.locator('.book-frame').boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 300);
@@ -110,13 +121,13 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
     const rowWidth = () => page.locator('.voice-panel > section').first().evaluate((el) => el.getBoundingClientRect().width);
     const row0 = await rowWidth();
     for (let i = 0; i < 4; i++) {
-      await page.locator('.adv-toggle').click();
+      await page.locator('.voice-panel .adv-toggle').click();
       await page.waitForTimeout(100);
       expect(await scrollTop(), `after click ${i + 1}`).toBe(top0);
       expect(await rowWidth(), 'the view’s own content doesn’t shift for its scroll bar').toBe(row0);
     }
     await page.locator('.back-pill').click();
-    await page.locator('.activity[aria-label="Chapters"]').click();
+    await page.locator('.activity', { hasText: 'Chapters' }).click();
   });
 
   await test.step('which bar spans the window: the side bar’s full height, or the controls bar’s full width', async () => {
@@ -162,11 +173,13 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
       await expect.poll(now, { message: `preset ${name}` }).toEqual({ ...w, label: name });
     }
     await app.preset('Read');
-    await page.locator('.activity[aria-label="Recording"]').click();
+    await page.locator('.activity', { hasText: 'Listen' }).click();
+    await page.locator('.side-tabs button', { hasText: 'Recording' }).click();
     await page.keyboard.press(`${MOD}+j`);
     await page.keyboard.press(`${MOD}+Comma`);
-    page.once('dialog', (d) => d.accept('Mine'));
     await page.locator('.settings-modal .btn', { hasText: 'Save current layout as preset' }).click();
+    await page.getByLabel('Preset name').fill('Mine');
+    await page.getByLabel('Preset name').press('Enter');
     await page.keyboard.press('Escape');
     await app.preset('Listen');
     await app.preset('Mine');
@@ -223,6 +236,8 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
         return document.querySelector('.settings-nav button.on')?.textContent === name && top >= 0 && top < 40;
       }, name), { message: `the ${name} section jumps to the top and stays selected` }).toBe(true);
     }
+    for (let i = 0; i < 80; i++) await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest('dialog')), 'Tab never reaches the page behind').toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.locator('.settings-modal')).toHaveCount(0);
     await page.locator('.top-app button[aria-label="Settings"]').click();
@@ -246,5 +261,17 @@ test('workspace: panels, side bar, presets, controls, settings and notifications
     await expect(page.locator('.notice-empty')).toHaveText('Nothing needs your attention');
     await bell.click();
     await expect(bell).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  await test.step('reopening a book with a side view as a tab leaves the page filling the window, not scrolled', async () => {
+    await app.preset('Read');
+    await page.locator('.side-head button[aria-label="Open as a tab"]').click();
+    await page.keyboard.press(']');
+    await page.waitForTimeout(500); // the layout is saved
+    await page.keyboard.press('h');
+    await page.locator('.library-page').waitFor();
+    await app.openBook('E2E Test Book');
+    await expect(page.locator('.toc-item.current')).toHaveCount(1);
+    expect(await page.evaluate(() => ({ top: document.documentElement.scrollTop, past: document.documentElement.scrollHeight - innerHeight }))).toEqual({ top: 0, past: 0 });
   });
 });

@@ -31,7 +31,7 @@ test('library: first run, the sample, adding, finding and removing books', async
 
   await test.step('a book expands into its original file, which downloads', async () => {
     await page.locator('.lib-book .lib-toggle').first().click();
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.lib-book .lib-item .btn', { hasText: 'Download' }).first().click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), app.choose(page.locator('.lib-book .lib-item .menu-btn').first(), 'Download')]);
     expect(dl.suggestedFilename()).toBe('e2e-book.epub');
     expect((await app.docs())[0].fileStored).toBe(true);
   });
@@ -64,14 +64,23 @@ test('library: first run, the sample, adding, finding and removing books', async
     await expect(page.locator('.lib-book')).toHaveCount(2);
   });
 
+  await test.step('clicking a row opens the book; once started, it can be continued from the top', async () => {
+    await page.locator('.lib-book', { hasText: TITLE }).locator('.lib-name').click();
+    await page.waitForFunction((t) => window.__reader.reader.getState().book?.title === t, TITLE, { timeout: 15000 });
+    await app.go(200);
+    await page.keyboard.press('h');
+    await expect(page.locator('.lib-continue h2')).toHaveText(TITLE);
+    await expect(page.locator('.lib-book .lib-name').first(), 'the book read last comes first').toHaveText(TITLE);
+  });
+
   await test.step('removing a book asks first, then deletes it from the server', async () => {
     const row = page.locator('.lib-book', { hasText: TITLE });
     if (!(await row.locator('.lib-details').count())) await row.locator('.lib-toggle').click();
-    page.once('dialog', (d) => d.dismiss());
     await row.locator('.btn', { hasText: 'Remove from library' }).click();
+    await app.confirm(false);
     await expect(page.locator('.lib-book')).toHaveCount(2);
-    page.once('dialog', (d) => d.accept());
     await row.locator('.btn', { hasText: 'Remove from library' }).click();
+    await app.confirm(true);
     await expect(page.locator('.lib-book')).toHaveCount(1);
     const onServer = await page.evaluate(() => fetch('/api/v1/documents').then((r) => r.json()).then((d) => d.documents.map((x: any) => x.title)));
     expect(onServer).not.toContain(TITLE);

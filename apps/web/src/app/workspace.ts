@@ -13,7 +13,7 @@
  *     open panel as a tab in one group, with dragging into splits and floating off. The full
  *     layout is kept and comes back when there's room, with any panels opened or closed meanwhile;
  *   - choosing a preset always applies it, even the active one, so a changed layout can be reset;
- *   - the side views (Chapters, Clean-up, Recording, Voice Lab) each live in one of two places:
+ *   - the side views (Chapters, Clean-up, Voice, Recording, Voice Lab) each live in one of two places:
  *     the side bar left of the workspace (outside the layout, one view at a time, VS Code–style,
  *     toggled with ⌘/Ctrl+B), or as a tab in the layout. Never both; each remembers its place, and its
  *     activity bar icon always brings it to the side bar (from a tab too);
@@ -77,6 +77,8 @@ export interface Preset {
 /** Views that can live in the side bar (or as tabs). */
 export type SideViewId = 'chapters' | 'review' | 'speech' | 'voice' | 'lab';
 export const SIDE_VIEWS: SideViewId[] = ['chapters', 'review', 'speech', 'voice', 'lab'];
+/** The views under the activity bar's one Listen icon: tabs at the top of the side bar. */
+export const LISTEN_VIEWS: SideViewId[] = ['voice', 'speech', 'lab'];
 export const isSideView = (id: string): id is SideViewId => (SIDE_VIEWS as string[]).includes(id);
 export interface SideBarState { open: boolean; view: SideViewId; width: number }
 type Homes = Record<SideViewId, 'side' | 'tab'>;
@@ -369,15 +371,23 @@ function foldIntoOneGroup(api: DockviewApi) {
   });
 }
 
-/** The side bar was open when the layout went compact: it opens again when there's room. */
+/** The side bar was open when the room for it went: it opens again when there's room. */
 let sideWasOpen = false;
+/** The width for the side bar and the layout together, and whether the side bar floated at that width. */
+let room = Infinity;
+let floated = false;
+/** Beside the layout, the open side bar would squeeze it under its panes' minimum widths: it floats over it. */
+export function sideFloats(): boolean {
+  const { api, compact, side } = useWorkspace.getState();
+  return compact || (!!api && room - side.width < api.minimumWidth);
+}
 
 function enterCompact(api: DockviewApi) {
   wideLayout = snapshot(api);
   api.updateOptions({ disableFloatingGroups: true, disableDnd: true });
   // compact, the side bar floats over the page: it waits to be asked for, not open on top of it
   const { side } = useWorkspace.getState();
-  sideWasOpen = side.open;
+  sideWasOpen ||= side.open;
   useWorkspace.setState({ compact: true, side: { ...side, open: false } });
   try { foldIntoOneGroup(api); } catch (e) { console.warn('Compact layout failed', e); }
 }
@@ -406,8 +416,16 @@ function leaveCompact(api: DockviewApi) {
 export function fitToWidth(width: number, height = Infinity) {
   const { api, compact } = useWorkspace.getState();
   if (!api || !width || !height) return;
+  room = width;
   if (!compact && (width < COMPACT_BELOW || height < COMPACT_BELOW_H)) enterCompact(api);
   else if (compact && width >= WIDE_FROM && height >= TALL_FROM) leaveCompact(api);
+  if (useWorkspace.getState().compact) { floated = false; return; }
+  // a tablet: the side bar would cover the page, so it waits to be asked for, as in compact mode
+  const floats = sideFloats();
+  const { side } = useWorkspace.getState();
+  if (floats && !floated && side.open) { sideWasOpen = true; useWorkspace.setState({ side: { ...side, open: false } }); }
+  if (!floats && floated && sideWasOpen) { sideWasOpen = false; if (!side.open) setSideOpen(true); }
+  floated = floats;
 }
 
 /* ------------------------------------------------------------ presets */
@@ -436,6 +454,10 @@ export function applyPreset(name: string) {
   if (p.controls && !api.getPanel('controls')) useWorkspace.setState({ controlsBar: p.controls === 'bar' });
   // the side bar: as the preset has it; side views the layout holds are tabs, the rest live in the side bar
   syncHomes(api, p.sidebar ? (p.sidebar === 'closed' ? null : p.sidebar) : undefined);
+  // unless it would cover the layout: then it's there for when there's room
+  const { side } = useWorkspace.getState();
+  sideWasOpen = p.sidebar ? side.open && sideFloats() : sideWasOpen;
+  if (p.sidebar && side.open && sideWasOpen) useWorkspace.setState({ side: { ...side, open: false } });
   if (compact) {
     // keep the preset as the full layout, show it folded
     wideLayout = snapshot(api);
@@ -455,11 +477,11 @@ export function applyPreset(name: string) {
 /** The preset picker. Choosing the active preset just as it was applied does nothing (re-applying
  *  would only fade the same layout in again); changed in any way, it resets it. */
 export function choosePreset(name: string) {
-  const { api, presets, activePreset, modified, side, controlsBar, compact } = useWorkspace.getState();
+  const { api, presets, activePreset, modified, side, controlsBar } = useWorkspace.getState();
   const p = presets.find((x) => x.name === name);
   const unchanged = !!api?.panels.length && !!p && name === activePreset && !modified
-    // compact, the side bar stays closed until asked for, whatever the preset says
-    && (compact || !p.sidebar || (p.sidebar === 'closed' ? !side.open : side.open && side.view === p.sidebar))
+    // where it would cover the layout, the side bar stays closed until asked for, whatever the preset says
+    && (sideFloats() || !p.sidebar || (p.sidebar === 'closed' ? !side.open : side.open && side.view === p.sidebar))
     && (!p.controls || !!api.getPanel('controls') || controlsBar === (p.controls === 'bar'));
   if (!unchanged) applyPreset(name);
 }
@@ -499,6 +521,7 @@ let sashFrom: string | null = null;
 export function restoreLayout(api: DockviewApi) {
   useWorkspace.setState({ api, compact: false });
   wideLayout = null;
+  floated = sideWasOpen = false;
   let saved: SerializedDockview | null = null;
   try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch { saved = null; }
   if (!loadLayout(api, saved)) {

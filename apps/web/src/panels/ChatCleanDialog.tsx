@@ -13,7 +13,7 @@ import { isSample, useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { Icon } from './icons';
 import { Select } from '../app/Select';
-import { inPopover } from '../app/settingsUi';
+import { Dialog } from '../app/Dialog';
 
 const ACTION_LABEL: Record<ChatAction, string> = { skip: 'Skip', say: 'Speak as', keep: 'Keep' };
 const PRESETS = Object.keys(CHAT_PRESETS) as Exclude<ChatPreset, 'custom'>[];
@@ -54,12 +54,6 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape' && !inPopover(e)) { e.preventDefault(); e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', fn, true);
-    return () => window.removeEventListener('keydown', fn, true);
-  }, [onClose]);
 
   const actions = chat.preset === 'custom' ? chat.actions : CHAT_PRESETS[chat.preset].actions;
   const prefs: ChatPrefs = { preset: chat.preset, actions, instructions: chat.instructions, part };
@@ -102,8 +96,8 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
   const placed = preview?.proposals.length ?? 0;
 
   return (
-    <div className="modal" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal-card chat-card" role="dialog" aria-label="Clean up with your own AI">
+    <Dialog label="Clean up with your own AI" onClose={onClose}>
+      <div className="modal-card chat-card">
         <div className="modal-head">
           <h2>Clean up with your own AI</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close (Esc)"><Icon name="close" /></button>
@@ -224,6 +218,6 @@ export function ChatCleanDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

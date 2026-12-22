@@ -35,9 +35,9 @@ export function NoticeBell() {
   const open = useNotices((s) => s.open);
   const unseen = useNotices((s) => s.unseen);
   return (
-    <button className={'activity notif-btn' + (open ? ' on' : '')} title="Notifications" aria-label="Notifications"
+    <button className={'activity notif-btn' + (open ? ' on' : '')} title="Alerts: problems and background work"
       aria-pressed={open} onClick={() => setNoticesOpen(!open)}>
-      <Icon name="bell" />
+      <Icon name="bell" /><span>Alerts</span>
       {unseen > 0 && <i className="notif-dot" aria-label={`${unseen} new problem${unseen === 1 ? '' : 's'}`} />}
     </button>
   );

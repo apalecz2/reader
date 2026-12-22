@@ -3,29 +3,29 @@
  * there is no search and every row shows.
  *
  * Options popovers: a panel's own settings sit behind a ⚙ button on the panel, the way an editor
- * keeps view options next to the view. One popover is open at a time; others (Settings' "moved
- * to…" links, commands) open one by id with openOptions. */
+ * keeps view options next to the view (Settings has the same controls). One popover is open at a
+ * time; commands open one by id with openOptions. */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { Icon } from '../panels/icons';
 import { useSettings } from '../state/settings';
 
-/** Whether explanations and diagnostic details are shown (Settings › Show explanations; off by default). */
+/** Whether longer explanations and diagnostic details are shown (Settings › Show more detail; off by default). */
 export const useDetails = () => useSettings((s) => s.settings.reader.showDetails);
 export const toggleDetails = () => useSettings.getState().set('reader', { showDetails: !useSettings.getState().settings.reader.showDetails });
 
-/** Explanations and diagnostics: shown only while "Show explanations" is on. */
+/** Longer explanations and diagnostics: shown only while "Show more detail" is on. */
 export function Details({ children }: { children: React.ReactNode }) {
   return useDetails() ? <>{children}</> : null;
 }
 
-/** The ⓘ button that shows or hides explanations everywhere. */
+/** The ⓘ button that shows or hides the longer explanations everywhere. */
 export function DetailsToggle() {
   const on = useDetails();
   return (
     <button className={'icon-btn small' + (on ? ' active' : '')} aria-pressed={on} onClick={toggleDetails}
-      title={on ? 'Hide explanations' : 'Show explanations'} aria-label="Show explanations">
+      title={on ? 'Show less detail' : 'Show more detail'} aria-label="Show more detail">
       <Icon name="info" />
     </button>
   );
@@ -45,26 +45,22 @@ export function Find({ text, children }: { text: string; children: React.ReactNo
   return useMatch(text) ? <>{children}</> : null;
 }
 
-/** A labelled control, the label beside it (or above it, `col`, for sliders). `note` explains it (shown
- *  with explanations on) and `status` reports something the user needs to know now (always shown):
- *  both go under the label and control, so the label stays short enough to share their line. */
+/** A labelled control, the label beside it (or above it, `col`, for sliders). `note` explains it
+ *  in a line and `status` reports something the user needs to know now: both go
+ *  under the label and control, so the label stays short enough to share their line. */
 export function Row({ label, note, status, children, col, keywords = '' }: { label: string; note?: React.ReactNode; status?: React.ReactNode; children: React.ReactNode; col?: boolean; keywords?: string }) {
-  const details = useDetails();
   if (!useMatch(`${label} ${typeof note === 'string' ? note : ''} ${keywords}`)) return null;
   return (
     <label className={'row' + (col ? ' col' : '')}>
       <span>{label}</span>
       {children}
       {status && <small className="row-note">{status}</small>}
-      {details && note && <small className="row-note">{note}</small>}
+      {note && <small className="row-note">{note}</small>}
     </label>
   );
 }
 
 /* ------------------------------------------------------------ popovers */
-/** A key pressed in a dropdown list or options popover: theirs (Escape closes them, not the dialog under them). */
-export const inPopover = (e: Event) => !!(e.target as Element | null)?.closest?.('.select-list, .options-pop');
-
 /** While `active`: a press outside `refs` or Escape calls `onClose` (Escape then focuses refs[0], the
  *  button that opened it). Popovers and dropdown lists share this. */
 export function useDismiss(active: boolean, refs: React.RefObject<HTMLElement | null>[], onClose: () => void) {
@@ -78,6 +74,7 @@ export function useDismiss(active: boolean, refs: React.RefObject<HTMLElement | 
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      e.preventDefault(); // nor does it close the dialog under them
       e.stopPropagation();
       close.current();
       refs[0].current?.focus();

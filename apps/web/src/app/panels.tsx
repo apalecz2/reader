@@ -32,7 +32,6 @@ const wrap = (C: FunctionComponent<IDockviewPanelProps>): FunctionComponent<IDoc
 export const SIDE_COMPONENTS: Record<SideViewId, FunctionComponent> = {
   chapters: ChaptersPanel, review: ReviewPanel, speech: SpeechPanel, voice: VoicePanel, lab: VoiceLabPanel,
 };
-export const SIDE_ICONS: Record<SideViewId, string> = { chapters: 'toc', review: 'clean', speech: 'record', voice: 'gauge', lab: 'lab' };
 
 /** Dockview components: each registered panel, and the one that draws every companion's tab. */
 export const PANEL_COMPONENTS: Record<StaticPanelId | typeof COMPANION_COMPONENT, FunctionComponent<IDockviewPanelProps>> = {

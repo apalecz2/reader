@@ -74,7 +74,7 @@ export function registerAppCommands() {
     { id: 'view.smallerWord', title: 'Smaller word', category: 'View', run: () => setSize(-4) },
     { id: 'view.largerWord', title: 'Larger word', category: 'View', run: () => setSize(4) },
     { id: 'view.fullscreen', title: 'Toggle fullscreen', category: 'View', run: toggleFullscreen },
-    { id: 'view.details', title: 'Show / hide explanations', category: 'View', run: toggleDetails },
+    { id: 'view.details', title: 'Show / hide more detail', category: 'View', run: toggleDetails },
     {
       id: 'view.theme', title: 'Toggle light / dark', category: 'View', run: () => {
         useSettings.getState().set('reader', { theme: isDark(getSettings().reader) ? 'light' : 'dark' });

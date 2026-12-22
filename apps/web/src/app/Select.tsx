@@ -171,7 +171,8 @@ export function Select({ value, onChange, children, icon, className, title, disa
             );
           })}
         </div>,
-        document.body,
+        // inside a modal dialog, everything outside it can't be reached
+        btn.current?.closest('dialog') ?? document.body,
       )}
     </>
   );

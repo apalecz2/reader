@@ -19,6 +19,7 @@ import { renderFocal } from '../reader/fixation';
 import { toast, toastError } from '../state/reader';
 import { getSettings, useSettings } from '../state/settings';
 import { voiceEngines } from '../player/player';
+import { confirmAction } from '../app/Dialog';
 import { Icon } from './icons';
 import { Details } from '../app/settingsUi';
 import { Select } from '../app/Select';
@@ -411,7 +412,7 @@ function Profile() {
       </>}
       {profile.ab.length > 0 && <p className="lab-intro">{profile.ab.length} comparison pick{profile.ab.length === 1 ? '' : 's'} saved.</p>}
       {(profile.runs.length > 0 || profile.ab.length > 0) && (
-        <button className="btn link" onClick={() => { if (confirm('Delete all Voice Lab results on this device?')) clearProfile(); }}>Clear all results</button>
+        <button className="btn link" onClick={() => void confirmAction({ title: 'Delete all Voice Lab results on this device?', action: 'Delete results' }).then((ok) => { if (ok) clearProfile(); })}>Clear all results</button>
       )}
     </div>
   );

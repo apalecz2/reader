@@ -12,6 +12,7 @@ test('clean-up: rules, review, reading with the marks, AI and chat clean-ups', a
     await app.palette('run the rules');
     await page.waitForFunction(() => (window.__reader.clean.getState().map?.counts().pending ?? 0) >= 3, null, { timeout: 10000 });
     expect(await page.evaluate(() => window.__reader.clean.getState().cleanup?.origin)).toBe('rules');
+    await expect(page.locator('.session-pickers .chain-link').first(), 'the top bar links the book to it').toHaveClass(/ on/);
   });
 
   await test.step('the Process layout opens the review; selecting a mark shows it on the page', async () => {
@@ -85,6 +86,8 @@ test('clean-up: rules, review, reading with the marks, AI and chat clean-ups', a
   await test.step('an AI clean runs on the server through claude-runner, into a new clean-up the picker follows', async () => {
     const calls0 = runner.calls.length;
     await page.waitForFunction(() => window.__reader.clean.getState().profiles.some((p: any) => p.id === 'runner-haiku' && p.ready), null, { timeout: 10000 });
+    await expect(page.locator('.review-line'), 'the setup is folded while there are marks to review').toHaveCount(0);
+    await page.locator('.review-run .adv-toggle').click();
     await app.choose(page.locator('.review-line .select[aria-label="AI to use"]'), 'runner-haiku');
     await app.choose(page.locator('.review-line .select[aria-label="Where the marks go"]'), 'new');
     await page.locator('.review-line .btn', { hasText: 'Clean up with AI' }).click();
@@ -116,6 +119,7 @@ test('clean-up: rules, review, reading with the marks, AI and chat clean-ups', a
   });
 
   await test.step('your own AI chat: the prompt follows the options; a pasted reply imports as marks to review', async () => {
+    await page.locator('.review-run .adv-toggle').click();
     await page.locator('.review-note .btn.link', { hasText: 'Use your own AI chat' }).click();
     await page.locator('.chat-card').waitFor({ timeout: 5000 });
     const prompt = () => page.locator('.chat-prompt').innerText();

@@ -27,15 +27,15 @@ test('cloud account: export my data, then delete the account', async ({ page, ap
 
   await test.step('deleting the account asks first; saying no keeps everything', async () => {
     if (!(await item('Delete account').isVisible())) await menu.click();
-    page.once('dialog', (d) => d.dismiss());
     await item('Delete account').click();
+    await app.confirm(false);
     await expect(page.locator('.lib-book')).toHaveCount(1);
   });
 
   await test.step('saying yes deletes it and signs out', async () => {
     if (!(await item('Delete account').isVisible())) await menu.click();
-    page.once('dialog', (d) => d.accept());
     await item('Delete account').click();
+    await app.confirm(true);
     await expect(page.locator('.signin-card h2')).toHaveText('Sign in to your library');
   });
 

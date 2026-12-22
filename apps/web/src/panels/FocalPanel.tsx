@@ -64,15 +64,13 @@ export function FocalPanel() {
   return (
     <div className={'focal' + (playing ? ' playing' : '') + (fixation === 'pivot' ? '' : ' no-pivot') + (view === 'scroll' ? ' scroll-mode' : '')}>
       <div className="focal-head">
-        <div className="focal-titles">
-          <div className="book-title">{book ? book.title || 'Untitled' : 'No book open'}</div>
-          <div className="chapter-title">{book ? chapter || '' : 'Open a book from the Library'}</div>
-        </div>
+        {/* the book's title is in the top bar */}
+        <div className="chapter-title">{book ? chapter || '' : 'No book open. Open one from the Library.'}</div>
         <OptionsPopover id="focal" title="Focal Reader options"><FocalOptions /></OptionsPopover>
       </div>
       <div className="stage">
         {book ? (view === 'scroll' ? <ScrollView /> : <WordDisplay />) : <div className="empty-word"><span>Re</span><b>a</b><span>d</span></div>}
-        {book && <div className="hint">Press <kbd>Space</kbd> to play</div>}
+        {book && <div className="hint"><span className="hint-key">Press <kbd>Space</kbd></span><span className="hint-touch">Tap</span> to play</div>}
       </div>
     </div>
   );

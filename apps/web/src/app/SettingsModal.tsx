@@ -1,18 +1,21 @@
-/* Settings: the app-wide preferences, in an overlay like VS Code's (⌘/Ctrl+,), with a search box
- * and a list of sections. Settings that belong to one thing live with it instead, and Settings
- * points to them (searching for any of them finds the pointer):
- *  - how words are shown: the Focal Reader's ⚙; how the pace flexes: ⚙ by the pace in the controls;
- *  - read aloud: the Voice view; a new recording's voice, speed and quality: Recording;
+/* Settings: every preference in one overlay like VS Code's (⌘/Ctrl+,), with a search box and a list of
+ * sections. How words are shown, how the pace flexes and read aloud are the same controls as in the
+ * Focal Reader's ⚙, the ⚙ by the pace and the Voice view. Still only with what they affect:
+ *  - the voice's technical settings: the Voice view's Advanced section (Settings points to it);
+ *  - a new recording's voice, speed and quality: Recording;
  *  - applying a clean-up and the AI status: Clean-up; the page's colour and text size: Original. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  choosePreset, deletePreset, isPanelOpen, resetLayout, saveCurrentAsPreset, setControlsBar, setFullSpan, showPanel, useWorkspace, type FullSpan,
+  choosePreset, deletePreset, resetLayout, saveCurrentAsPreset, setFullSpan, useWorkspace, type FullSpan,
 } from './workspace';
-import { Find, openOptions, Query, Row, useDetails, inPopover } from './settingsUi';
+import { Find, Query, Row } from './settingsUi';
+import { confirmAction, Dialog } from './Dialog';
 import { customById, customColors, isDark, paletteColors, PALETTES, recordColor, THEME_COLORS, THEMES, undoColor, useColorUndo } from './themes';
 import type { CustomTheme } from '@reader/shared';
 import { toast } from '../state/reader';
 import { useSettings } from '../state/settings';
+import { FocalOptions, PacingOptions } from '../panels/readerOptions';
+import { VoiceOptions } from '../panels/voiceOptions';
 import { scrollToVoiceSettings } from '../panels/VoicePanel';
 import { Icon } from '../panels/icons';
 import { Select } from './Select';
@@ -31,13 +34,13 @@ function SpanRow() {
   );
 }
 
-/** Explanations and diagnostics across the app: off by default; also the ⓘ in the side bar. */
+/** Longer explanations and diagnostics across the app: off by default; also the ⓘ in the side bar. */
 function DetailsRow() {
   const on = useSettings((s) => s.settings.reader.showDetails);
   const set = useSettings((s) => s.set);
   return (
-    <Row label="Show explanations" keywords="help hints notes details tips diagnostics advanced info"
-      note="Short tips under settings. Also the ⓘ button at the top of the side bar.">
+    <Row label="Show more detail" keywords="help hints notes explanations tips diagnostics advanced info"
+      note="Longer explanations and live figures in the side bar. Also the ⓘ button at its top.">
       <input type="checkbox" checked={on} onChange={(e) => set('reader', { showDetails: e.target.checked })} />
     </Row>
   );
@@ -87,32 +90,25 @@ function ThemeRows() {
     const t: CustomTheme = { id: `t${Date.now().toString(36)}`, name, dark, colors: custom ? customColors(custom) : palettes[document.documentElement.dataset.palette ?? 'light'] };
     set('reader', { customThemes: [...list, t], theme: t.id });
   };
-  const remove = () => {
-    if (!custom || !confirm(`Delete the theme “${custom.name || 'Untitled'}”?`)) return;
+  const remove = async () => {
+    if (!custom || !(await confirmAction({ title: `Delete the theme “${custom.name || 'Untitled'}”?`, action: 'Delete theme' }))) return;
     set('reader', { customThemes: list.filter((t) => t.id !== custom.id), theme: custom.dark ? 'dark' : 'light' });
   };
   const colors = custom && customColors(custom);
 
   return (
     <>
-      <Row label="Theme" keywords="colours colors appearance light dark sepia contrast dusk black oled custom palette my themes">
-        <Select value={r.theme} onChange={(e) => (e.target.value === NEW ? create() : set('reader', { theme: e.target.value }))}>
-          <optgroup label="Premade">
-            {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </optgroup>
-          {list.length > 0 && (
-            <optgroup label="Your themes">
-              {list.map((t) => <option key={t.id} value={t.id}>{t.name || 'Untitled'}</option>)}
-            </optgroup>
-          )}
-          <option value={NEW}>New theme from this one…</option>
-        </Select>
-      </Row>
-      {!custom || !colors ? (
-        <Find text="customize theme colours colors custom new my themes">
-          <div className="row-btns"><button className="btn" onClick={create}>Customize these colours…</button></div>
-        </Find>
-      ) : (
+      <Find text="theme colours colors appearance light dark sepia contrast dusk black oled custom palette my new themes customize">
+        <div className="row col stack">
+          <span id="theme-label">Theme</span>
+          <div className="theme-grid" role="group" aria-labelledby="theme-label">
+            {THEMES.map((t) => <Swatch key={t.id} name={t.name} on={r.theme === t.id} colors={palettes[t.id] ?? palettes.light} other={t.id === 'system' ? palettes.dark : undefined} onClick={() => set('reader', { theme: t.id })} />)}
+            {list.map((t) => <Swatch key={t.id} name={t.name || 'Untitled'} on={r.theme === t.id} colors={{ ...palettes[t.dark ? 'dark' : 'light'], ...t.colors }} onClick={() => set('reader', { theme: t.id })} />)}
+            <button className="swatch new" title="Make your own, starting from the colours in use" onClick={create}><span className="swatch-show"><Icon name="plus" /></span>New theme</button>
+          </div>
+        </div>
+      </Find>
+      {custom && colors && (
         <>
           <Row label="Name" keywords="custom theme rename">
             <input type="text" value={custom.name} placeholder="Untitled" maxLength={60} onChange={(e) => update({ name: e.target.value })} />
@@ -142,7 +138,7 @@ function ThemeRows() {
                 {PALETTES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </Select>
               <button className="btn" onClick={create}>Duplicate</button>
-              <button className="btn" onClick={remove}>Delete theme</button>
+              <button className="btn" onClick={() => void remove()}>Delete theme</button>
             </div>
           </Find>
         </>
@@ -151,8 +147,41 @@ function ThemeRows() {
   );
 }
 
-/** The theme menu's entry that makes a new theme. */
-const NEW = '\u0000new';
+/** A theme to pick, drawn in its own colours. `other`: the second half's (Match system: light and dark). */
+function Swatch({ name, on, colors, other, onClick }: { name: string; on: boolean; colors: Record<string, string>; other?: Record<string, string>; onClick: () => void }) {
+  return (
+    <button className={'swatch' + (on ? ' on' : '')} aria-pressed={on} onClick={onClick}>
+      <span className="swatch-show" aria-hidden>
+        {[colors, ...(other ? [other] : [])].map((c, i) => (
+          <span key={i} style={{ background: c.bg, color: c.text }}>A<b style={{ color: c.accent }}>a</b></span>
+        ))}
+      </span>
+      {name}
+    </button>
+  );
+}
+
+/** The button that saves the layout; pressing it asks for a name in its place. */
+function SavePreset() {
+  const active = useWorkspace((s) => s.presets.find((p) => p.name === s.activePreset && !p.builtIn)?.name);
+  const [name, setName] = useState<string | null>(null);
+  if (name === null) return <button className="btn" onClick={() => setName(active ?? 'My layout')}>Save current layout as preset…</button>;
+  const save = () => {
+    const n = name.trim();
+    if (!n) return;
+    saveCurrentAsPreset(n);
+    toast(`Saved preset “${n}”`, 1400);
+    setName(null);
+  };
+  return (
+    <form className="preset-name" onSubmit={(e) => { e.preventDefault(); save(); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setName(null); } }}>
+      <input type="text" autoFocus aria-label="Preset name" value={name} maxLength={60} onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} />
+      <button className="btn primary" type="submit" disabled={!name.trim()}>Save</button>
+      <button className="btn" type="button" onClick={() => setName(null)}>Cancel</button>
+    </form>
+  );
+}
 
 const SECTIONS = [
   ['appearance', 'Appearance'], ['reading', 'Reading'], ['voice', 'Read aloud'], ['workspace', 'Workspace'], ['advanced', 'Advanced'],
@@ -164,11 +193,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 /** A pointer to settings that live with what they change: found by searching for any of them. */
 function MovedTo({ label, note, keywords, action, go }: { label: string; note: string; keywords: string; action: string; go: () => void }) {
-  const details = useDetails();
   return (
     <Find text={`${label} ${note} ${keywords}`}>
       <div className="row col stack moved-to">
-        <span>{label}{details && <small>{note}</small>}</span>
+        <span>{label}<small>{note}</small></span>
         <div className="row-btns"><button className="btn" onClick={go}>{action}</button></div>
       </div>
     </Find>
@@ -179,12 +207,6 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const presets = useWorkspace((s) => s.presets);
   const active = useWorkspace((s) => s.activePreset);
 
-  const focal = () => { onClose(); showPanel('focal'); openOptions('focal'); };
-  const pacing = () => {
-    onClose();
-    if (!isPanelOpen('controls')) setControlsBar(true);
-    openOptions('pacing');
-  };
   const voice = () => { onClose(); scrollToVoiceSettings(); };
 
   return (
@@ -195,22 +217,18 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
       </Section>
 
       <Section id="reading" title="Reading">
-        <MovedTo label="Focal Reader options" action="Open Focal Reader options" go={focal}
-          note="View, word style, words at a time, size and typeface. On the Focal Reader, under ⚙."
-          keywords="view guided scroll rsvp word style focus letter pivot bold plain chunks words at a time commas phrase size typeface font serif sans mono dyslexic" />
-        <MovedTo label="Pacing options" action="Open pacing options" go={pacing}
-          note="Smart pauses, slow start, speed training and keeping the screen awake. Under ⚙ next to the pace."
-          keywords="smart pauses punctuation long words rare words rarity slow start ease ramp speed training wpm keep screen awake wake lock" />
+        <FocalOptions />
+        <PacingOptions />
       </Section>
 
       <Section id="voice" title="Read aloud">
-        <MovedTo label="Voice settings" action="Open voice settings" go={voice}
-          note="Voice, speed, pauses, sync and performance. In the Voice view."
-          keywords="read aloud natural voice kokoro engine speed-up split pauses sentences sync bluetooth auto-match pace memory unload idle cpu threads recording pace gentle balanced full busy load gpu reset troubleshooting log" />
+        <VoiceOptions />
+        <MovedTo label="Advanced voice settings" action="Open the Voice view" go={voice}
+          note="Engine, speed-up, pauses, sync, memory and troubleshooting."
+          keywords="natural voice kokoro split sentences bluetooth auto-match pace unload idle cpu threads recording pace gentle balanced full busy load gpu reset log performance" />
       </Section>
 
       <Section id="workspace" title="Workspace">
-        <SpanRow />
         <Find text="workspace layout presets save reset delete">
         <div className="preset-list">
           {presets.map((p) => (
@@ -221,10 +239,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="row-btns">
-          <button className="btn" onClick={() => {
-            const name = prompt('Name this layout preset:', active && !presets.find((p) => p.name === active)?.builtIn ? active : 'My layout');
-            if (name) { saveCurrentAsPreset(name); toast(`Saved preset “${name}”`, 1400); }
-          }}>Save current layout as preset…</button>
+          <SavePreset />
           <button className="btn" onClick={resetLayout}>Reset layout</button>
         </div>
         </Find>
@@ -232,6 +247,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
 
       <Section id="advanced" title="Advanced">
         <AdvancedRow />
+        <SpanRow />
       </Section>
     </>
   );
@@ -263,17 +279,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   }, [query]);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !inPopover(e)) {
-        e.preventDefault(); e.stopPropagation();
-        if (query && document.activeElement === inputRef.current) setQuery(''); else onClose();
-      }
-    };
-    window.addEventListener('keydown', fn, true);
-    return () => window.removeEventListener('keydown', fn, true);
-  }, [onClose, query]);
-
   // which sections have anything left after the search (the list hides the empty ones); before
   // paint, so the list never lags the results
   useLayoutEffect(() => {
@@ -300,8 +305,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="modal settings-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
+    <Dialog label="Settings" className="settings-overlay" onClose={onClose}
+      onEscape={() => { if (query && document.activeElement === inputRef.current) setQuery(''); else onClose(); }}>
+      <div className="settings-modal">
         <div className="settings-top">
           <Icon name="settings" />
           <input ref={inputRef} type="search" placeholder="Search settings" aria-label="Search settings" value={query} spellCheck={false}
@@ -321,6 +327,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

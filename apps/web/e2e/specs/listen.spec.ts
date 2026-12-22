@@ -30,7 +30,7 @@ test('listen: read aloud with a browser voice, and a voice server that isn’t r
 
   await test.step('the Voice view shows the voice in use, and offers to look for a natural voice', async () => {
     await app.setVoice({ engine: 'browser', enabled: true });
-    await page.locator('.activity[aria-label="Voice"]').click();
+    await page.locator('.activity', { hasText: 'Listen' }).click();
     const view = page.locator('.sidebar.open [data-view="voice"]:not([hidden])');
     await expect(view).toHaveCount(1);
     await expect(view.locator('.vp-state')).toBeVisible();

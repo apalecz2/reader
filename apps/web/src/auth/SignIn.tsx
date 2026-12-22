@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api, why } from '../library/api';
 import { useLibrary } from '../library/library';
+import { confirmAction } from '../app/Dialog';
 import { toast, toastError } from '../state/reader';
 import { OAUTH, signInWithEmail, signInWithProvider, signOut, useAuth } from './auth';
 
@@ -74,7 +75,7 @@ export function AccountMenu() {
     } catch (e) { toastError(`Couldn’t export your data: ${why(e)}`, 4000); }
   };
   const remove = async () => {
-    if (!confirm('Delete your account?\n\nYour library, clean-ups, notes, recordings and settings are deleted from the server. This can’t be undone.')) return;
+    if (!(await confirmAction({ title: 'Delete your account?', body: 'Your library, clean-ups, notes, recordings and settings are deleted from the server. This can’t be undone.', action: 'Delete account' }))) return;
     try { await api.removeAccount(); toast('Account deleted', 2500); await signOut(); } catch (e) { toastError(`Couldn’t delete the account: ${why(e)}`, 5000); }
   };
 

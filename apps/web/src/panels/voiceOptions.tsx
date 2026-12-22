@@ -1,5 +1,5 @@
 /* Read-aloud settings, in the Voice view:
- *  - VoiceOptions: on or off, the quality preset, the voice;
+ *  - VoiceOptions (in Settings too): on or off, the quality preset, the voice;
  *  - VoiceAdvancedOptions (the Advanced section): the engine, how speed is split, pauses, sync, auto-match;
  *  - VoicePerformance (the Advanced section): what the voice may take from the device (memory, CPU
  *    threads, how hard recording works, pass length). */
@@ -40,16 +40,16 @@ export function VoiceOptions() {
 
   return (
     <>
-      <Row label="Read aloud" note="The voice sets the pace, and the words follow it.">
+      <Row label="Read aloud" keywords="natural voice speech listen" note="The voice sets the pace, and the words follow it.">
         <input type="checkbox" checked={v.enabled} onChange={(e) => player.setVoiceEnabled(e.target.checked)} />
       </Row>
-      <Row label="Voice">
+      <Row label="Voice" keywords="read aloud natural kokoro">
         <Select value={voices.some((o) => o.id === voiceValue) ? voiceValue : ''} onChange={(e) => setVoice({ [voiceKey]: e.target.value })}>
           <option value="">{kokoro ? 'Default' : 'Automatic'}</option>
           {voices.map((o) => <option key={o.id} value={o.id}>{o.label}{kokoro && clear.has(o.id) ? ' · clear at speed' : ''}</option>)}
         </Select>
       </Row>
-      <Row label="Quality" note={preset?.note ?? 'Your own mix of the advanced settings.'}>
+      <Row label="Quality" keywords="read aloud voice performance balanced" note={preset?.note ?? 'Your own mix of the advanced settings.'}>
         <Select value={preset?.id ?? ''} aria-label="Voice quality" onChange={(e) => { const p = VOICE_PRESETS.find((x) => x.id === e.target.value); if (p) setVoice(p.set); }}>
           {!preset && <option value="">Custom</option>}
           {VOICE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}

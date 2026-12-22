@@ -17,7 +17,15 @@ test('reading: an EPUB, from the first word through the reading options', async 
     expect((await app.state()).words).toBeGreaterThan(100);
     expect(await app.word()).toBe('Alpha');
     await expect(page.locator('.sidebar .toc-item')).toHaveCount(3);
-    await expect(page.locator('.session-pickers .select[aria-label="Clean-up"]')).toHaveAttribute('data-value', '');
+    await expect(page.locator('.session-pickers .chain-link.on')).toHaveCount(0);
+  });
+
+  await test.step('the top bar offers to add a clean-up and a recording, each opening its view', async () => {
+    await page.locator('.session-pickers .btn', { hasText: 'Add clean-up' }).click();
+    await expect(page.locator('.sidebar.open [data-view="review"]:not([hidden])')).toHaveCount(1);
+    await page.locator('.session-pickers .btn', { hasText: 'Add recording' }).click();
+    await expect(page.locator('.speech h3', { hasText: 'New recording' })).toBeVisible();
+    await page.locator('.activity', { hasText: 'Chapters' }).click();
   });
 
   await test.step('the original page highlights the current word', async () => {

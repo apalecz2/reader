@@ -157,6 +157,11 @@ export function helpers(page: Page) {
       await page.locator('.palette input').fill(text);
       await page.keyboard.press('Enter');
     },
+    /** Answer the app's own question (app/Dialog.tsx's confirmAction). */
+    async confirm(yes: boolean) {
+      await page.locator('.confirm .btn' + (yes ? '.destructive' : ':not(.destructive)')).click();
+      await expect(page.locator('.confirm')).toHaveCount(0);
+    },
     preset: (name: string) => h.choose(page.locator('.preset-picker .select'), name),
     frame: () => page.frameLocator('.book-frame'),
     /** Add a book on the Library page, through its file picker. */

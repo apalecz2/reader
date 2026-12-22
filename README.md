@@ -71,29 +71,34 @@ Set `CLAUDE_RUNNER_URL` / `CLAUDE_RUNNER_KEY` for AI clean-up; without them the 
 ### Workspace
 
 Presets: **Read**, **Listen**, **Browse**, **Process** and **Lab**; save your own from Settings. Panels:
-Focal Reader, Original (the real page), Controls, and the side views Chapters, Clean-up, Recording, Voice
-and Voice Lab, which live in the side bar (⌘/Ctrl+B) or as tabs. The controls bar (⌘/Ctrl+J) holds the
-timeline, transport and pace. `?` lists the keys.
+Focal Reader, Original (the real page), Controls, and the side views: Chapters, Clean-up, and Listen (Voice,
+Recording and Voice Lab), which live in the side bar (⌘/Ctrl+B) or as tabs. The controls bar (⌘/Ctrl+J)
+holds the timeline (point at it to see the chapter), transport and pace. The layout menu in the top bar
+switches presets and shows or hides both bars. `?` lists the keys.
 
-Settings live with what they affect: how words are shown in the Focal Reader's ⚙, how the pace flexes in
-the ⚙ by the pace, read aloud in the Voice view, a recording's voice and quality in Recording, the page's
-colour and size in Original. The Settings overlay holds the app-wide rest (layout, themes including custom
-ones) and finds any of the others by search.
+On a tablet the side bar stays shut until opened, so it doesn't cover the page. On a phone the page has the
+whole screen, with play, sentence steps and speed below it; the ⋯ menu holds everything else.
+
+Settings has the app-wide preferences (themes, including your own; layout presets) and the reading, pacing
+and read-aloud options, which are also in the Focal Reader's ⚙, the ⚙ by the pace and the Voice view. The
+voice's technical settings are in the Voice view, a recording's voice and quality in Recording, and the
+page's colour and size in Original.
 
 ### Library
 
 A book has any number of **clean-ups** and **recordings**; each recording
-belongs to one clean-up or none. Pick them on the book's card or in the top bar. The workspace opens
+belongs to one clean-up or none. What you read is always the three together, so the top bar
+shows them linked (book, clean-up, recording): pick or add either there, or from the book's details in the
+Library. The workspace opens
 `/read/<book>?c=<clean-up>&r=<recording>` (ids are 8 random letters and digits, so links stay short and
 bookmarkable), and choices and position are kept on the server. Devices cache
 what they've opened; with the server unreachable, cached books open read-only.
 
 ### Clean-up (skips and rewordings)
 
-Adding a book runs the free rules (page numbers, URLs, note markers, abbreviations) and saves a "Rules"
-clean-up. In the Clean-up panel:
+A new book reads as printed until you clean it up. In the Clean-up panel:
 
-- **Clean up with AI** (pick an AI profile; **Clean up** alone runs the free rules) runs the `skip-clean` task as a server job (`POST /api/v1/jobs`), streaming progress.
+- **Clean up with AI** (pick an AI profile; **Clean up** alone runs the free rules: page numbers, URLs, note markers, abbreviations) runs the `skip-clean` task as a server job (`POST /api/v1/jobs`), streaming progress.
 - **Any AI chat** (*Use your own AI chat instead…*): paste the prompt into any AI with the file
   attached, paste its reply back, and its quoted spans become marks.
 - Presets: **Trim clutter** (default: skip what isn't flowing text, reword little) or **Read aloud in full**
@@ -103,9 +108,9 @@ Proposals arrive as pending marks (struck through or underlined on the page). Ac
 category or all, with undo; edit "Spoken as". Reading and read-aloud use only accepted marks. Saves go to
 the server as you edit; marks re-anchor if the text moves.
 
-Explanatory notes and diagnostics (voice speed tables, device stats, recording forecasts, token counts,
-the speech log and the blocks export) are hidden by default: **Show explanations** in Settings, the ⓘ at
-the top of the side bar, or the command palette turns them on.
+Longer explanations and live figures are hidden by default: **Show more detail** in Settings, the ⓘ at the
+top of the side bar, or the command palette turns them on. **Show advanced options** in Settings adds the
+technical tools (the voice's Advanced section, the blocks export).
 
 #### AI through claude-runner
 

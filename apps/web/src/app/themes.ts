@@ -60,6 +60,16 @@ export function paletteColors(id: string): Record<string, string> {
 /** Every colour of a custom theme: its own, the rest from its base. */
 export const customColors = (t: CustomTheme) => ({ ...paletteColors(t.dark ? 'dark' : 'light'), ...t.colors });
 
+/** WCAG relative luminance of #rrggbb. */
+const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/** The text colour on an accent fill: white where it reads well, else near-black. */
+export const onAccent = (accent: string) => (contrast('#ffffff', accent) >= 4.5 ? '#ffffff' : '#160c0a');
+
 /** Applies the theme to <html>; returns whether its base is dark. */
 export function useTheme(): boolean {
   const theme = useSettings((s) => s.settings.reader.theme);
@@ -83,6 +93,7 @@ export function useTheme(): boolean {
       const v = custom?.colors[k];
       if (v) root.style.setProperty(`--${k}`, v); else root.style.removeProperty(`--${k}`);
     }
+    root.style.setProperty('--on-accent', onAccent(getComputedStyle(root).getPropertyValue('--accent').trim()));
   }, [dark, palette, custom]);
   return dark;
 }
