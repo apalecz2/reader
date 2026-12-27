@@ -83,7 +83,7 @@ The runtime service account needs `roles/secretmanager.secretAccessor`.
 
 GitHub repository **variables**: `GCP_PROJECT`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`,
 `API_URL`, `APP_ORIGIN`, `SUPABASE_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`. **Secrets**:
-`DATABASE_URL_DIRECT`. Push to `main` and the workflow builds, migrates, deploys and checks health.
+`DATABASE_URL_DIRECT`. Push to `main` and the workflow runs the tests, builds, migrates, deploys and checks health.
 
 Map `api.example.com` to the service (Cloud Run domain mappings, or a Cloudflare proxied CNAME to the
 `run.app` URL with an Origin Rule rewriting the Host).
@@ -101,6 +101,7 @@ required ones:
 | `SUPABASE_JWT_SECRET` | Only for projects on the legacy shared secret |
 | `SUPABASE_SERVICE_ROLE_KEY` | To delete sign-ins with accounts |
 | `READER_FREE_STORAGE_MB` | 200. Storage for accounts with no `storage` entitlement |
+| `READER_FREE_TEXT_MB` | 20. Database space per account for clean-ups, notes and covers |
 | `READER_RATE_LIMIT` | 600 requests a minute per account (per IP before sign-in), per instance |
 
 ## 4. The app on Cloudflare Pages
@@ -127,8 +128,8 @@ voice needs it), security headers, and long caching for hashed assets. Add the c
 The [maintenance workflow](../../.github/workflows/maintenance.yml) runs at 04:17 UTC: a health request
 (which also keeps a free Supabase project from pausing after a week idle) and a backup of the `reader`
 schema and the sign-ins to `reader-backups`. It needs `BACKUP_BUCKET`, `S3_ENDPOINT`,
-`S3_ACCESS_KEY_ID` (a token that can write the backups bucket), and the secrets `DATABASE_URL_DIRECT`
-and `BACKUP_S3_SECRET_ACCESS_KEY`. Supabase's own daily backups are on paid plans only. Blobs aren't
+`BACKUP_S3_ACCESS_KEY_ID` (a token that can write the backups bucket, not the API's own), and the
+secrets `DATABASE_URL_DIRECT` and `BACKUP_S3_SECRET_ACCESS_KEY` (that token's secret). Supabase's own daily backups are on paid plans only. Blobs aren't
 backed up: R2 keeps them durably, and a deleted account's files are meant to be gone.
 
 Restore into a fresh project: `pg_restore --no-owner -d "$DATABASE_URL_DIRECT" auth-*.dump` and then the

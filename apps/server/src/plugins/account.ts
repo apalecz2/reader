@@ -7,6 +7,7 @@
  *   DELETE /v1/me              delete the account and all its data (cloud only)
  *
  * Granting entitlements has no route: an admin inserts rows into reader.entitlements. */
+import { Readable } from 'node:stream';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ServerConfig } from '../config';
 import type { Library } from '../library';
@@ -23,7 +24,7 @@ export const accountPlugin: FastifyPluginAsync<{ library: Library; config: Serve
 
   app.get('/v1/me/export', async (req, reply) => {
     reply.header('Content-Disposition', 'attachment; filename="reader-export.json"');
-    return lib.exportAll(req.owner);
+    return reply.type('application/json; charset=utf-8').send(Readable.from(lib.exportAll(req.owner)));
   });
 
   app.delete('/v1/me', async (req, reply) => {

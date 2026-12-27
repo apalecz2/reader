@@ -48,7 +48,11 @@ function server(url: string): Db {
   const sql = postgres(url, {
     // prepare: false: Supabase's transaction pooler can't keep prepared statements
     prepare: false, max: 10, idle_timeout: 30, onnotice: () => {},
-    types: { bigint: { to: 20, from: [20], serialize: (x: number) => String(x), parse: (x: string) => Number(x) } },
+    types: {
+      bigint: { to: 20, from: [20], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },
+      // queries pass JSON as text already; the driver's own serializer would encode it a second time
+      json: { to: 114, from: [114, 3802], serialize: (x: string) => x, parse: (x: string) => JSON.parse(x) },
+    },
   });
   const q = (s: postgres.Sql | postgres.TransactionSql): Queryable => ({
     async query(text, params) { return await s.unsafe(text, (params ?? []) as any[]) as any[]; },

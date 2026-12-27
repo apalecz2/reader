@@ -33,7 +33,7 @@ decisions that changed the original plan and the work still to do.
 
 **Small, carried forward**
 - [ ] A key-remapping editor (storage and `setKeys` exist).
-- [ ] Per-book settings: a stored layer in `resolveSettings` and a UI.
+- [ ] Per-book settings: a stored layer over the device's settings and a UI.
 - [ ] A voice-sync check: median word offset ≤ 2 ms, no skipped or reordered words, per Kokoro engine.
 - [ ] Re-run the clarity WER table through the shipped engine (needs Whisper scoring).
 - [ ] Run the eval through claude-runner (`--profile runner-haiku`) and record the result.

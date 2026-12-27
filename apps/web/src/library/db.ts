@@ -5,11 +5,14 @@
 import Dexie, { type Table } from 'dexie';
 import { ReadingPosition, type Cleanup, type DocumentInfo } from '@reader/shared';
 
+/** A clean-up as kept here. unsent: its marks couldn't be saved yet (`rev` is the one they started from). */
+export type CachedCleanup = Cleanup & { unsent?: true };
+
 class LibraryDB extends Dexie {
   /** File blobs by document id. */
   files!: Table<Blob, string>;
   docs!: Table<DocumentInfo, string>;
-  cleanups!: Table<Cleanup, string>;
+  cleanups!: Table<CachedCleanup, string>;
 
   constructor(name: string) {
     super(name);
@@ -63,7 +66,7 @@ export const cache = {
   fileIds: () => quiet(getDb().files.toCollection().primaryKeys() as Promise<string[]>, [] as string[]),
   putFile: (id: string, f: Blob) => quiet(getDb().files.put(f, id), undefined),
   cleanup: (cid: string) => quiet(getDb().cleanups.get(cid), undefined),
-  putCleanup: (c: Cleanup) => quiet(getDb().cleanups.put(c), undefined),
+  putCleanup: (c: CachedCleanup) => quiet(getDb().cleanups.put(c), undefined),
   async removeDoc(id: string) {
     await quiet(getDb().transaction('rw', getDb().docs, getDb().files, getDb().cleanups, async () => {
       await getDb().docs.delete(id);

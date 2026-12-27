@@ -25,6 +25,7 @@
  *                                                 the blob store (Cloudflare R2, or any S3 API); also
  *                                                 usable when self-hosting instead of the folder
  *   READER_FREE_STORAGE_MB      200               storage per account without a 'storage' entitlement
+ *   READER_FREE_TEXT_MB         20                database space per account for clean-ups, notes and covers
  *   READER_RATE_LIMIT           600               requests per minute per account (or IP)
  *
  * Self-hosted, there is no login: the server is meant to be reachable only on your own network
@@ -57,6 +58,7 @@ export interface ServerConfig {
   supabase: { url: string; jwtSecret?: string; serviceRoleKey?: string } | null;
   appOrigin: string | null;
   freeStorageBytes: number;
+  freeTextBytes: number;
   rateLimit: number;
 }
 
@@ -93,6 +95,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     supabase: env.SUPABASE_URL ? { url: env.SUPABASE_URL.replace(/\/$/, ''), jwtSecret: env.SUPABASE_JWT_SECRET || undefined, serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY || undefined } : null,
     appOrigin: env.READER_APP_ORIGIN?.replace(/\/$/, '') || null,
     freeStorageBytes: int(env.READER_FREE_STORAGE_MB, 200) * 1e6,
+    freeTextBytes: int(env.READER_FREE_TEXT_MB, 20) * 1e6,
     rateLimit: int(env.READER_RATE_LIMIT, 600),
   };
   if (mode === 'cloud') {

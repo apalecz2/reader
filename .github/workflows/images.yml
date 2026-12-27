@@ -1,5 +1,6 @@
 # Self-hosting images on GitHub's registry, for amd64 and arm64 (a Raspberry Pi 5 is a likely
 # home server): ghcr.io/<owner>/reader and ghcr.io/<owner>/reader-voice.
+# Built only once the tests pass.
 #   push to main  → :main          a tag v1.2.3 → :1.2.3, :1.2, :latest
 name: Images
 on:
@@ -12,7 +13,11 @@ permissions:
   packages: write
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   image:
+    needs: test
     runs-on: ubuntu-latest
     strategy:
       matrix:

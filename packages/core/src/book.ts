@@ -2,7 +2,6 @@
  * position in the book: RSVP, the page view, speech, skip maps and (later)
  * summaries all refer to words by index into `words`. */
 import type JSZip from 'jszip';
-import type { SizeRule } from './words';
 
 export interface TocEntry {
   label: string;
@@ -23,7 +22,6 @@ export interface HtmlSection {
   anchors: Record<string, number>;
   firstHeading: string;
   cssPaths: string[];
-  sizeRules: SizeRule[];
   inlineCss: string;
   /** A long file is split into parts (loaders/html MAX_SECTION_WORDS): 0 or absent for the
    *  first, 1, 2… for the parts after it, which share its path, stylesheets and heading. */

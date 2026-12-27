@@ -1,6 +1,6 @@
 /* Loaders for HTML-backed books: shared section builder, plain text and single HTML files. */
 import { sectionOfAnchor, type HtmlBook, type HtmlSection, type Progress, type TocEntry } from '../book';
-import { escapeHTML, extractSizeRules, parseHTMLBody, prepareBody, processWords } from '../words';
+import { escapeHTML, parseHTMLBody, prepareBody, processWords } from '../words';
 import { cleanLabel, dirname, resolvePath, yieldUI } from './paths';
 
 export interface RawSection { html: string; path?: string }
@@ -123,17 +123,15 @@ export async function buildHtmlBook(base: HtmlBase, sectionsRaw: RawSection[], o
     // stylesheets referenced from <head>: linked paths kept, inline kept as text
     const doc = body.ownerDocument;
     const cssPaths: string[] = [];
-    const sizeRules = [];
     for (const l of Array.from(doc.getElementsByTagNameNS('*', 'link'))) {
       const href = l.getAttribute('href');
       if (href && /stylesheet/i.test(l.getAttribute('rel') || '')) cssPaths.push(resolvePath(dirname(s.path || ''), href));
     }
     let inlineCss = '';
     for (const st of Array.from(doc.getElementsByTagNameNS('*', 'style'))) {
-      sizeRules.push(...extractSizeRules(st.textContent));
       inlineCss += st.textContent + '\n';
     }
-    const common = { path: s.path || '', cssPaths, sizeRules, inlineCss };
+    const common = { path: s.path || '', cssPaths, inlineCss };
     const parts = res.words.length > MAX_SECTION_WORDS ? splitSection(s.html, res) : null;
     if (parts) {
       parts.forEach((p, k) => {

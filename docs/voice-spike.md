@@ -1,5 +1,7 @@
 # Voice spike results
 
+Phase 1's measurement of Kokoro in the browser. Its code is in git history (tools/voice-spike).
+
 Generated 2026-12-06T02:48:29.026Z · headless Chrome
 
 | Config | Model MB | Session ms | Warm-up ms | Realtime × | Native realtime × | Durations equal % | Worst word-start error ms | Status |

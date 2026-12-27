@@ -28,7 +28,6 @@ It runs two ways from the same code:
 | [tools/load](tools/load/README.md) | k6 load tests |
 | [tools/voice-assets](tools/voice-assets/export.py) | Exports the files the browser voice downloads |
 | [tools/render](tools/render) | Renders recordings on an NVIDIA GPU, identical to the browser's |
-| [tools/voice-spike](tools/voice-spike) | Phase 1 measurement of Kokoro in the browser ([results](tools/voice-spike/results/summary.md)) |
 
 ## Running
 

@@ -4,10 +4,7 @@ __pycache__/
 .venv/
 venv/
 
-# Downloaded model weights (~350 MB, fetched by download_models.py)
-prototypes/natural_voice/models/
-prototypes/natural_voice_mac/models/
-# focal_voice: model files, provider benchmark result, CoreML compile cache
+# focal_voice: downloaded model files (~350 MB), provider benchmark result, CoreML compile cache
 prototypes/focal_voice/models/
 # skip_marker: cached blocks of opened books, local provider settings
 prototypes/skip_marker/cache/
@@ -27,11 +24,6 @@ dist-cloud/
 playwright-report/
 test-results/
 *.tsbuildinfo
-# Voice spike: model copies and results
-tools/voice-spike/public/models/
-tools/voice-spike/results/*.raw.json
-tools/voice-spike/public/ort/
-tools/voice-spike/public/ref/
 tools/voice-assets/out/
 tools/espeak-wasm/.emsdk/
 tools/espeak-wasm/.src/

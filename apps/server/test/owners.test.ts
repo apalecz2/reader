@@ -2,8 +2,8 @@
  * library. Every route answers 404 for another account's ids; sign-in, CORS, entitlements, quotas,
  * settings, export, account deletion and rate limits. Blobs go to a folder (the S3 store is
  * tested in blobs.test.ts); the database is embedded Postgres. */
-import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SignJWT } from 'jose';
@@ -13,6 +13,7 @@ import { buildApp } from '../src/app';
 import { DiskBlobStore } from '../src/blobs';
 import { loadConfig, type ServerConfig } from '../src/config';
 import { openDb, type Db } from '../src/db';
+import { testDb } from './testDb';
 
 const SECRET = 'test-secret-test-secret-test-secret';
 const SUPABASE = 'https://test.supabase.co';
@@ -25,7 +26,10 @@ const token = (sub: string, o: { secret?: string; exp?: string } = {}) => new Si
 
 let app: FastifyInstance;
 let db: Db;
+let drop: () => Promise<void>;
 let dataDir = '';
+let blobs: DiskBlobStore;
+let config: ServerConfig;
 let auth: Record<string, string> = {};
 
 function cloudConfig(extra: Partial<ServerConfig> = {}): ServerConfig {
@@ -37,12 +41,15 @@ function cloudConfig(extra: Partial<ServerConfig> = {}): ServerConfig {
 }
 
 beforeAll(async () => {
-  const config = cloudConfig();
-  db = await openDb({ pgliteDir: null });
-  app = await buildApp({ config, db, blobs: new DiskBlobStore(join(dataDir, 'blobs'), '/api') });
+  config = cloudConfig();
+  const t = await testDb();
+  drop = t.drop;
+  db = await openDb({ url: t.url, pgliteDir: null });
+  blobs = new DiskBlobStore(join(dataDir, 'blobs'), '/api');
+  app = await buildApp({ config, db, blobs });
   auth = { [A]: `Bearer ${await token(A)}`, [B]: `Bearer ${await token(B)}` };
 });
-afterAll(async () => { await app.close(); await db.close(); });
+afterAll(async () => { await app.close(); await db.close(); await drop(); });
 
 const as = (who: string, method: string, url: string, body?: unknown, headers: Record<string, string> = {}) =>
   app.inject({ method: method as 'GET', url: '/api/v1' + url, payload: body as object, headers: { authorization: auth[who], ...headers } });
@@ -177,6 +184,57 @@ describe('entitlements and quotas', () => {
     expect((await as(B, 'GET', '/me')).json().storage.used).toBe(0);
     await db.query(`INSERT INTO reader.entitlements (user_id, feature, quota) VALUES ($1, 'storage', 5000)`, [B]);
     expect((await as(B, 'GET', '/me')).json()).toMatchObject({ storage: { used: 0, quota: 5000 }, entitlements: [{ feature: 'storage', quota: 5000 }] });
+  });
+
+  it('holds the quota when segments arrive at once, and leaves no file behind', async () => {
+    const C = randomUUID();
+    auth[C] = `Bearer ${await token(C)}`;
+    const doc = (await as(C, 'POST', '/documents', META)).json().id;
+    // one segment in each of 8 recordings: writes to one recording wait for each other anyway
+    const recs: string[] = [];
+    for (let i = 0; i < 8; i++) recs.push((await as(C, 'POST', `/documents/${doc}/recordings`, { cleanupId: null, voice: `v${i}`, ks: 1, format: 'opus24' })).json().id);
+    const put = (r: string) => app.inject({ method: 'PUT', url: `/api/v1/recordings/${r}/seg/a`, payload: Buffer.alloc(400, 2),
+      headers: { authorization: auth[C], 'content-type': 'application/octet-stream' } });
+    const codes = (await Promise.all(recs.map(put))).map((r) => r.statusCode);
+    expect(codes.filter((c) => c === 204)).toHaveLength(2);
+    expect(codes.filter((c) => c === 413)).toHaveLength(6);
+    expect((await as(C, 'GET', '/me')).json().storage.used).toBe(800);
+    const files = () => recs.flatMap((r) => { const d = join(dataDir, 'blobs', C, 'rec', r); return existsSync(d) ? readdirSync(d) : []; });
+    await vi.waitFor(() => expect(files()).toHaveLength(2));
+
+    // deleted while a segment of it is being written
+    for (const r of recs.slice(1)) await as(C, 'DELETE', `/recordings/${r}`);
+    const real = blobs.put.bind(blobs);
+    const spy = vi.spyOn(blobs, 'put').mockImplementationOnce(async (k, d) => {
+      await as(C, 'DELETE', `/recordings/${recs[0]}`);
+      await vi.waitFor(() => expect(existsSync(join(dataDir, 'blobs', C, 'rec', recs[0]))).toBe(false)); // swept already: only putSegment can queue it again
+      await real(k, d);
+    });
+    expect((await put(recs[0])).json()).toEqual({ error: 'no such recording' });
+    spy.mockRestore();
+    await vi.waitFor(() => expect(files()).toEqual([]));
+    expect((await as(C, 'GET', '/me')).json().storage.used).toBe(0);
+  });
+
+  it('limits the text kept in the database, undoing the write that passes it', async () => {
+    const small = await buildApp({ config: { ...config, freeTextBytes: 5000 }, db, blobs });
+    const C = randomUUID(), authorization = `Bearer ${await token(C)}`;
+    const call = (method: string, url: string, payload?: unknown, headers = {}) =>
+      small.inject({ method: method as 'GET', url: '/api/v1' + url, payload: payload as object, headers: { authorization, ...headers } });
+    const text = (n: number) => randomBytes(n / 2).toString('hex'); // barely compresses
+    const doc = (await call('POST', '/documents', META)).json().id;
+    const cid = (await call('POST', `/documents/${doc}/cleanups`, { name: 'x' })).json().id;
+    const map = { marks: [], x: text(1000) };
+    expect((await call('PUT', `/cleanups/${cid}`, map, { 'if-match': '1' })).statusCode).toBe(200);
+    const note = (await call('POST', `/documents/${doc}/companions`, { kind: 'note', title: 'n', body: text(1500) })).json().id;
+    const big = { marks: [], x: text(3000) };
+    const full = await call('PUT', `/cleanups/${cid}`, big, { 'if-match': '2' });
+    expect(full.statusCode).toBe(413);
+    expect(full.json().error).toContain('clean-ups and notes is full');
+    expect((await call('GET', `/cleanups/${cid}`)).json()).toMatchObject({ rev: 2, map });
+    expect((await call('DELETE', `/companions/${note}`)).statusCode).toBe(204);
+    expect((await call('PUT', `/cleanups/${cid}`, big, { 'if-match': '2' })).statusCode).toBe(200);
+    await small.close();
   });
 
   it('expired entitlements don’t count', async () => {

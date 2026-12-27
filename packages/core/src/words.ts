@@ -87,7 +87,6 @@ export function parseHTMLBody(html: string): Element {
   return doc.body || doc.getElementsByTagNameNS('*', 'body')[0] || doc.documentElement;
 }
 
-const SIZE_PROPS = ['width', 'max-width', 'min-width', 'height', 'max-height', 'min-height'];
 const SIZE_DECL = /(?:^|;)\s*((?:max-|min-)?(?:width|height))\s*:\s*([^;]+)/gi;
 const IMAGE_TAGS = /^(img|svg|image)$/i;
 
@@ -102,41 +101,6 @@ function keepSizing(styleText: string, isImage: boolean): string {
     out.push(`${m[1].toLowerCase()}:${m[2].trim()}`);
   }
   return out.join(';');
-}
-
-export interface SizeRule { sel: string; decls: Record<string, string> }
-
-/** Pull the width/height rules out of a book stylesheet. */
-export function extractSizeRules(text: string | null | undefined): SizeRule[] {
-  if (!text || typeof CSSStyleSheet === 'undefined') return [];
-  let list: CSSRuleList;
-  try {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(text.replace(/@import[^;]*;/gi, ''));
-    list = sheet.cssRules;
-  } catch {
-    return [];
-  }
-  const out: SizeRule[] = [];
-  const walk = (rules: CSSRuleList) => {
-    for (const r of Array.from(rules) as any[]) {
-      if (r.media && /^\s*print\s*$/i.test(r.media.mediaText)) continue;
-      if (r.selectorText !== undefined && r.style) {
-        if (/::?(before|after|first-letter|first-line|marker|selection)/i.test(r.selectorText)) continue;
-        const decls: Record<string, string> = {};
-        let any = false;
-        for (const p of SIZE_PROPS) {
-          const v = r.style.getPropertyValue(p);
-          if (v) { decls[p] = v; any = true; }
-        }
-        if (any) out.push({ sel: r.selectorText, decls });
-      } else if (r.cssRules) {
-        walk(r.cssRules);
-      }
-    }
-  };
-  walk(list);
-  return out;
 }
 
 /** Strip active content, event handlers and (unless keepStyles) non-sizing inline

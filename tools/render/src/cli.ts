@@ -33,7 +33,6 @@ import { createRunner, DEFAULT_JOBS, type BackendChoice } from './runners';
 import { ReaderServer } from './server';
 import { createCore, createPhonemizer } from './voice';
 
-const DEFAULT_SERVER = 'https://debianminipc.tail31a921.ts.net';
 const FORMATS = ['opus16', 'opus24', 'opus32'] as const;
 /** Share of an existing recording's stored keys that must be in this reading (the rest can be
  *  segments the reader stored before a clean-up change, which it later prunes). */
@@ -52,7 +51,7 @@ const { values: a, positionals } = parseArgs({
     'from-word': { type: 'string', default: '0' },
     limit: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
-    server: { type: 'string', default: process.env.READER_SERVER ?? DEFAULT_SERVER },
+    server: { type: 'string', default: process.env.READER_SERVER },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -185,7 +184,8 @@ async function main() {
       '       [--format opus24] [--backend auto|cuda|cpu|dml] [--jobs n] [--from-word n] [--limit n] [--dry-run] [--server url]');
     return;
   }
-  const server = new ReaderServer(a.server!);
+  if (!a.server) throw new Error('name the reader server: --server <url>, or set READER_SERVER');
+  const server = new ReaderServer(a.server);
   if (cmd === 'list') await list(server);
   else await render(server, positionals.slice(cmd === 'render' ? 1 : 0).join(' '));
 }

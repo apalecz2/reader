@@ -10,7 +10,7 @@ export type BookKind = z.infer<typeof BookKind>;
 
 export const ReadingPosition = z.object({
   index: z.number().int().min(0),
-  at: z.number(),                 // ms epoch: the newer position wins
+  at: z.number().int(),           // ms epoch: the newer position wins
 });
 export type ReadingPosition = z.infer<typeof ReadingPosition>;
 
@@ -167,8 +167,8 @@ export type DocumentInfo = z.infer<typeof DocumentInfo>;
 /** Reading state; each field is optional. A position only replaces a newer one's absence. */
 export const DocumentPatch = z.object({
   position: ReadingPosition.optional(),
-  lastOpened: z.number().optional(),
-  finishedAt: z.number().nullable().optional(),
+  lastOpened: z.number().int().optional(),
+  finishedAt: z.number().int().nullable().optional(),
   lastCleanupId: z.string().nullable().optional(),
   lastRecordingId: z.string().nullable().optional(),
 });

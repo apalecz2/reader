@@ -136,9 +136,6 @@ export type PageSettings = z.infer<typeof PageSettings>;
 export type CleanSettings = z.infer<typeof CleanSettings>;
 export type CustomTheme = z.infer<typeof CustomTheme>;
 
-/** Recursive partial: the shape of a settings layer (device, per-book). */
-export type SettingsLayer = { [K in keyof Settings]?: Partial<Settings[K]> };
-
 export function defaultSettings(): Settings {
   return Settings.parse({});
 }
@@ -156,16 +153,4 @@ export function parseSettings(raw: unknown): Settings {
   const r = s.reader;
   if (!(THEME_PRESETS as readonly string[]).includes(r.theme) && !r.customThemes.some((t) => t.id === r.theme)) r.theme = 'system';
   return s;
-}
-
-/** Apply layers in order (later wins). */
-export function resolveSettings(base: Settings, ...layers: (SettingsLayer | undefined)[]): Settings {
-  const out: Settings = structuredClone(base);
-  for (const layer of layers) {
-    if (!layer) continue;
-    for (const k of ['reader', 'voice', 'page', 'clean'] as const) {
-      if (layer[k]) Object.assign(out[k], layer[k]);
-    }
-  }
-  return parseSettings(out);
 }

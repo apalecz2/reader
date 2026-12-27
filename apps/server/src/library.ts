@@ -80,12 +80,14 @@ export interface Policy {
   storeFiles(q: Queryable, owner: string): Promise<boolean>;
   /** Storage quota in bytes; null = unlimited. */
   quota(q: Queryable, owner: string): Promise<number | null>;
+  /** Most bytes of text (marks, notes, covers) an owner may keep in the database; null = unlimited. */
+  textLimit: number | null;
 }
 
-export const OPEN_POLICY: Policy = { storeFiles: async () => true, quota: async () => null };
+export const OPEN_POLICY: Policy = { storeFiles: async () => true, quota: async () => null, textLimit: null };
 
 /** Cloud: files need the cloud_files entitlement; storage is `freeBytes` unless a 'storage' entitlement says otherwise. */
-export function entitlementPolicy(freeBytes: number): Policy {
+export function entitlementPolicy(freeBytes: number, textLimit: number): Policy {
   const has = async (q: Queryable, owner: string, feature: string) =>
     (await q.query(`SELECT quota FROM reader.entitlements WHERE user_id = $1 AND feature = $2 AND (expires_at IS NULL OR expires_at > $3)`, [owner, feature, Date.now()]))[0];
   return {
@@ -94,6 +96,7 @@ export function entitlementPolicy(freeBytes: number): Policy {
       const e = await has(q, owner, 'storage');
       return e ? (e.quota ?? null) : freeBytes;
     },
+    textLimit,
   };
 }
 
@@ -157,19 +160,40 @@ export class Library {
 
   /* ------------------------------------------------------ storage */
 
-  /** Refuse `delta` more bytes past the owner's quota. */
-  private async checkQuota(q: Queryable, owner: string, delta: number): Promise<void> {
+  /** Refuse `delta` more bytes past the owner's quota. `lock` (in a transaction): nobody else adds
+   * until it ends. Rows are locked before the user's, never after, so writers don't deadlock; NO KEY
+   * because inserting a row that references the user already holds a key lock on it. */
+  private async checkQuota(q: Queryable, owner: string, delta: number, lock = false): Promise<void> {
     if (delta <= 0) return;
     const quota = await this.policy.quota(q, owner);
     if (quota == null) return;
-    const used = (await q.query('SELECT storage_used FROM reader.users WHERE id = $1', [owner]))[0]?.storage_used ?? 0;
+    const used = (await q.query(`SELECT storage_used FROM reader.users WHERE id = $1${lock ? ' FOR NO KEY UPDATE' : ''}`, [owner]))[0]?.storage_used ?? 0;
     if (used + delta > quota) throw new OverQuota(`This account's storage is full (${mb(used)} of ${mb(quota)} used).`);
   }
 
   /** Add `delta` bytes to the owner's storage, refusing growth past the quota. */
   private async addStorage(q: Queryable, owner: string, delta: number): Promise<void> {
-    await this.checkQuota(q, owner, delta);
+    await this.checkQuota(q, owner, delta, true);
     if (delta) await q.query('UPDATE reader.users SET storage_used = GREATEST(0, storage_used + $2) WHERE id = $1', [owner, delta]);
+  }
+
+  /** Write text rows in one transaction, undone if the owner's text then passes the limit.
+   * shortcut: rows count as 500 bytes, and segment rows not at all (their audio has the quota). */
+  private writeText<T>(owner: string, write: (q: Queryable) => Promise<T>): Promise<T> {
+    return this.db.tx(async (q) => {
+      const r = await write(q);
+      const limit = this.policy.textLimit;
+      if (limit == null) return r;
+      await q.query('SELECT 1 FROM reader.users WHERE id = $1 FOR NO KEY UPDATE', [owner]);
+      // pg_column_size: the stored (compressed) size, without loading the text
+      const used = (await q.query(`SELECT COALESCE(sum(n + 500), 0)::bigint AS used FROM (
+          SELECT COALESCE(pg_column_size(map), 0) AS n FROM reader.cleanups WHERE owner_id = $1
+          UNION ALL SELECT pg_column_size(body) FROM reader.companions WHERE owner_id = $1
+          UNION ALL SELECT pg_column_size(toc) + COALESCE(pg_column_size(cover), 0) FROM reader.documents WHERE owner_id = $1
+          UNION ALL SELECT COALESCE(pg_column_size(meta), 0) FROM reader.recordings WHERE owner_id = $1) t`, [owner]))[0].used;
+      if (used > limit) throw new OverQuota(`This account's space for clean-ups and notes is full (${mb(limit)}). Delete some to save more.`);
+      return r;
+    });
   }
 
   /** Queue blob keys (or prefixes) for deletion. */
@@ -290,12 +314,12 @@ export class Library {
     let created = false;
     let docId = '';
     await insertWithId('documents', async (id) => {
-      const r = (await this.db.query(`INSERT INTO reader.documents (id, owner_id, sha256, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
+      const r = (await this.writeText(owner, (q) => q.query(`INSERT INTO reader.documents (id, owner_id, sha256, name, size, kind, title, author, words, toc, cover, added_at, last_opened)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::json, $11, $12, $12)
         ON CONFLICT (owner_id, sha256) DO UPDATE SET name = excluded.name, size = excluded.size, kind = excluded.kind, title = excluded.title,
           author = excluded.author, words = excluded.words, toc = excluded.toc, cover = COALESCE(excluded.cover, reader.documents.cover)
         RETURNING id, (xmax = 0) AS inserted`,
-      [id, owner, m.sha256, m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc), m.cover, now]))[0];
+      [id, owner, m.sha256, m.name, m.size, m.kind, m.title, m.author, m.words, JSON.stringify(m.toc), m.cover, now])))[0];
       docId = r.id;
       created = r.inserted;
     });
@@ -306,10 +330,11 @@ export class Library {
     await this.docRow(this.db, owner, id);
     const set: string[] = [], vals: unknown[] = [id, owner];
     const v = (x: unknown) => { vals.push(x); return `$${vals.length}`; };
-    // a position only replaces an older one (or none): another device may have saved a newer one
-    if (p.position) set.push(`pos_index = CASE WHEN pos_at IS NULL OR ${v(p.position.at)} >= pos_at THEN ${v(p.position.index)} ELSE pos_index END`,
+    // a position only replaces an older one (or none): another device may have saved a newer one.
+    // Times are capped at now: one from a clock that is ahead would block every later one
+    if (p.position) set.push(`pos_index = CASE WHEN pos_at IS NULL OR ${v(Math.min(p.position.at, this.now()))} >= pos_at THEN ${v(p.position.index)} ELSE pos_index END`,
       `pos_at = CASE WHEN pos_at IS NULL OR $${vals.length - 1} >= pos_at THEN $${vals.length - 1} ELSE pos_at END`);
-    if (p.lastOpened !== undefined) set.push(`last_opened = GREATEST(last_opened, ${v(p.lastOpened)})`);
+    if (p.lastOpened !== undefined) set.push(`last_opened = GREATEST(last_opened, ${v(Math.min(p.lastOpened, this.now()))})`);
     if (p.finishedAt !== undefined) set.push(`finished_at = ${v(p.finishedAt)}`);
     if (p.lastCleanupId !== undefined) {
       if (p.lastCleanupId && (await this.cleanupRow(this.db, owner, p.lastCleanupId)).document_id !== id) throw new BadRequest('that clean-up is another document’s');
@@ -325,8 +350,10 @@ export class Library {
 
   async remove(owner: string, id: string): Promise<void> {
     await this.db.tx(async (q) => {
+      // locked: a segment stored meanwhile would leave its bytes counted
+      await q.query('SELECT 1 FROM reader.documents WHERE id = $1 AND owner_id = $2 FOR UPDATE', [id, owner]);
       const d = await this.docRow(q, owner, id);
-      const recs = await q.query('SELECT id, bytes FROM reader.recordings WHERE document_id = $1', [id]);
+      const recs = await q.query('SELECT id, bytes FROM reader.recordings WHERE document_id = $1 ORDER BY id FOR UPDATE', [id]);
       const files = (await q.query('SELECT DISTINCT sha256 FROM reader.companions WHERE document_id = $1 AND sha256 IS NOT NULL', [id])).map((r) => r.sha256 as string);
       await q.query('DELETE FROM reader.documents WHERE id = $1', [id]);
       await this.addStorage(q, owner, -recs.reduce((n, r) => n + r.bytes, 0));
@@ -352,15 +379,15 @@ export class Library {
       map = src.map; marks = src.marks;
     }
     const now = this.now();
-    const id = await insertWithId('cleanups', (id) => this.db.query(`INSERT INTO reader.cleanups (id, owner_id, document_id, name, origin, created_at, updated_at, rev, marks, map)
-      VALUES ($1, $2, $3, $4, $5, $6, $6, 1, $7, $8::json)`, [id, owner, docId, c.name, c.from ? 'copy' : c.origin, now, marks, map == null ? null : JSON.stringify(map)]));
+    const id = await insertWithId('cleanups', (id) => this.writeText(owner, (q) => q.query(`INSERT INTO reader.cleanups (id, owner_id, document_id, name, origin, created_at, updated_at, rev, marks, map)
+      VALUES ($1, $2, $3, $4, $5, $6, $6, 1, $7, $8::json)`, [id, owner, docId, c.name, c.from ? 'copy' : c.origin, now, marks, map == null ? null : JSON.stringify(map)])));
     return this.getCleanup(owner, id);
   }
 
   /** Save marks; `rev` must be the current one (another device may have saved since). */
   async saveCleanup(owner: string, cid: string, rev: number, map: unknown): Promise<CleanupInfo> {
-    const r = await this.db.query(`UPDATE reader.cleanups SET map = $1::json, marks = $2, rev = rev + 1, updated_at = $3
-      WHERE id = $4 AND owner_id = $5 AND rev = $6 RETURNING ${CLEANUP_COLS}`, [JSON.stringify(map), countMarks(map), this.now(), cid, owner, rev]);
+    const r = await this.writeText(owner, (q) => q.query(`UPDATE reader.cleanups SET map = $1::json, marks = $2, rev = rev + 1, updated_at = $3
+      WHERE id = $4 AND owner_id = $5 AND rev = $6 RETURNING ${CLEANUP_COLS}`, [JSON.stringify(map), countMarks(map), this.now(), cid, owner, rev]));
     if (!r.length) throw new Conflict('this clean-up was changed elsewhere', cleanupInfo(await this.cleanupRow(this.db, owner, cid)));
     return cleanupInfo(r[0]);
   }
@@ -374,8 +401,9 @@ export class Library {
   /** Delete a clean-up and the recordings made from it. */
   async removeCleanup(owner: string, cid: string): Promise<void> {
     await this.db.tx(async (q) => {
+      await q.query('SELECT 1 FROM reader.cleanups WHERE id = $1 AND owner_id = $2 FOR UPDATE', [cid, owner]); // as in remove
       await this.cleanupRow(q, owner, cid);
-      const recs = await q.query('SELECT id, bytes FROM reader.recordings WHERE cleanup_id = $1', [cid]);
+      const recs = await q.query('SELECT id, bytes FROM reader.recordings WHERE cleanup_id = $1 ORDER BY id FOR UPDATE', [cid]);
       await q.query('DELETE FROM reader.cleanups WHERE id = $1', [cid]);
       await q.query('UPDATE reader.documents SET last_cleanup_id = NULL WHERE owner_id = $1 AND last_cleanup_id = $2', [owner, cid]);
       if (recs.length) {
@@ -399,16 +427,16 @@ export class Library {
     await this.docRow(this.db, owner, docId);
     if (c.sha256 && !(await this.hasFile(owner, c.sha256))) throw new Conflict('upload the file first');
     const now = this.now();
-    const id = await insertWithId('companions', (id) => this.db.query(`INSERT INTO reader.companions (id, owner_id, document_id, kind, title, body, sha256, file_kind, scope, created_at, updated_at, rev)
+    const id = await insertWithId('companions', (id) => this.writeText(owner, (q) => q.query(`INSERT INTO reader.companions (id, owner_id, document_id, kind, title, body, sha256, file_kind, scope, created_at, updated_at, rev)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::json, $10, $10, 1)`, [id, owner, docId, c.kind, c.title, c.body ?? '', c.sha256 ?? null, c.fileKind ?? null,
-      c.scope ? JSON.stringify(c.scope) : null, now]));
+      c.scope ? JSON.stringify(c.scope) : null, now])));
     return this.getCompanion(owner, id);
   }
 
   /** Save the body; `rev` must be the current one (another device may have saved since). */
   async saveCompanion(owner: string, mid: string, rev: number, body: string): Promise<CompanionInfo> {
-    const r = await this.db.query(`UPDATE reader.companions SET body = $1, rev = rev + 1, updated_at = $2 WHERE id = $3 AND owner_id = $4 AND rev = $5 RETURNING ${COMPANION_COLS}`,
-      [body, this.now(), mid, owner, rev]);
+    const r = await this.writeText(owner, (q) => q.query(`UPDATE reader.companions SET body = $1, rev = rev + 1, updated_at = $2 WHERE id = $3 AND owner_id = $4 AND rev = $5 RETURNING ${COMPANION_COLS}`,
+      [body, this.now(), mid, owner, rev]));
     if (!r.length) throw new Conflict('this was changed elsewhere', companionInfo(await this.companionRow(this.db, owner, mid)));
     return companionInfo(r[0]);
   }
@@ -443,13 +471,17 @@ export class Library {
     await this.docRow(this.db, owner, docId);
     if (c.cleanupId && (await this.cleanupRow(this.db, owner, c.cleanupId)).document_id !== docId) throw new BadRequest('that clean-up is another document’s');
     const ks = Math.round(c.ks * 100) / 100;
-    const same = (await this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE document_id = $1 AND cleanup_id IS NOT DISTINCT FROM $2
-      AND voice = $3 AND ks = $4 AND format = $5`, [docId, c.cleanupId, c.voice, ks, c.format]))[0];
-    if (same) return { info: recordingInfo(same), created: false };
     const now = this.now();
-    const id = await insertWithId('recordings', (id) => this.db.query(`INSERT INTO reader.recordings (id, owner_id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`, [id, owner, docId, c.cleanupId, c.voice, ks, c.format, now]));
-    return { info: recordingInfo(await this.recordingRow(this.db, owner, id)), created: true };
+    let created = false;
+    await insertWithId('recordings', async (id) => {
+      created = (await this.writeText(owner, (q) => q.query(`INSERT INTO reader.recordings (id, owner_id, document_id, cleanup_id, voice, ks, format, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) ON CONFLICT (document_id, cleanup_id, voice, ks, format) DO NOTHING RETURNING id`,
+      [id, owner, docId, c.cleanupId, c.voice, ks, c.format, now]))).length > 0;
+    });
+    const r = (await this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE document_id = $1 AND cleanup_id IS NOT DISTINCT FROM $2
+      AND voice = $3 AND ks = $4 AND format = $5`, [docId, c.cleanupId, c.voice, ks, c.format]))[0];
+    if (!r) throw new NotFound('recording'); // deleted just now
+    return { info: recordingInfo(r), created };
   }
 
   async recordingIndex(owner: string, rid: string): Promise<RecordingIndex> {
@@ -460,8 +492,8 @@ export class Library {
   }
 
   async saveRecordingMeta(owner: string, rid: string, meta: unknown): Promise<RecordingInfo> {
-    const r = await this.db.query(`UPDATE reader.recordings SET meta = $1::json, updated_at = $2 WHERE id = $3 AND owner_id = $4 RETURNING ${RECORDING_COLS}`,
-      [JSON.stringify(meta), this.now(), rid, owner]);
+    const r = await this.writeText(owner, (q) => q.query(`UPDATE reader.recordings SET meta = $1::json, updated_at = $2 WHERE id = $3 AND owner_id = $4 RETURNING ${RECORDING_COLS}`,
+      [JSON.stringify(meta), this.now(), rid, owner]));
     if (!r.length) throw new NotFound('recording');
     return recordingInfo(r[0]);
   }
@@ -475,7 +507,7 @@ export class Library {
     const before = (await this.db.query('SELECT size FROM reader.segments WHERE recording_id = $1 AND key = $2', [rid, key]))[0]?.size ?? 0;
     await this.checkQuota(this.db, owner, data.length - before);
     await this.blobs.put(bk, data);
-    await this.db.tx(async (q) => {
+    const index = this.db.tx(async (q) => {
       await this.recordingRow(q, owner, rid, true); // serializes writes to one recording, so the counters stay exact
       const old = (await q.query('SELECT size FROM reader.segments WHERE recording_id = $1 AND key = $2', [rid, key]))[0];
       const delta = data.length - (old?.size ?? 0);
@@ -484,6 +516,15 @@ export class Library {
         ON CONFLICT (recording_id, key) DO UPDATE SET size = excluded.size`, [rid, key, data.length]);
       await q.query('UPDATE reader.recordings SET stored = stored + $2, bytes = bytes + $3, updated_at = $4 WHERE id = $1', [rid, old ? 0 : 1, delta, this.now()]);
     });
+    try { await index; } catch (e) {
+      // the recording was deleted meanwhile, or another write took the space: don't leave the blob behind
+      if (e instanceof NotFound || e instanceof OverQuota) {
+        await this.db.query(`INSERT INTO reader.blob_deletions (key, at) SELECT $1, $2::bigint
+          WHERE NOT EXISTS (SELECT 1 FROM reader.segments WHERE recording_id = $3 AND key = $4)`, [bk, this.now(), rid, key]);
+        this.deleted();
+      }
+      throw e;
+    }
   }
 
   /** Where to read one segment. */
@@ -557,20 +598,28 @@ export class Library {
     return { updatedAt: at };
   }
 
-  /** Everything the account holds, as JSON (files and segments stay in the blob store). */
-  async exportAll(owner: string) {
-    const docs = await this.list(owner);
-    const cleanups = await this.db.query(`SELECT ${CLEANUP_COLS}, map FROM reader.cleanups WHERE owner_id = $1`, [owner]);
-    const companions = await this.db.query('SELECT * FROM reader.companions WHERE owner_id = $1', [owner]);
+  /** Everything the account holds, as pieces of one JSON object (files and segments stay in the blob
+   * store). Clean-ups and companions are loaded one at a time: together they may not fit in memory. */
+  async *exportAll(owner: string): AsyncGenerator<string> {
+    const ids = async (table: 'cleanups' | 'companions') =>
+      (await this.db.query(`SELECT id FROM reader.${table} WHERE owner_id = $1 ORDER BY created_at, id`, [owner])).map((r) => r.id as string);
     const recordings = await this.db.query(`SELECT ${RECORDING_COLS} FROM reader.recordings WHERE owner_id = $1`, [owner]);
-    return {
-      exportedAt: this.now(),
-      documents: docs,
-      cleanups: cleanups.map((r) => ({ ...cleanupInfo(r), map: r.map ?? null })),
-      companions: companions.map((r) => ({ ...companionInfo(r), body: r.body })),
-      recordings: recordings.map((r) => ({ ...recordingInfo(r), meta: r.meta ?? null })),
-      settings: (await this.settings(owner))?.settings ?? null,
-    };
+    const settings = (await this.settings(owner))?.settings ?? null;
+    yield `{"exportedAt":${this.now()},"documents":${JSON.stringify(await this.list(owner))},"cleanups":[`;
+    yield* this.exportEach(await ids('cleanups'), (id) => this.getCleanup(owner, id));
+    yield '],"companions":[';
+    yield* this.exportEach(await ids('companions'), (id) => this.getCompanion(owner, id));
+    yield `],"recordings":${JSON.stringify(recordings.map((r) => ({ ...recordingInfo(r), meta: r.meta ?? null })))},"settings":${JSON.stringify(settings)}}`;
+  }
+
+  private async *exportEach(ids: string[], get: (id: string) => Promise<unknown>): AsyncGenerator<string> {
+    let sep = '';
+    for (const id of ids) {
+      let x: unknown;
+      try { x = await get(id); } catch (e) { if (e instanceof NotFound) continue; throw e; } // deleted meanwhile
+      yield sep + JSON.stringify(x);
+      sep = ',';
+    }
   }
 
   /** Delete the account and everything it holds. */

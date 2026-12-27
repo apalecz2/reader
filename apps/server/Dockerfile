@@ -12,7 +12,6 @@ COPY packages/ai/package.json packages/ai/
 COPY packages/core/package.json packages/core/
 COPY packages/shared/package.json packages/shared/
 COPY packages/voice/package.json packages/voice/
-COPY tools/voice-spike/package.json tools/voice-spike/
 RUN npm ci --no-audit --no-fund
 COPY tsconfig*.json ./
 COPY packages packages

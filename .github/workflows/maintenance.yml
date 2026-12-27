@@ -4,7 +4,7 @@
 #    library still belongs to the same accounts; to the backups bucket (keep 30 days with an R2
 #    lifecycle rule)
 #
-#   variables  API_URL, S3_ENDPOINT, BACKUP_BUCKET, S3_ACCESS_KEY_ID
+#   variables  API_URL, S3_ENDPOINT, BACKUP_BUCKET, BACKUP_S3_ACCESS_KEY_ID (a token for the backups bucket)
 #   secrets    DATABASE_URL_DIRECT, BACKUP_S3_SECRET_ACCESS_KEY
 name: Maintenance
 on:
@@ -36,7 +36,7 @@ jobs:
           /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --data-only --table=auth.users --table=auth.identities -Fc -f "auth-$day.dump"
       - name: Upload
         env:
-          AWS_ACCESS_KEY_ID: ${{ vars.S3_ACCESS_KEY_ID }}
+          AWS_ACCESS_KEY_ID: ${{ vars.BACKUP_S3_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
         run: for f in *.dump; do aws s3 cp "$f" "s3://${{ vars.BACKUP_BUCKET }}/$f" --endpoint-url "${{ vars.S3_ENDPOINT }}"; done
