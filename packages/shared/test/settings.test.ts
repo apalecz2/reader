@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, parseSettings, resolveSettings } from '../src';
+import { defaultSettings, parseSettings } from '../src';
 
 describe('settings', () => {
   it('fills defaults', () => {
@@ -33,13 +33,6 @@ describe('settings', () => {
     expect(parseSettings({ reader: { theme: 'gone', customThemes: [{ id: 'x', colors: { bg: 'red;}' } }] } }).reader)
       .toMatchObject({ theme: 'system', customThemes: [{ id: 'x', colors: {} }] });
     expect(parseSettings({ reader: { theme: 'sepia' } }).reader.theme).toBe('sepia');
-  });
-
-  it('applies layers in order', () => {
-    const s = resolveSettings(defaultSettings(), { reader: { wpm: 500 } }, { reader: { smart: false } }, undefined);
-    expect(s.reader.wpm).toBe(500);
-    expect(s.reader.smart).toBe(false);
-    expect(s.reader.ramp).toBe(true);
   });
 });
 

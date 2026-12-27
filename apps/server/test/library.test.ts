@@ -11,14 +11,16 @@ import { ID_RE } from '@reader/shared';
 import { buildApp } from '../src/app';
 import { newId } from '../src/library';
 import { loadConfig, SELF_OWNER } from '../src/config';
+import { testDb } from './testDb';
 
 let app: FastifyInstance;
 let dataDir = '';
 let webDir = '';
+let drop: () => Promise<void>;
 
 const FILE = Buffer.from('Once upon a time. The end.');
 const SHA = createHash('sha256').update(FILE).digest('hex');
-const META = { sha256: SHA, name: 'tale.txt', size: FILE.length, kind: 'text', title: 'A Tale', author: 'Me', words: 6, toc: [], cover: null };
+const META = { sha256: SHA, name: 'tale.txt', size: FILE.length, kind: 'text', title: 'A Tale', author: 'Me', words: 6, toc: [{ l: 'Start', w: 0 }], cover: null };
 let ID = ''; // the document's id, given by the server
 
 beforeAll(async () => {
@@ -27,9 +29,11 @@ beforeAll(async () => {
   writeFileSync(join(webDir, 'index.html'), '<!doctype html><title>app</title>');
   mkdirSync(join(webDir, 'assets'));
   writeFileSync(join(webDir, 'assets', 'app-abc.js'), 'console.log(1)');
-  app = await buildApp({ config: loadConfig({ READER_DATA_DIR: dataDir, READER_WEB_DIR: webDir }) });
+  const t = await testDb();
+  drop = t.drop;
+  app = await buildApp({ config: loadConfig({ READER_DATA_DIR: dataDir, READER_WEB_DIR: webDir, DATABASE_URL: t.url ?? '' }) });
 });
-afterAll(() => app.close());
+afterAll(async () => { await app.close(); await drop(); });
 
 const json = (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) =>
   app.inject({ method: method as 'GET', url: '/api/v1' + url, payload: body as object, headers });
@@ -60,7 +64,7 @@ describe('documents', () => {
     expect(r.statusCode).toBe(201);
     ID = r.json().id;
     expect(ID).toMatch(ID_RE);
-    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', fileStored: true, position: null, cleanups: [], recordings: [], companions: [] });
+    expect(r.json()).toMatchObject({ sha256: SHA, title: 'A Tale', toc: META.toc, fileStored: true, position: null, cleanups: [], recordings: [], companions: [] });
     const f = await app.inject({ method: 'GET', url: `/api/v1/documents/${ID}/file` });
     expect(f.rawPayload.equals(FILE)).toBe(true);
   });
@@ -85,8 +89,17 @@ describe('documents', () => {
     expect((await json('GET', '/documents')).json().documents.map((d: any) => d.id)).toEqual([ID]);
   });
 
+  it('a device with its clock ahead doesn’t block later positions', async () => {
+    const ahead = Date.now() + 30 * 86_400_000;
+    const r = (await json('PATCH', `/documents/${ID}`, { position: { index: 5, at: ahead }, lastOpened: ahead })).json();
+    expect(r.position.at).toBeLessThanOrEqual(Date.now());
+    expect(r.lastOpened).toBeLessThanOrEqual(Date.now());
+    expect((await json('PATCH', `/documents/${ID}`, { position: { index: 6, at: Date.now() } })).json().position.index).toBe(6);
+  });
+
   it('rejects bad input', async () => {
     expect((await json('PATCH', `/documents/${ID}`, { position: { index: -1, at: 0 } })).statusCode).toBe(400);
+    expect((await json('PATCH', `/documents/${ID}`, { position: { index: 1, at: 1.5 } })).statusCode).toBe(400);
     expect((await json('GET', `/documents/nope`)).statusCode).toBe(404);
   });
 });
@@ -129,6 +142,13 @@ describe('clean-ups', () => {
       const plain = await json('POST', `/documents/${ID}/recordings`, { cleanupId: null, ...PROFILE });
       expect(plain.statusCode).toBe(201);
       expect(plain.json().cleanupId).toBeNull();
+    });
+
+    it('makes one recording when two devices ask at once', async () => {
+      const both = await Promise.all([1, 2, 3].map(() => json('POST', `/documents/${ID}/recordings`, { cleanupId: null, ...PROFILE, ks: 1.7 })));
+      expect(both.map((r) => r.statusCode).sort()).toEqual([200, 200, 201]);
+      expect(new Set(both.map((r) => r.json().id)).size).toBe(1);
+      expect((await json('DELETE', `/recordings/${both[0].json().id}`)).statusCode).toBe(204);
     });
 
     it('stores segments and details', async () => {

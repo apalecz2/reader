@@ -83,6 +83,13 @@ describe('server AI jobs', () => {
     expect(runnerCalls[0].body.metadata).toMatchObject({ app: 'reader', job: expect.any(String) });
   });
 
+  it('takes a long text (over the default 1 MB body limit)', async () => {
+    const r = await fetch(`${base}/v1/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task: 'summarize', input: { title: 'Long', text: 'word '.repeat(300_000), profile: 'cli' } }) });
+    expect(r.status).toBe(201);
+    await fetch(`${base}/v1/jobs/${(await r.json()).id}/cancel`, { method: 'POST' });
+  });
+
   it('runs a skip-clean job and streams progress', async () => {
     const events: any[] = [];
     const res = await transport().runTask<any>('skip-clean', { doc: DOC, prefs: { categories: CATS }, profile: 'cli' }, { onEvent: (e) => events.push(e) });

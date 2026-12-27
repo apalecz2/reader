@@ -3,7 +3,7 @@
  * quizzes) register a task here: input schema, run function. */
 import { SkipCleanInput, SkipCleanResult, SummarizeInput, SummarizeResult, type AIProfile, type TaskId } from '@reader/shared';
 import type { z } from 'zod';
-import { ModelError, retry, RunContext } from './base';
+import { ModelError, RunContext } from './base';
 import { Doc } from './doc';
 import { knownFromClient, runPipeline } from './pipeline';
 import { buildModel, buildProcessor, type BuildEnv } from './profiles';
@@ -58,10 +58,9 @@ export const summarize: AITask<SummarizeInput, SummarizeResult> = {
   async run(input, ctx, env) {
     const model = buildModel(need(env, input.profile), env);
     ctx.emit('progress', { done: 0, total: 1, msg: `${model.name}: summarising` });
-    const reply = await retry(() => {
-      ctx.check();
-      return model.chat([{ role: 'system', content: SUMMARY_SYSTEM }, { role: 'user', content: summaryPrompt(input.title, input.text) }], { ctx });
-    }, ctx);
+    ctx.check();
+    // the model retries by itself (ClaudeRunner.chat)
+    const reply = await model.chat([{ role: 'system', content: SUMMARY_SYSTEM }, { role: 'user', content: summaryPrompt(input.title, input.text) }], { ctx });
     ctx.addUsage(reply.usage);
     const text = reply.text.trim();
     if (!text) throw new ModelError('the model returned an empty summary', true);

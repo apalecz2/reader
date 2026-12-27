@@ -29,12 +29,13 @@ const { values: a, positionals } = parseArgs({
     voice: { type: 'string', default: DEFAULT_KOKORO_VOICE },
     ks: { type: 'string', default: '1.3' },
     format: { type: 'string', default: 'opus24' },
-    server: { type: 'string', default: process.env.READER_SERVER ?? 'https://debianminipc.tail31a921.ts.net' },
+    server: { type: 'string', default: process.env.READER_SERVER },
   },
 });
 
 async function main() {
-  const server = new ReaderServer(a.server!);
+  if (!a.server) throw new Error('name the reader server: --server <url>, or set READER_SERVER');
+  const server = new ReaderServer(a.server);
   const doc = resolveDoc(await server.documents(), positionals.join(' '));
   const cleanupId = a['no-cleanup'] ? null : (a.cleanup ?? doc.lastCleanupId ?? null);
   const ks = normalizeKs(Number(a.ks));

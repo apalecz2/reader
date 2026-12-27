@@ -1,15 +1,23 @@
 # Every pull request and push to main: typecheck, unit and golden tests, the build, and the
 # end-to-end journeys in Chrome against the server, self-hosted and in cloud mode (embedded Postgres, blobs in a folder).
+# The server's tests run a second time on a real Postgres. Deploys and image builds call this and wait for it.
 name: CI
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +25,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      - name: Server tests on Postgres
+        run: npx vitest run --project server
+        env: { TEST_DATABASE_URL: 'postgres://postgres:test@localhost:5432/postgres' }
       - run: npm run build
       # GitHub's Ubuntu runners have Google Chrome installed, which the e2e journeys drive
       - run: npm run e2e -w @reader/web

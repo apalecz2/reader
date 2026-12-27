@@ -11,11 +11,11 @@
  * - Reading uses only accepted marks (the reading plan), when "apply" is on. */
 import { Doc, estimateCost, importChatReply, rules, ServerTransport, type ChatImport, type CostEstimate } from '@reader/ai';
 import { buildBlocks, buildPlan, SkipMap, type BlocksFile, type Book, type ReadingPlan, type SkipMapJSON } from '@reader/core';
-import type { AIProfile, CleanupInfo, CleanupOrigin, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
+import type { AIProfile, Cleanup, CleanupInfo, CleanupOrigin, JobEvent, SkipCleanInput, SkipCleanResult } from '@reader/shared';
 import { create } from 'zustand';
 import { api, API, apiFetch, ApiError, useServer, why } from '../library/api';
 import { CLOUD, onUserChange } from '../auth/auth';
-import { cache } from '../library/db';
+import { cache, type CachedCleanup } from '../library/db';
 import { refreshDoc } from '../library/library';
 import { chooseCleanup, isSample, useSession } from './session';
 import { toast, toastError, useReader } from './reader';
@@ -120,13 +120,15 @@ async function saveNow(map: SkipMap): Promise<void> {
   const json = map.toJSON();
   try {
     const info = await api.saveCleanup(c.id, c.rev, json);
+    await cache.putCleanup({ ...info, map: json });
     if (useClean.getState().map !== map) return;
     if (retrying) toast('Clean-up changes saved', 2000);
     retrying = false;
     // edits made while this save was in flight are still unsaved
     useClean.setState({ cleanup: info, save: useClean.getState().save === 'saving' ? 'saved' : 'unsaved' });
-    void cache.putCleanup({ ...info, map: json });
   } catch (e) {
+    // kept on this device, so leaving the book or closing the page doesn't lose them
+    if (e instanceof ApiError && e.offline) await cache.putCleanup({ ...c, map: json, unsent: true });
     if (useClean.getState().map !== map) return;
     if (e instanceof ApiError && e.status === 409) {
       await keepAsCopy(c, json);
@@ -145,16 +147,41 @@ async function saveNow(map: SkipMap): Promise<void> {
 }
 
 /** Another device saved this clean-up first: keep this device's version as a new clean-up
- * (it may hold an AI run), so loading the latest loses nothing. */
-async function keepAsCopy(c: CleanupInfo, json: SkipMapJSON) {
+ * (it may hold an AI run), so loading the latest loses nothing. False: it couldn't, and the
+ * changes stay on this device as unsent. */
+async function keepAsCopy(c: CleanupInfo, json: SkipMapJSON): Promise<boolean> {
   const name = `${c.name.slice(0, 180)} (this device)`;
+  let copy: Cleanup | null = null;
   try {
-    const copy = await api.createCleanup(c.documentId, { name, origin: 'copy' });
+    copy = await api.createCleanup(c.documentId, { name, origin: 'copy' });
     await api.saveCleanup(copy.id, copy.rev, json);
+    await cache.removeCleanup(c.id);
     void refreshDoc(c.documentId);
     toastError(`This clean-up was changed on another device: loaded its latest version. Your changes are kept as “${name}”.`, 7000);
+    return true;
   } catch (e) {
-    toastError(`This clean-up was changed on another device, and your changes couldn’t be kept: ${why(e)}`, 7000);
+    await cache.putCleanup({ ...c, map: json, unsent: true });
+    if (copy) void api.removeCleanup(copy.id).catch(() => {}); // empty
+    toastError(`This clean-up was changed on another device, and your changes are only on this one for now: ${why(e)}`, 7000);
+    return false;
+  }
+}
+
+/** Send marks kept from an earlier visit. Returns the clean-up to show, or null: load the server's.
+ * shortcut: they go when their clean-up is next opened; send them all on reconnect if people edit
+ * one book offline and carry on from another device. */
+async function sendUnsent(kept: CachedCleanup): Promise<CachedCleanup | null> {
+  const json = kept.map as SkipMapJSON;
+  try {
+    const c = { ...(await api.saveCleanup(kept.id, kept.rev, json)), map: json };
+    await cache.putCleanup(c);
+    return c;
+  } catch (e) {
+    if (!(e instanceof ApiError && (e.status === 409 || e.status === 404))) return kept;
+    // the save may have landed with only its answer lost: then there is nothing to keep apart
+    const now = e.status === 409 ? await api.cleanup(kept.id).catch(() => null) : null;
+    if (now && JSON.stringify(now.map) === JSON.stringify(json)) { await cache.putCleanup(now); return now; }
+    return await keepAsCopy(kept, json) ? null : kept;
   }
 }
 
@@ -184,13 +211,23 @@ async function load(book: Book | null, docId: string | null, cleanupId: string |
   useClean.setState({ cleanup: null, map: null, plan: null, rev: 0, save: 'saved', run: IDLE, selected: null });
   if (!book || !docId) return;
   if (!cleanupId) return;
-  let c = null;
-  try {
-    c = await api.cleanup(cleanupId);
-    void cache.putCleanup(c);
-  } catch (e) {
-    c = (e instanceof ApiError && e.offline) ? await cache.cleanup(cleanupId) ?? null : null;
-    if (!c) { toastError(`Couldn’t load the clean-up: ${why(e)}`, 5000); return; }
+  const kept = await cache.cleanup(cleanupId);
+  if (seq !== loadSeq) return;
+  let c: CachedCleanup | null = null;
+  if (kept?.unsent) {
+    // in line with the saves, so a second load waits for it instead of sending it again
+    const sent = saving.then(() => sendUnsent(kept));
+    saving = sent.then(() => {});
+    c = await sent;
+  }
+  if (!c) {
+    try {
+      c = await api.cleanup(cleanupId);
+      void cache.putCleanup(c);
+    } catch (e) {
+      c = (e instanceof ApiError && e.offline) ? await cache.cleanup(cleanupId) ?? null : null;
+      if (!c) { toastError(`Couldn’t load the clean-up: ${why(e)}`, 5000); return; }
+    }
   }
   if (seq !== loadSeq || useReader.getState().book !== book) return;
   const map = new SkipMap(book, docId);
@@ -207,8 +244,8 @@ async function load(book: Book | null, docId: string | null, cleanupId: string |
     recomputePlan();
     if (useClean.getState().save !== 'readonly') scheduleSave(map);
   });
-  const { map: _m, ...info } = c;
-  useClean.setState({ cleanup: info, map, rev: 1, save: offline ? 'readonly' : 'saved' });
+  const { map: _m, unsent, ...info } = c;
+  useClean.setState({ cleanup: info, map, rev: 1, save: offline ? 'readonly' : unsent ? 'unsaved' : 'saved' });
   recomputePlan();
 }
 

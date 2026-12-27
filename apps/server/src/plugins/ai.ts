@@ -66,7 +66,8 @@ export const aiPlugin: FastifyPluginAsync<AiPluginOptions> = async (app: Fastify
 
   app.get('/v1/ai/profiles', async () => ({ profiles: await current() }));
 
-  app.post('/v1/jobs', async (req, reply) => {
+  // a whole book: summarize takes 4,000,000 characters, up to 3 bytes each
+  app.post('/v1/jobs', { bodyLimit: 16 * 1024 * 1024 }, async (req, reply) => {
     const body = JobCreate.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'expected {task, input}' });
     const task = getTask(body.data.task);

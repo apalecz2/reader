@@ -49,7 +49,7 @@ export async function buildApp(o: BuildOptions): Promise<FastifyInstance> {
   const blobs = o.blobs ?? (config.s3 ? new S3BlobStore(config.s3) : new DiskBlobStore(blobRoot(config.dataDir), '/api'));
   const sweeper = new Sweeper(db, blobs, app.log);
   const library = new Library(db, blobs, {
-    policy: cloud ? entitlementPolicy(config.freeStorageBytes) : OPEN_POLICY,
+    policy: cloud ? entitlementPolicy(config.freeStorageBytes, config.freeTextBytes) : OPEN_POLICY,
     requireFiles: !cloud,
     onDeletions: () => sweeper.kick(),
   });
@@ -88,11 +88,17 @@ export async function buildApp(o: BuildOptions): Promise<FastifyInstance> {
   });
 
   await app.register(async (api) => {
+    // anyone may ask, so one check answers everyone for 30 s; a failure is checked again next time
+    let health: { at: number; check: Promise<void> } | null = null;
     api.get('/v1/health', async (req, reply) => {
+      if (!health || Date.now() - health.at > 30_000) {
+        health = { at: Date.now(), check: (async () => { await db.query('SELECT 1'); await blobs.check(); })() };
+      }
+      const mine = health;
       try {
-        await db.query('SELECT 1');
-        await blobs.check();
+        await mine.check;
       } catch (e) {
+        if (health === mine) health = null;
         req.log.error({ err: e }, 'health check failed');
         // the reason can name hosts: only the owner of a self-hosted server sees it
         return reply.code(503).send({ ok: false, error: cloud ? 'unavailable' : (e as Error).message });

@@ -1,4 +1,4 @@
-# The managed cloud's API (docs/deploy/cloud.md): build the server image, migrate the database,
+# The managed cloud's API (docs/deploy/cloud.md): run the tests, build the server image, migrate the database,
 # deploy to Cloud Run, check its health. Runs on push to main once the repository variables
 # below are set (Settings → Secrets and variables → Actions); until then it skips itself.
 # The app itself deploys through Cloudflare Pages' own Git integration.
@@ -18,7 +18,12 @@ on:
 concurrency: { group: deploy-cloud, cancel-in-progress: false }
 
 jobs:
+  test:
+    if: vars.GCP_PROJECT != ''
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: test
     if: vars.GCP_PROJECT != ''
     runs-on: ubuntu-latest
     permissions: { contents: read, id-token: write }

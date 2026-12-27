@@ -16,7 +16,7 @@ import { createCore, createPhonemizer } from './voice';
 
 const { values: a } = parseArgs({
   options: {
-    server: { type: 'string', default: process.env.READER_SERVER ?? 'https://debianminipc.tail31a921.ts.net' },
+    server: { type: 'string', default: process.env.READER_SERVER },
     backends: { type: 'string', default: 'cpu,dml,cuda' },
     jobs: { type: 'string', default: '1,2,3' },
     voice: { type: 'string', default: 'am_eric' },
@@ -68,6 +68,7 @@ function startErrors(a: number[][], b: number[][]): string {
 }
 
 async function main() {
+  if (!a.server) throw new Error('name the reader server: --server <url>, or set READER_SERVER');
   const log = (s: string) => console.log(s);
   const segs = sampleSegments();
   const nWords = segs.reduce((n, s) => n + s.length, 0);

@@ -42,8 +42,6 @@ PKG_DIR = Path(__file__).resolve().parent
 MODELS_DIR = PKG_DIR / "models"
 MODEL_FILE = "kokoro-v1.0.onnx"
 VOICES_FILE = "voices-v1.0.bin"
-# The older prototypes download the same files; reuse them instead of fetching 350 MB again.
-MODEL_SEARCH = [MODELS_DIR, PKG_DIR.parent / "natural_voice_mac" / "models", PKG_DIR.parent / "natural_voice" / "models"]
 CHOICE_FILE = "provider-choice.json"
 # The sound of a word becomes audible slightly before its first phoneme's frame: the
 # vocoder starts each sound a little early. Measured against audio onsets after pauses,
@@ -60,12 +58,7 @@ BENCH_TIMED = [
 
 
 def find_models(explicit: str | None) -> Path:
-    if explicit:
-        return Path(explicit)
-    for d in MODEL_SEARCH:
-        if (d / MODEL_FILE).is_file() and (d / VOICES_FILE).is_file():
-            return d
-    return MODELS_DIR
+    return Path(explicit) if explicit else MODELS_DIR
 
 
 @dataclass

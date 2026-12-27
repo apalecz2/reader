@@ -1,6 +1,6 @@
 /* The app's voice engines and how "Automatic" picks one.
  *
- * Per the voice spike (tools/voice-spike/results/summary.md): Kokoro in the browser on
+ * Per the voice spike (docs/voice-spike.md): Kokoro in the browser on
  * WebGPU matches the Python prototype (≈4× realtime, exact timings), so it's the default
  * where WebGPU is available. Without WebGPU the self-hosted voice server is used; Kokoro
  * on the CPU (WASM, ≈1.7× realtime) only at low speeds; otherwise browser voices.

@@ -33,9 +33,6 @@ export function addTrials(trials: ABTrial[]) {
 }
 export function clearProfile() { save(SpeedProfile.parse({})); }
 
-export const sameConfig = (a: LabConfig, b: LabConfig) =>
-  a.engine === b.engine && a.voice === b.voice && a.kokoroCap === b.kokoroCap && a.stretchMax === b.stretchMax && a.pauseScale === b.pauseScale;
-
 export function configLabel(c: LabConfig): string {
   if (!c.engine) return 'Silent reading';
   if (c.engine === 'browser') return `Browser voice${c.voice ? ` (${c.voice})` : ''}`;

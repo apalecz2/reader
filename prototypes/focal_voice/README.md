@@ -8,7 +8,7 @@ From the `prototypes/` directory:
 
 ```sh
 pip install -r focal_voice/requirements.txt     # GPU notes are inside
-python -m focal_voice.download_models           # ~350 MB; skipped if natural_voice(_mac) already has them
+python -m focal_voice.download_models           # ~350 MB; skipped if already there
 python -m focal_voice                           # then open http://127.0.0.1:8765
 ```
 

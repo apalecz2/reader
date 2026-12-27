@@ -13,45 +13,15 @@ has to be made in the others by hand.
 
 | Prototype | What it proves | Input | Runs on | Status |
 |---|---|---|---|---|
-| [natural_voice](natural_voice/README.md) | Kokoro-82M can read a document aloud faster than real time on a PC | Pasted text, .txt/.md | Python server, port 8765. CUDA or CPU | Superseded by focal_voice. **Doesn't start as committed** (see below) |
-| [natural_voice_mac](natural_voice_mac/README.md) | The same on Apple Silicon through CoreML | Pasted text, .txt/.md | Python server, port 8765. CoreML or CPU | Superseded by focal_voice |
 | [focal_reader](focal_reader/README.md) | RSVP speed reading of real books, with a library and the original page alongside | EPUB, PDF, TXT/MD, HTML | Browser only, no server | Base of the reader |
 | [focal_voice](focal_voice/README.md) | focal_reader plus the natural voice, with words in sync with the audio and good clarity at high speed | Same as focal_reader | Browser plus Python server, port 8765. Picks CoreML, CUDA, DirectML or CPU | Most complete reader |
 | [skip_marker](skip_marker/README.md) | AI-assisted marking of what not to read (headers, page numbers, notes, front matter…) and of what to say differently, reviewed like a diff on the real page | EPUB, PDF | Browser plus Python server, port 8766. `claude -p`, OpenAI-compatible APIs or the Anthropic API | Standalone. Not yet used by the reader |
 | [prerender](prerender/README.md) | A whole book's natural voice can be rendered ahead, stored as Opus on the device, and played back at any pace with the model unloaded | Sample, EPUB, PDF, TXT/MD, HTML | Browser only (Chrome/Edge, WebGPU or WASM). Optional voice server, port 8765. Uses the repo's `packages/*` unchanged | Feasibility prototype for Phase 5 ([findings](../docs/prerender-feasibility.md)) |
 
 How they fit together:
-1. `natural_voice` and `natural_voice_mac` led to the voice engine in `focal_voice`.
+1. Two earlier voice prototypes, `natural_voice` and `natural_voice_mac` (now only in git history), led to the voice engine in `focal_voice`.
 2. `focal_reader` became `focal_voice`.
 3. `skip_marker` makes skip maps that `focal_voice` should load (see "Next integration step").
-
-## natural_voice
-
-**Covers:**
-- Kokoro-82M on ONNX Runtime with a CUDA DLL bootstrap and CPU fallback.
-- Markdown cleanup, sentence splitting and chunking.
-- Per-sentence WAV with timings.
-- Pitch-preserving 1–4× playback in the browser.
-- A live display of synthesis speed and buffer status.
-
-**Limits:**
-- **Broken imports:** the modules still import from `reader.*` (an earlier package name), so `python -m natural_voice` fails with `ModuleNotFoundError: No module named 'reader'`. Changing those imports to `natural_voice.*` fixes it.
-- Plain text and markdown only: no EPUB, PDF, library or saved position.
-- Highlighting is per sentence, not per word.
-- English voices only.
-- Hardware is chosen with flags (`--cpu`, `--threads`), not detected.
-
-## natural_voice_mac
-
-**Covers:** the same app as natural_voice, tuned for Apple Silicon:
-- the CoreML execution provider (Neural Engine, then GPU), falling back to CPU per op;
-- a compiled model cached after the first run.
-
-**Limits:**
-- Same features as natural_voice: text and markdown only, per-sentence highlighting, English only.
-- The speed table in its README gives *expected* ranges per chip, not measurements.
-- Duplicates natural_voice almost line for line.
-- CoreML can fail on some Kokoro sentences with onnxruntime 1.24. focal_voice detects this and falls back; this prototype doesn't.
 
 ## focal_reader
 

@@ -121,5 +121,3 @@ export interface JobEvent {
   type: 'log' | 'progress' | 'proposals' | 'usage' | 'state' | 'done' | 'error' | 'cancelled' | string;
   [k: string]: unknown;
 }
-
-export const ProfilesResponse = z.object({ profiles: z.array(AIProfile) });
